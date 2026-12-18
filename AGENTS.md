@@ -1,6 +1,6 @@
 # Deployment via GitHub Actions
 
-- The existing GitHub Actions deployment workflow may use its configured SSH and rsync steps. Agents may trigger this workflow without additional permission when deployment is requested or otherwise authorized; the SSH MCP-only rule continues to apply to direct server access.
+- All deployments must be performed exclusively through the existing GitHub Actions deployment workflow. The workflow may use its configured SSH and rsync steps. Agents may trigger it without additional permission when deployment is requested or otherwise authorized. Direct server access for non-deployment operations remains subject to the SSH MCP-only rule.
 
 <laravel-boost-guidelines>
 === foundation rules ===
