@@ -70,4 +70,19 @@ class SeoTest extends TestCase
             ->assertSee('<title>Гайды по Silver Palace — руководства и советы · SilverPass</title>', false)
             ->assertSee('<p class="tool-intro">Руководства по Silver Palace.</p>', false);
     }
+
+    public function test_excluded_pages_are_readable_but_marked_noindex_and_absent_from_sitemap(): void
+    {
+        $promo = DB::table('content_entries')->insertGetId(['type' => 'promo', 'slug' => 'test-code', 'status' => 'published']);
+        DB::table('content_translations')->insert(['content_entry_id' => $promo, 'locale' => 'ru', 'title' => 'TESTCODE']);
+
+        foreach (['/settings', '/privacy', '/cookies', '/terms', '/library/promo/test-code'] as $path) {
+            $this->withHeader('User-Agent', 'GPTBot')->get($path)
+                ->assertOk()->assertSee('<meta name="robots" content="noindex, follow">', false);
+        }
+
+        $this->get('/sitemap.xml')->assertOk()->assertDontSee('/settings')->assertDontSee('/privacy')
+            ->assertDontSee('/cookies')->assertDontSee('/terms')->assertDontSee('/library/promo/');
+        $this->get('/guides')->assertOk()->assertDontSee('noindex');
+    }
 }

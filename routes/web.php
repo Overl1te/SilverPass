@@ -13,19 +13,19 @@ Route::get('/sitemap.xml', function () {
     $baseUrl = rtrim(config('app.public_url'), '/');
     $staticRoutes = [
         'home', 'tracker.import', 'characters.index', 'tier-list', 'guides', 'promocodes',
-        'calculator', 'map', 'timeline', 'banner-schedule', 'settings', 'legal.privacy',
-        'legal.cookies', 'legal.terms',
+        'calculator', 'map', 'timeline', 'banner-schedule',
     ];
     $urls = collect($staticRoutes)->map(fn (string $name): string => $baseUrl.route($name, [], false));
     $entries = DB::table('content_entries')
         ->join('content_translations', 'content_entries.id', '=', 'content_translations.content_entry_id')
         ->where('content_entries.status', 'published')
+        ->where('content_entries.type', '!=', 'promo')
         ->where('content_translations.locale', 'ru')
         ->select('content_entries.type', 'content_entries.slug')
         ->get();
 
     foreach ($entries as $entry) {
-        if (! preg_match('/^[a-z]+$/', $entry->type) || ! preg_match('/^[a-z0-9-]+$/', $entry->slug) || ($entry->type === 'character' && $entry->slug === 'munin')) {
+        if (! preg_match('/^[a-z]+$/', $entry->type) || ! preg_match('/^[a-z0-9-]+$/', $entry->slug) || ($entry->type === 'character' && in_array($entry->slug, ['hugin', 'munin'], true))) {
             continue;
         }
 
@@ -111,7 +111,8 @@ Route::view('/privacy', 'privacy')->name('legal.privacy');
 Route::view('/cookies', 'cookies')->name('legal.cookies');
 Route::view('/terms', 'terms')->name('legal.terms');
 
-Route::redirect('/library/character/munin', '/library/character/hugin', 301);
+Route::redirect('/library/character/hugin', '/library/character/detective', 301);
+Route::redirect('/library/character/munin', '/library/character/detective', 301);
 
 Route::get('/library/{type}/{slug}', function (string $type, string $slug) {
     $entry = DB::table('content_entries')->join('content_translations', 'content_entries.id', '=', 'content_translations.content_entry_id')

@@ -70,18 +70,19 @@ class AdminTest extends TestCase
     public function test_character_biography_and_skills_can_be_edited_without_losing_existing_details(): void
     {
         $admin = User::factory()->create(['is_admin' => true]);
-        $id = DB::table('content_entries')->insertGetId(['type' => 'character', 'slug' => 'hugin', 'status' => 'published', 'verification_status' => 'unverified']);
+        $id = DB::table('content_entries')->insertGetId(['type' => 'character', 'slug' => 'detective', 'status' => 'published', 'verification_status' => 'unverified']);
         DB::table('content_translations')->insert(['content_entry_id' => $id, 'locale' => 'ru', 'title' => 'Hugin']);
-        $this->get('/library/character/hugin')->assertOk()->assertSee(config('character_details.hugin.bio'));
+        $this->get('/library/character/detective')->assertOk()->assertSee(config('character_details.detective.bio'));
         $entries = $this->actingAs($admin)->getJson('/admin/entries')->assertOk()->json();
-        $this->assertSame(config('character_details.hugin.bio'), $entries[0]['character_details']['bio']);
-        $data = ['type' => 'character', 'slug' => 'hugin', 'status' => 'published', 'verification_status' => 'verified', 'title' => 'Hugin', 'character_details' => ['bio' => 'Новая биография', 'combat' => 'Новые навыки', 'basic' => '<script>атака</script>']];
+        $entry = collect($entries)->firstWhere('id', $id);
+        $this->assertSame(config('character_details.detective.bio'), $entry['character_details']['bio']);
+        $data = ['type' => 'character', 'slug' => 'detective', 'status' => 'published', 'verification_status' => 'verified', 'title' => 'Hugin', 'character_details' => ['bio' => 'Новая биография', 'combat' => 'Новые навыки', 'basic' => '<script>атака</script>']];
         $this->putJson('/admin/entries/'.$id, $data)->assertOk();
-        $this->get('/library/character/hugin')->assertOk()->assertSee('Новая биография')->assertSee('Новые навыки')->assertDontSee(config('character_details.hugin.bio'))->assertDontSee('<script>атака</script>', false);
+        $this->get('/library/character/detective')->assertOk()->assertSee('Новая биография')->assertSee('Новые навыки')->assertDontSee(config('character_details.detective.bio'))->assertDontSee('<script>атака</script>', false);
         $this->getJson('/admin/entries')->assertJsonFragment(['bio' => 'Новая биография', 'combat' => 'Новые навыки']);
         $data['character_details'] = ['bio' => '', 'combat' => '', 'basic' => ''];
         $this->putJson('/admin/entries/'.$id, $data)->assertOk();
-        $this->get('/library/character/hugin')->assertOk()->assertDontSee('Новая биография')->assertDontSee(config('character_details.hugin.bio'));
+        $this->get('/library/character/detective')->assertOk()->assertDontSee('Новая биография')->assertDontSee(config('character_details.detective.bio'));
     }
 
     public function test_article_contents_and_videos_are_rendered_safely(): void

@@ -9,6 +9,9 @@
         $canonicalUrl = rtrim(config('app.public_url'), '/').request()->getPathInfo();
     @endphp
     <meta name="description" content="{{ $pageDescription }}">
+    @if(request()->routeIs('settings', 'legal.privacy', 'legal.cookies', 'legal.terms') || (request()->routeIs('library.show') && request()->route('type') === 'promo'))
+        <meta name="robots" content="noindex, follow">
+    @endif
     @yield('meta')
     <title>{{ $pageTitle }} · SilverPass</title>
     <link rel="canonical" href="{{ $canonicalUrl }}">

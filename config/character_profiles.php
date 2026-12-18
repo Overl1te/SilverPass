@@ -4,7 +4,7 @@ return [
     'cinderella' => ['rarity' => 5, 'element' => 'Игнис', 'role' => 'Урон навыками', 'source' => 'ashley'],
     'cynthia-ii' => ['rarity' => 5, 'element' => 'Альба', 'role' => 'Боевая поддержка'],
     'gratia' => ['rarity' => 5, 'element' => 'Гляциес', 'role' => 'Выживание и лечение'],
-    'hugin' => ['rarity' => 5, 'element' => 'Гравитас', 'role' => 'Урон навыками'],
+    'detective' => ['rarity' => 5, 'element' => 'Гравитас', 'role' => 'Урон навыками'],
     'munin' => ['rarity' => 5, 'element' => 'Гравитас', 'role' => 'Урон навыками'],
     'red-rose' => ['rarity' => 5, 'element' => 'Игнис', 'role' => 'Боевая поддержка'],
     'rex' => ['rarity' => 5, 'element' => 'Фульмен', 'role' => 'Урон резонансом'],

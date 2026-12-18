@@ -24,6 +24,9 @@ class ResearchCharactersSeeder extends Seeder
             if ($slug === 'munin') {
                 continue;
             }
+            if ($slug === 'hugin') {
+                $slug = 'detective';
+            }
             if ($slug === '' || empty($character['name'])) {
                 continue;
             }
@@ -37,7 +40,7 @@ class ResearchCharactersSeeder extends Seeder
                     'verification_status' => 'preliminary', 'created_at' => $now, 'updated_at' => $now,
                 ]);
                 DB::table('content_translations')->insert([
-                    'content_entry_id' => $id, 'locale' => 'ru', 'title' => $slug === 'hugin' ? 'Детектив' : $character['name'],
+                    'content_entry_id' => $id, 'locale' => 'ru', 'title' => $slug === 'detective' ? 'Детектив' : $character['name'],
                     'summary' => $character['status'] ?? null,
                     'created_at' => $now, 'updated_at' => $now,
                 ]);
