@@ -46,18 +46,18 @@ if grep -q '^APP_KEY=$' "$shared/.env"; then
   "$php" artisan key:generate --force --no-interaction
 fi
 
-new_database=0
 if [ ! -f "$shared/database.sqlite" ]; then
   touch "$shared/database.sqlite"
-  new_database=1
+  touch "$shared/initial-seed-pending"
 else
   backup="$shared/backups/database-$(date -u +%Y%m%d-%H%M%S)-${revision:0:8}.sqlite"
   "$php" -r '$source = new SQLite3($argv[1], SQLITE3_OPEN_READONLY); $target = new SQLite3($argv[2]); if (!$source->backup($target)) { exit(1); }' "$shared/database.sqlite" "$backup"
 fi
 "$php" artisan package:discover --no-interaction
 "$php" artisan migrate --force --no-interaction
-if [ "$new_database" -eq 1 ]; then
+if [ -f "$shared/initial-seed-pending" ]; then
   "$php" artisan db:seed --force --no-interaction
+  rm "$shared/initial-seed-pending"
 fi
 
 previous_release=$(readlink "$root/current" || true)
