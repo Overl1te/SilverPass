@@ -79,6 +79,12 @@ jobs:
           test -n "$DEPLOY_HOST" && test -n "$DEPLOY_USER"
           target="$DEPLOY_USER@$DEPLOY_HOST"
           remote_dir=/var/www/u3717667/data/site-deployment/incoming
-          ssh -p "$DEPLOY_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$target" "umask 077; cat > '$remote_dir/$GITHUB_SHA.tar.gz'" < site.tar.gz
-          ssh -p "$DEPLOY_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$target" "umask 077; cat > '$remote_dir/$GITHUB_SHA.sh'" < .github/deploy.sh
-          ssh -p "$DEPLOY_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$target" "bash '$remote_dir/$GITHUB_SHA.sh' '$GITHUB_SHA' '$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT'"
+          release_id="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir deploy-files
+          tar -xzf site.tar.gz -C deploy-files
+          ssh -p "$DEPLOY_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$target" "mkdir '$remote_dir/$release_id'"
+          rsync -az --checksum --stats --link-dest=/var/www/u3717667/data/site-deployment/current \
+            -e "ssh -p $DEPLOY_PORT -i $HOME/.ssh/deploy_key -o StrictHostKeyChecking=yes" \
+            deploy-files/ "$target:$remote_dir/$release_id/"
+          ssh -p "$DEPLOY_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$target" "umask 077; cat > '$remote_dir/$release_id.sh'" < .github/deploy.sh
+          ssh -p "$DEPLOY_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$target" "bash '$remote_dir/$release_id.sh' '$GITHUB_SHA' '$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT'"

@@ -8,13 +8,13 @@ revision=${1:?Missing revision}
 run_id=${2:?Missing run ID}
 [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
 [[ "$run_id" =~ ^[0-9]+-[0-9]+$ ]]
-archive="$root/incoming/$revision.tar.gz"
+staging="$root/incoming/$revision-$run_id"
 release="$root/releases/$revision-$run_id"
 shared="$root/shared"
 
 exec 9>"$root/deploy.lock"
 flock -n 9 || { echo 'Another deployment is running' >&2; exit 1; }
-test -f "$archive"
+test -d "$staging"
 test ! -e "$release" || { echo 'Revision already deployed' >&2; exit 1; }
 if [ -L "$webroot" ] && [ "$(readlink "$webroot")" != "$root/current/public" ]; then
   echo 'Unexpected document root symlink; leaving it unchanged' >&2
@@ -23,10 +23,10 @@ fi
 if [ -d "$webroot" ] && [ ! -L "$webroot" ]; then
   test ! -e "$root/original-site" || { echo 'Original site backup already exists' >&2; exit 1; }
 fi
-mkdir -p "$release" "$shared/storage/app/public" "$shared/storage/app/private" \
+mkdir -p "$shared/storage/app/public" "$shared/storage/app/private" \
   "$shared/storage/framework/cache/data" "$shared/storage/framework/cache/locks" \
   "$shared/storage/framework/sessions" "$shared/storage/framework/views" "$shared/storage/logs" "$shared/backups"
-tar -xzf "$archive" -C "$release" --no-same-owner
+mv "$staging" "$release"
 test -f "$release/artisan" && test -f "$release/public/build/manifest.json"
 
 if [ ! -f "$shared/.env" ]; then
@@ -83,5 +83,5 @@ if ! curl -fsS --max-time 20 -o /dev/null https://silverpass.site/; then
   echo 'Site health check failed; previous site restored' >&2
   exit 1
 fi
-rm -f "$archive" "$root/incoming/$revision.sh"
+rm -f "$root/incoming/$revision-$run_id.sh"
 echo "Deployed $revision"
