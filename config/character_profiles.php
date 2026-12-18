@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'cinderella' => ['rarity' => 5, 'element' => 'Игнис', 'role' => 'Урон навыками', 'source' => 'ashley'],
+    'cynthia-ii' => ['rarity' => 5, 'element' => 'Альба', 'role' => 'Боевая поддержка'],
+    'gratia' => ['rarity' => 5, 'element' => 'Гляциес', 'role' => 'Выживание и лечение'],
+    'hugin' => ['rarity' => 5, 'element' => 'Гравитас', 'role' => 'Урон навыками'],
+    'munin' => ['rarity' => 5, 'element' => 'Гравитас', 'role' => 'Урон навыками'],
+    'red-rose' => ['rarity' => 5, 'element' => 'Игнис', 'role' => 'Боевая поддержка'],
+    'rex' => ['rarity' => 5, 'element' => 'Фульмен', 'role' => 'Урон резонансом'],
+    'alf' => ['rarity' => 4, 'element' => 'Игнис', 'role' => 'Подавление и пробитие'],
+    'argos' => ['rarity' => 4, 'element' => 'Гляциес', 'role' => 'Боевая поддержка'],
+    'bentham' => ['rarity' => 4, 'element' => 'Гляциес', 'role' => 'Урон резонансом'],
+    'captain-kaboom' => ['rarity' => 4, 'element' => 'Радиатио', 'role' => 'Подавление и пробитие'],
+    'firtho' => ['rarity' => 4, 'element' => 'Радиатио', 'role' => 'Выживание и лечение'],
+    'grimm' => ['rarity' => 4, 'element' => 'Фульмен', 'role' => 'Боевая поддержка'],
+    'gucia' => ['rarity' => 4, 'element' => 'Альба', 'role' => 'Боевая поддержка'],
+    'lorin' => ['rarity' => 4, 'element' => 'Фульмен', 'role' => 'Подавление и пробитие'],
+    'cordelia' => ['rarity' => 4, 'element' => 'Игнис', 'role' => null],
+    'feys' => ['rarity' => 4, 'element' => 'Гравитас', 'role' => null],
+    'susan' => ['rarity' => 4, 'element' => 'Гравитас', 'role' => null],
+    'skink' => ['rarity' => 4, 'element' => 'Радиатио', 'role' => null],
+    'tinsley' => ['rarity' => 5, 'element' => 'Альба', 'role' => null],
+    'morgane' => ['rarity' => 5, 'element' => 'Ферруго', 'role' => null],
+    'bunsen' => ['rarity' => null, 'element' => 'Гравитас', 'role' => null],
+];

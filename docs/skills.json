@@ -1,0 +1,205 @@
+{
+  "as_of": "2026-12-12",
+  "language": "ru",
+  "scope": "Перенос предварительного отчёта; null означает отсутствие проверенных данных.",
+  "data": [
+    {
+      "character_id": "hugin",
+      "skills": null,
+      "status": "индивидуальные названия и коэффициенты не собраны",
+      "sources": [
+        "roster_detail",
+        "meta_chars"
+      ]
+    },
+    {
+      "character_id": "munin",
+      "skills": null,
+      "status": "индивидуальные названия и коэффициенты не собраны",
+      "sources": [
+        "roster_detail",
+        "meta_chars"
+      ]
+    },
+    {
+      "character_id": "cinderella",
+      "skills": null,
+      "status": "индивидуальные названия и коэффициенты не собраны",
+      "sources": [
+        "roster_detail",
+        "meta_chars"
+      ]
+    },
+    {
+      "character_id": "red_rose",
+      "skills": null,
+      "status": "индивидуальные названия и коэффициенты не собраны",
+      "sources": [
+        "roster_detail",
+        "meta_chars"
+      ]
+    },
+    {
+      "character_id": "cynthia_ii",
+      "skills": null,
+      "status": "индивидуальные названия и коэффициенты не собраны",
+      "sources": [
+        "roster_detail",
+        "meta_chars"
+      ]
+    },
+    {
+      "character_id": "gratia",
+      "skills": null,
+      "status": "индивидуальные названия и коэффициенты не собраны",
+      "sources": [
+        "roster_detail",
+        "meta_chars"
+      ]
+    },
+    {
+      "character_id": "rex",
+      "skills": null,
+      "status": "индивидуальные названия и коэффициенты не собраны",
+      "sources": [
+        "roster_detail",
+        "meta_chars"
+      ]
+    },
+    {
+      "character_id": "alf",
+      "skills": null,
+      "status": "индивидуальные названия и коэффициенты не собраны",
+      "sources": [
+        "roster_detail",
+        "meta_chars"
+      ]
+    },
+    {
+      "character_id": "argos",
+      "skills": null,
+      "status": "индивидуальные названия и коэффициенты не собраны",
+      "sources": [
+        "roster_detail",
+        "meta_chars"
+      ]
+    },
+    {
+      "character_id": "bentham",
+      "skills": null,
+      "status": "индивидуальные названия и коэффициенты не собраны",
+      "sources": [
+        "roster_detail",
+        "meta_chars"
+      ]
+    },
+    {
+      "character_id": "captain_kaboom",
+      "skills": null,
+      "status": "индивидуальные названия и коэффициенты не собраны",
+      "sources": [
+        "roster_detail",
+        "meta_chars"
+      ]
+    },
+    {
+      "character_id": "firtho",
+      "skills": null,
+      "status": "индивидуальные названия и коэффициенты не собраны",
+      "sources": [
+        "roster_detail",
+        "meta_chars"
+      ]
+    },
+    {
+      "character_id": "grimm",
+      "skills": null,
+      "status": "индивидуальные названия и коэффициенты не собраны",
+      "sources": [
+        "roster_detail",
+        "meta_chars"
+      ]
+    },
+    {
+      "character_id": "gucia",
+      "skills": null,
+      "status": "индивидуальные названия и коэффициенты не собраны",
+      "sources": [
+        "roster_detail",
+        "meta_chars"
+      ]
+    },
+    {
+      "character_id": "lorin",
+      "skills": null,
+      "status": "индивидуальные названия и коэффициенты не собраны",
+      "sources": [
+        "roster_detail",
+        "meta_chars"
+      ]
+    },
+    {
+      "character_id": "morgane",
+      "skills": null,
+      "status": "индивидуальные названия и коэффициенты не собраны",
+      "sources": [
+        "roster_detail",
+        "meta_chars"
+      ]
+    },
+    {
+      "character_id": "tinsley",
+      "skills": null,
+      "status": "индивидуальные названия и коэффициенты не собраны",
+      "sources": [
+        "roster_detail",
+        "meta_chars"
+      ]
+    },
+    {
+      "character_id": "cordelia",
+      "skills": null,
+      "status": "индивидуальные названия и коэффициенты не собраны",
+      "sources": [
+        "roster_detail",
+        "meta_chars"
+      ]
+    },
+    {
+      "character_id": "susan",
+      "skills": null,
+      "status": "индивидуальные названия и коэффициенты не собраны",
+      "sources": [
+        "roster_detail",
+        "meta_chars"
+      ]
+    },
+    {
+      "character_id": "feys",
+      "skills": null,
+      "status": "индивидуальные названия и коэффициенты не собраны",
+      "sources": [
+        "roster_detail",
+        "meta_chars"
+      ]
+    },
+    {
+      "character_id": "skink",
+      "skills": null,
+      "status": "индивидуальные названия и коэффициенты не собраны",
+      "sources": [
+        "roster_detail",
+        "meta_chars"
+      ]
+    },
+    {
+      "character_id": "bunsen",
+      "skills": null,
+      "status": "индивидуальные названия и коэффициенты не собраны",
+      "sources": [
+        "roster_detail",
+        "meta_chars"
+      ]
+    }
+  ]
+}

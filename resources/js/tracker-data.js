@@ -1,0 +1,142 @@
+export const STORAGE_KEY = 'silver-palace.history.v1';
+export const BANNERS = ['limited_character', 'limited_weapon', 'standard', 'standard_weapon', 'beginner', 'other'];
+
+function isValidEntry(entry) {
+    return entry && typeof entry === 'object' && typeof entry.id === 'string' && entry.id.length > 0 && entry.id.length <= 100
+        && typeof entry.name === 'string' && entry.name.trim().length > 0 && entry.name.length <= 150
+        && typeof entry.account === 'string' && entry.account.trim().length > 0 && entry.account.length <= 100
+        && BANNERS.includes(entry.banner) && [3, 4, 5].includes(entry.rarity)
+        && typeof entry.date === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(entry.date) && !Number.isNaN(Date.parse(entry.date));
+}
+
+export function validateBackup(value) {
+    if (!value || value.format !== 'silver-palace-history' || value.version !== 1 || !Array.isArray(value.entries) || value.entries.length > 100000) throw new Error('invalid');
+    const ids = new Set();
+    for (const entry of value.entries) {
+        if (!isValidEntry(entry) || ids.has(entry.id)) throw new Error('invalid');
+        ids.add(entry.id);
+    }
+    return value.entries.map(({id, name, account, banner, rarity, date}) => ({id, name, account, banner, rarity, date}));
+}
+
+export function parseBackup(text) {
+    return validateBackup(JSON.parse(text));
+}
+
+export function serializeBackup(entries) {
+    return JSON.stringify({format: 'silver-palace-history', version: 1, entries}, null, 2);
+}
+
+export function mergeEntries(current, incoming) {
+    const ids = new Set(current.map((entry) => entry.id));
+    return [...current, ...incoming.filter((entry) => !ids.has(entry.id))];
+}
+
+export function mergeImportedEntries(current, incoming) {
+    const importedMotives = new Set(incoming.filter((entry) => entry.banner === 'standard_weapon').map((entry) => entry.id));
+    return mergeEntries(current.map((entry) => entry.banner === 'standard' && importedMotives.has(entry.id) ? {...entry, banner: 'standard_weapon'} : entry), incoming);
+}
+
+const LIMITED_REWARDS = {
+    limited_character: {
+        standard: ['Cynthia II', 'Синтия II', 'Gratia', 'Грация', 'Rex', 'Рекс', 'Tinsley', 'Тинсли', 'Morgane', 'Моргана'],
+    },
+    limited_weapon: {
+        standard: ['The Daydream Mystery', 'Тайна сновидения', 'The Ordinance Mystery', 'Тайна закона', 'The Chivalry Mystery', 'Тайна рыцарства', 'The Unrecognised Gear Mystery', 'Тайна скрытой шестерни', 'The Love and Death Mystery', 'Тайна любви и смерти'],
+    },
+};
+const normalized = (name) => name.trim().toLocaleLowerCase('ru');
+function resetType(entry, banner, schedule, aliases) {
+    if (entry.rarity !== 5) return 'none';
+    const rewards = LIMITED_REWARDS[banner];
+    if (!rewards) return 'reset';
+    const name = normalized(entry.name);
+    const match = schedule.filter(item => item.banner === banner && normalized(aliases[item.name] ?? item.name) === normalized(aliases[entry.name] ?? entry.name));
+    const day = entry.date.slice(0, 10);
+    if (match.some(item => day > item.start && day < item.end)) return 'reset';
+    if (match.some(item => day === item.start || day === item.end)) return 'unknown';
+    if (rewards.standard.some(item => normalized(item) === name)) return 'none';
+    return 'unknown';
+}
+export function guaranteeProgress(entries, banner, schedule = [], aliases = {}) {
+    const limit = {limited_character: 100, limited_weapon: 80, standard: 80, standard_weapon: 80, beginner: 50}[banner];
+    if (!limit) return null;
+    const relevant = entries.filter(item => item.banner === banner).sort((a, b) => b.date.localeCompare(a.date));
+    if (!relevant.length) return {limit, status: 'empty'};
+    if (banner === 'beginner' && relevant.some(item => item.rarity === 5)) return {limit, status: 'complete'};
+    let newer = 0;
+    let minimum = null;
+    for (let index = 0; index < relevant.length;) {
+        const date = relevant[index].date;
+        const group = [];
+        while (index < relevant.length && relevant[index].date === date) group.push(relevant[index++]);
+        const types = group.map(item => resetType(item, banner, schedule, aliases));
+        const possibleReset = types.includes('reset') || types.includes('unknown');
+        if (possibleReset && minimum === null) minimum = newer;
+        if (types.includes('reset')) {
+            const maximum = newer + group.length - 1;
+            if (maximum >= limit) return {limit, status: 'unknown'};
+            return {limit, status: 'range', min: minimum, max: maximum};
+        }
+        newer += group.length;
+    }
+    const lower = minimum ?? newer;
+    if (lower >= limit) return {limit, status: 'unknown'};
+    return {limit, status: 'lower-bound', min: lower};
+}
+
+export function describeHistory(entries, schedule = [], aliases = {}) {
+    const chronological = [...entries].reverse();
+    const descriptions = new Map();
+    const previous = {4: 0, 5: 0};
+    chronological.forEach((entry, index) => {
+        const number = index + 1;
+        let interval = null;
+        if (entry.rarity === 4) {
+            interval = number - previous[4];
+            previous[4] = number;
+        } else if (entry.rarity === 5) {
+            previous[4] = number;
+            interval = previous[5] === null ? '?' : number - previous[5];
+            const reset = resetType(entry, entry.banner, schedule, aliases);
+            if (reset === 'reset') previous[5] = number;
+            else if (reset === 'unknown') previous[5] = null;
+        }
+        descriptions.set(entry.id, {number, interval});
+    });
+    return descriptions;
+}
+
+const FOUR_STAR_BANNERS = [
+    {banner:'limited_character', start:'2026-12-14', end:'2027-01-04', featured:['Bentham', 'Argos', 'Firtho']},
+    {banner:'limited_weapon', start:'2026-12-14', end:'2027-01-04', featured:['The Office Mystery', 'The Duplicity Mystery', 'The Heart Rate Mystery']},
+];
+export function luckStatistics(entries, banner, schedule = [], aliases = {}) {
+    const relevant = entries.filter(item => item.banner === banner);
+    const result = {};
+    const limited = banner === 'limited_character' || banner === 'limited_weapon';
+    const recognizedNames = new Set(Object.entries(aliases).flatMap(([name, translation]) => [normalized(name), normalized(translation)]));
+    for (const rarity of [5, 4]) {
+        const pulls = relevant.filter(item => item.rarity === rarity);
+        const stats = {count: pulls.length, average: pulls.length ? relevant.length / pulls.length : null, rate: relevant.length ? pulls.length * 100 / relevant.length : null, featured: 0, standard: 0, unknown: 0};
+        if (limited) for (const item of pulls) {
+            let type = 'unknown';
+            if (rarity === 5) type = resetType(item, banner, schedule, aliases);
+            else {
+                const day = item.date.slice(0, 10);
+                const period = FOUR_STAR_BANNERS.find(current => current.banner === banner && day > current.start && day < current.end);
+                if (period) {
+                    const name = normalized(aliases[item.name] ?? item.name);
+                    const isFeatured = period.featured.some(featured => normalized(aliases[featured] ?? featured) === name);
+                    if (isFeatured) type = 'reset';
+                    else if (recognizedNames.has(name) || recognizedNames.has(normalized(item.name))) type = 'none';
+                }
+            }
+            if (type === 'reset') stats.featured++;
+            else if (type === 'none') stats.standard++;
+            else stats.unknown++;
+        }
+        result[rarity] = stats;
+    }
+    return {limited, rarities: result};
+}

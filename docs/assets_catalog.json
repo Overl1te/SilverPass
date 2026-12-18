@@ -1,0 +1,62 @@
+{
+  "as_of": "2026-12-12",
+  "language": "ru",
+  "scope": "Перенос предварительного отчёта; null означает отсутствие проверенных данных.",
+  "data": {
+    "images": [
+      {
+        "name": "Промоарт",
+        "url": "https://pbs.twimg.com/media/Gqvr9nLbsAAtpws.jpg",
+        "format": "jpg",
+        "resolution": null,
+        "transparent": null,
+        "license": null,
+        "official_status": null,
+        "source_page": null,
+        "status": "ссылка из предыдущего отчёта; доступность и происхождение не перепроверены"
+      },
+      {
+        "name": "Ключевой арт",
+        "url": "https://cdn.mos.cms.futurecdn.net/YpSUherYZ9ihiGEzrJNeoj.jpg",
+        "format": "jpg",
+        "resolution": null,
+        "transparent": null,
+        "license": null,
+        "official_status": null,
+        "source_page": null,
+        "status": "ссылка из предыдущего отчёта; доступность и происхождение не перепроверены"
+      },
+      {
+        "name": "Silvernia и Detective",
+        "url": "https://media.esports.gg/uploads/2025/05/silverpalacesetting-1568x882.jpg",
+        "format": "jpg",
+        "resolution": null,
+        "transparent": null,
+        "license": null,
+        "official_status": null,
+        "source_page": null,
+        "status": "ссылка из предыдущего отчёта; доступность и происхождение не перепроверены"
+      },
+      {
+        "name": "Городской пейзаж",
+        "url": "https://media.esports.gg/uploads/2025/05/silverpalacesilvernia-1024x576.jpg",
+        "format": "jpg",
+        "resolution": null,
+        "transparent": null,
+        "license": null,
+        "official_status": null,
+        "source_page": null,
+        "status": "ссылка из предыдущего отчёта; доступность и происхождение не перепроверены"
+      }
+    ],
+    "catalogs": [
+      "https://silverpalace.elementagames.com/en-us",
+      "https://x.com/SilverPalace_EN",
+      "https://www.youtube.com/channel/UC53zdVfeiX0CSqm-pwol-3A",
+      "https://silverpalacegame.wiki/characters/",
+      "https://redrose.wiki/"
+    ],
+    "policy_source": "fan_policy",
+    "policy_note": "Публичный доступ не означает разрешение на коммерческое использование. Политика требует проверки полного текста."
+  }
+}

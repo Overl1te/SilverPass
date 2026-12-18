@@ -1,0 +1,2 @@
+@php($resonanceIcons = ['Альба' => 'alba', 'Гляциес' => 'glacies', 'Гравитас' => 'gravitas', 'Игнис' => 'ignis', 'Радиатио' => 'radiatio', 'Ферруго' => 'ferrugo', 'Фульмен' => 'fulmen'])
+@if(! empty($element))<span class="resonance-label">@if(isset($resonanceIcons[$element]))<img class="resonance-icon" src="{{ asset('images/resonance/'.$resonanceIcons[$element].'.webp') }}" alt="">@endif<span>{{ $element }}</span></span>@endif

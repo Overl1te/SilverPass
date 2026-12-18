@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'Hugin' => 'Детектив',
+    'Munin' => 'Мунин',
+    'Bunsen' => 'Бунзен',
+    'Cinderella' => 'Золушка',
+    'Cynthia II' => 'Синтия II',
+    'Gratia' => 'Грация',
+    'Red Rose' => 'Алая Роза',
+    'Rex' => 'Рекс',
+    'Lorin' => 'Лорин',
+    'Bentham' => 'Бентам',
+    'Alf' => 'Альф',
+    'Argos' => 'Аргос',
+    'Grimm' => 'Гримм',
+    'Firtho' => 'Фирто',
+    'Gucia' => 'Гуча',
+    'Captain Kaboom' => 'Капитан Бабах',
+    'Cordelia' => 'Корделия',
+    'Feys' => 'Фэй',
+    'Susan' => 'Сьюзен',
+    'Skink' => 'Скинк',
+    'Tinsley' => 'Тинсли',
+    'Morgane' => 'Моргейн',
+];

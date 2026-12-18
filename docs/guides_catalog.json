@@ -1,0 +1,77 @@
+{
+  "as_of": "2026-12-12",
+  "language": "ru",
+  "scope": "Перенос предварительного отчёта; null означает отсутствие проверенных данных.",
+  "data": [
+    {
+      "title": "Гача и гаранты",
+      "url": "https://silverpalacegame.wiki/guides/gacha-rates-and-pity-guide/",
+      "language": "en",
+      "status": "каталог ссылок; полный текст и актуальность каждого гайда не проверены",
+      "version": null
+    },
+    {
+      "title": "Экипировка",
+      "url": "https://silverpalacegame.wiki/guides/equipment-system-overview/",
+      "language": "en",
+      "status": "каталог ссылок; полный текст и актуальность каждого гайда не проверены",
+      "version": null
+    },
+    {
+      "title": "Терминология",
+      "url": "https://silverpalacegame.wiki/guides/glossary/",
+      "language": "en",
+      "status": "каталог ссылок; полный текст и актуальность каждого гайда не проверены",
+      "version": null
+    },
+    {
+      "title": "Персонажи и сборки",
+      "url": "https://www.silverpalacemeta.com/characters",
+      "language": "en",
+      "status": "каталог ссылок; полный текст и актуальность каждого гайда не проверены",
+      "version": null
+    },
+    {
+      "title": "Прокачка",
+      "url": "https://silverpalacegame.wiki/guides/progression/",
+      "language": "en",
+      "status": "каталог ссылок; полный текст и актуальность каждого гайда не проверены",
+      "version": null
+    },
+    {
+      "title": "Калькулятор",
+      "url": "https://silverpalacetools.com/pull-calculator",
+      "language": "en",
+      "status": "каталог ссылок; полный текст и актуальность каждого гайда не проверены",
+      "version": null
+    },
+    {
+      "title": "Симулятор",
+      "url": "https://silverplacetools.com/en/gacha-simulator",
+      "language": "en",
+      "status": "каталог ссылок; полный текст и актуальность каждого гайда не проверены",
+      "version": null
+    },
+    {
+      "title": "Сравнение тестов",
+      "url": "https://www.silverpalacemeta.com/blog/silver-palace-monotype-vs-dichotomy-cbt2-changes",
+      "language": "en",
+      "status": "каталог ссылок; полный текст и актуальность каждого гайда не проверены",
+      "version": null
+    },
+    {
+      "title": "Обзор презентации",
+      "url": "https://www.silverpalacemeta.com/blog/silver-palace-launch-livestream-recap",
+      "language": "en",
+      "status": "каталог ссылок; полный текст и актуальность каждого гайда не проверены",
+      "version": null
+    },
+    {
+      "title": "Архив тестовых данных",
+      "url": "https://thedetectivearchive.github.io/index.html",
+      "language": "en",
+      "status": "каталог ссылок; полный текст и актуальность каждого гайда не проверены",
+      "version": null
+    }
+  ]
+}

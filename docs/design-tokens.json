@@ -1,0 +1,391 @@
+{
+  "formatVersion": 1,
+  "sources": [
+    {
+      "id": "official-runtime",
+      "location": "https://silverpalace.elementagames.com/en-us/",
+      "method": "Chromium, DOM, CSSOM и последовательные события колеса",
+      "scope": "1280×720 и 390×844"
+    },
+    {
+      "id": "local-style",
+      "location": "resources/css/app.css",
+      "method": "Правила реализации SilverPass",
+      "scope": "desktop/mobile"
+    }
+  ],
+  "profiles": [
+    {
+      "id": "official",
+      "label": "Silver Palace",
+      "tokens": {
+        "typography": {
+          "body": {
+            "value": null,
+            "status": "unknown",
+            "source": null
+          }
+        },
+        "motion": {
+          "M-001": {
+            "kind": {
+              "value": "video autoplay loop (desktop)",
+              "status": "measured",
+              "source": "official-runtime"
+            }
+          },
+          "M-002": {
+            "duration": {
+              "value": "1400ms",
+              "status": "measured",
+              "source": "official-runtime"
+            }
+          },
+          "M-003": {
+            "kind": {
+              "value": "wheel-driven navigation, scrollY=0",
+              "status": "measured",
+              "source": "official-runtime"
+            }
+          }
+        }
+      },
+      "variants": []
+    }
+  ],
+  "synthesis": {
+    "strategy": "Архив Сильвернии",
+    "tokens": {
+      "colors": {
+        "background": {
+          "value": "#0c1219",
+          "status": "proposed",
+          "source": "local-style"
+        },
+        "surface": {
+          "value": "#141d27",
+          "status": "proposed",
+          "source": "local-style"
+        },
+        "textPrimary": {
+          "value": "#f2e9d7",
+          "status": "proposed",
+          "source": "local-style"
+        },
+        "accent": {
+          "value": "#dec08c",
+          "status": "proposed",
+          "source": "local-style"
+        }
+      },
+      "typography": {
+        "body": {
+          "value": "Manrope, sans-serif",
+          "status": "proposed",
+          "source": "local-style"
+        },
+        "h1": {
+          "value": "'Cormorant Garamond', serif",
+          "status": "proposed",
+          "source": "local-style"
+        }
+      }
+    },
+    "decisions": []
+  },
+  "coverageGate": {
+    "status": "PARTIAL",
+    "blockers": [
+      "Не измерены все сцены и состояния, доступные из Show More.",
+      "Не восстановлены все lazy-loaded модули, формулы и пороги переходов на официальном сайте.",
+      "Не установлены каскад CSS и фактически отрисованные шрифты для всех компонентов."
+    ],
+    "inventory": [
+      {
+        "id": "home",
+        "profileId": "official",
+        "kind": "scene",
+        "status": "partial",
+        "label": "Главная",
+        "evidenceRefs": [
+          "Вход, прокрутка вниз на desktop, возврат"
+        ]
+      },
+      {
+        "id": "roles",
+        "profileId": "official",
+        "kind": "scene",
+        "status": "partial",
+        "label": "Персонажи и фракции",
+        "evidenceRefs": [
+          "Вход с главной, внутренние переходы и возврат на главную"
+        ]
+      },
+      {
+        "id": "other",
+        "profileId": "official",
+        "kind": "scene",
+        "status": "partial",
+        "label": "Разделы меню и промо",
+        "evidenceRefs": [
+          "Инвентарь требует продолжения"
+        ]
+      }
+    ]
+  },
+  "sourceAnalysis": {
+    "profiles": [
+      {
+        "profileId": "official",
+        "resources": [
+          {
+            "id": "home-css",
+            "kind": "css",
+            "location": "/_nuxt/home_pc.DhJ_yevI.css",
+            "status": "partial",
+            "relevant": true,
+            "evidenceRefs": [
+              "CSSOM"
+            ],
+            "reason": "Полный каскад не восстановлен"
+          },
+          {
+            "id": "home-video",
+            "kind": "asset",
+            "location": "/media/home_kv.mp4",
+            "status": "reviewed",
+            "relevant": true,
+            "evidenceRefs": [
+              "DOM video: autoplay, loop, paused=false"
+            ]
+          },
+          {
+            "id": "roles-css",
+            "kind": "css",
+            "location": "/_nuxt/roles_pc.CmrUuRXR.css",
+            "status": "partial",
+            "relevant": true,
+            "evidenceRefs": [
+              "CSSOM"
+            ],
+            "reason": "Варианты сцен не покрыты"
+          }
+        ],
+        "categories": {
+          "html": {
+            "status": "partial",
+            "reason": "Проверены главная и часть переходов",
+            "evidenceRefs": [
+              "official-runtime"
+            ]
+          },
+          "css": {
+            "status": "partial",
+            "reason": "Проверены главная и часть переходов",
+            "evidenceRefs": [
+              "official-runtime"
+            ]
+          },
+          "javascript": {
+            "status": "partial",
+            "reason": "Проверены главная и часть переходов",
+            "evidenceRefs": [
+              "official-runtime"
+            ]
+          },
+          "assets": {
+            "status": "partial",
+            "reason": "Проверены главная и часть переходов",
+            "evidenceRefs": [
+              "official-runtime"
+            ]
+          },
+          "runtimeMapping": {
+            "status": "partial",
+            "reason": "Проверены главная и часть переходов",
+            "evidenceRefs": [
+              "official-runtime"
+            ]
+          }
+        },
+        "mappings": [
+          {
+            "id": "M-001",
+            "kind": "motion",
+            "status": "partial",
+            "mechanism": "Воспроизводимый браузером home_kv.mp4, autoplay и loop на desktop. В мобильном DOM после загрузки video не найден.",
+            "sourceRefs": [
+              "official-runtime"
+            ],
+            "runtimeRefs": [
+              "Воспроизводимый браузером home_kv.mp4, autoplay и loop на desktop. В мобильном DOM после загрузки video не найден."
+            ],
+            "reason": "Ограниченное покрытие состояний"
+          },
+          {
+            "id": "M-002",
+            "kind": "motion",
+            "status": "partial",
+            "mechanism": "CSS-анимация scrollTip выполняется за 1400 мс на desktop и mobile.",
+            "sourceRefs": [
+              "official-runtime"
+            ],
+            "runtimeRefs": [
+              "CSS-анимация scrollTip выполняется за 1400 мс на desktop и mobile."
+            ],
+            "reason": "Ограниченное покрытие состояний"
+          },
+          {
+            "id": "M-003",
+            "kind": "motion",
+            "status": "partial",
+            "mechanism": "Колесо сдвигает главную в /en-us/roles, хотя scrollY остаётся 0. На странице ролей меняются внутренние состояния. Обратный проход возвращает на /en-us/home.",
+            "sourceRefs": [
+              "official-runtime"
+            ],
+            "runtimeRefs": [
+              "Колесо сдвигает главную в /en-us/roles, хотя scrollY остаётся 0. На странице ролей меняются внутренние состояния. Обратный проход возвращает на /en-us/home."
+            ],
+            "reason": "Ограниченное покрытие состояний"
+          }
+        ]
+      }
+    ]
+  },
+  "scrollChoreography": {
+    "profiles": [
+      {
+        "profileId": "official",
+        "discoveryRefs": [
+          "official-runtime"
+        ],
+        "candidates": [],
+        "sections": [
+          {
+            "id": "home",
+            "sceneId": "home",
+            "status": "partial",
+            "locator": "/en-us/home",
+            "viewport": "1280×720, 390×844",
+            "evidenceRefs": [
+              "Вход, прокрутка вниз на desktop, возврат"
+            ],
+            "forward": true,
+            "reverse": true,
+            "entry": true,
+            "exit": true,
+            "outcome": "motion",
+            "effectIds": [
+              "M-001",
+              "M-002",
+              "M-003"
+            ]
+          },
+          {
+            "id": "roles",
+            "sceneId": "roles",
+            "status": "partial",
+            "locator": "/en-us/roles",
+            "viewport": "1280×720",
+            "evidenceRefs": [
+              "Вход с главной, внутренние переходы и возврат на главную"
+            ],
+            "forward": true,
+            "reverse": true,
+            "entry": true,
+            "exit": true,
+            "outcome": "motion",
+            "effectIds": [
+              "M-003"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "motionHandoff": {
+    "effects": [
+      {
+        "id": "M-001",
+        "profileId": "official",
+        "priority": "P0",
+        "selected": true,
+        "selectionReason": "Доминирующее движение фонового слоя",
+        "evidenceCoverage": "partial",
+        "targetScope": "Городская иллюстрация медленно меняет масштаб 1.045–1.14 за 26 с. Вертикальный сдвиг слоя по скроллу ограничен 17% высоты сцены.",
+        "acceptanceTest": {
+          "preconditions": [
+            "Chromium, SilverPass"
+          ],
+          "actions": [
+            "Прокрутить вниз на 660 px. Слой смещается приблизительно на 99 px. При reduced motion смещение и цикл отключены."
+          ],
+          "expected": [
+            "Городская иллюстрация медленно меняет масштаб 1.045–1.14 за 26 с. Вертикальный сдвиг слоя по скроллу ограничен 17% высоты сцены."
+          ],
+          "failureConditions": [
+            "Изменение не видно при обычных настройках движения"
+          ],
+          "evidenceRefs": [
+            "Воспроизводимый браузером home_kv.mp4, autoplay и loop на desktop. В мобильном DOM после загрузки video не найден."
+          ]
+        },
+        "implementationStatus": "implemented"
+      },
+      {
+        "id": "M-002",
+        "profileId": "official",
+        "priority": "P1",
+        "selected": true,
+        "selectionReason": "Подсказка прокрутки",
+        "evidenceCoverage": "partial",
+        "targetScope": "Стрелка у ссылки «Разделы архива» смещается на 5 px каждые 1400 мс с обратным ходом.",
+        "acceptanceTest": {
+          "preconditions": [
+            "Chromium, SilverPass"
+          ],
+          "actions": [
+            "Сравнить два кадра в течение 1.4 с и активировать ссылку. При reduced motion ссылка работает с неподвижной стрелкой."
+          ],
+          "expected": [
+            "Стрелка у ссылки «Разделы архива» смещается на 5 px каждые 1400 мс с обратным ходом."
+          ],
+          "failureConditions": [
+            "Изменение не видно при обычных настройках движения"
+          ],
+          "evidenceRefs": [
+            "CSS-анимация scrollTip выполняется за 1400 мс на desktop и mobile."
+          ]
+        },
+        "implementationStatus": "implemented"
+      },
+      {
+        "id": "M-003",
+        "profileId": "official",
+        "priority": "P0",
+        "selected": true,
+        "selectionReason": "Переход между сценами",
+        "evidenceCoverage": "partial",
+        "targetScope": "Нативная прокрутка вводит карточки архива в кадр. При входе на 16% видимости одноразовый подъём на 21 px за 750 мс и выход из прозрачности.",
+        "acceptanceTest": {
+          "preconditions": [
+            "Chromium, SilverPass"
+          ],
+          "actions": [
+            "Прокрутить архив в кадр, затем вверх и обратно. Карточки показываются один раз и остаются доступными. При reduced motion появление мгновенное."
+          ],
+          "expected": [
+            "Нативная прокрутка вводит карточки архива в кадр. При входе на 16% видимости одноразовый подъём на 21 px за 750 мс и выход из прозрачности."
+          ],
+          "failureConditions": [
+            "Изменение не видно при обычных настройках движения"
+          ],
+          "evidenceRefs": [
+            "Колесо сдвигает главную в /en-us/roles, хотя scrollY остаётся 0. На странице ролей меняются внутренние состояния. Обратный проход возвращает на /en-us/home."
+          ]
+        },
+        "implementationStatus": "implemented"
+      }
+    ]
+  }
+}

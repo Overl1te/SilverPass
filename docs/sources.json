@@ -1,0 +1,543 @@
+{
+  "as_of": "2026-12-12",
+  "language": "ru",
+  "scope": "Перенос предварительного отчёта; null означает отсутствие проверенных данных.",
+  "data": [
+    {
+      "id": "official",
+      "url": "https://silverpalace.elementagames.com/en-us",
+      "type": "официальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": null
+    },
+    {
+      "id": "launch",
+      "url": "https://www.gamespress.com/nl/Silver-Palace-Sets-Global-Launch-Date-for-December-14-2026",
+      "type": "пресс-релиз издателя",
+      "published": "2026-10-31",
+      "as_of": "2026-12-12",
+      "note": null
+    },
+    {
+      "id": "youtube",
+      "url": "https://www.youtube.com/channel/UC53zdVfeiX0CSqm-pwol-3A",
+      "type": "официальный канал",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": null
+    },
+    {
+      "id": "beta_roster",
+      "url": "https://silver-palace.wiki/characters/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "Список тестового состава; не релизный ростер"
+    },
+    {
+      "id": "beta_dates",
+      "url": "https://silver-palace.wiki/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": null
+    },
+    {
+      "id": "gacha",
+      "url": "https://silverpalacegame.wiki/guides/gacha-rates-and-pity-guide/",
+      "type": "неофициальный",
+      "published": "2026-12-11",
+      "as_of": "2026-12-12",
+      "note": null
+    },
+    {
+      "id": "rates",
+      "url": "https://www.gachadex.gg/silver-palace/guides/gacha/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": null
+    },
+    {
+      "id": "recap",
+      "url": "https://www.silverpalacemeta.com/blog/silver-palace-launch-livestream-recap",
+      "type": "неофициальный",
+      "published": "2026-12-06",
+      "as_of": "2026-12-12",
+      "note": null
+    },
+    {
+      "id": "banner_recap",
+      "url": "https://www.silverpalacemeta.com/blog/silver-palace-launch-banners",
+      "type": "неофициальный",
+      "published": "2026-12-05",
+      "as_of": "2026-12-12",
+      "note": null
+    },
+    {
+      "id": "events",
+      "url": "https://www.silverpalacebuild.com/events",
+      "type": "неофициальный",
+      "published": "2026-12-10",
+      "as_of": "2026-12-12",
+      "note": null
+    },
+    {
+      "id": "code",
+      "url": "https://silverpalacehq.com/silver-palace-codes/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": null
+    },
+    {
+      "id": "history",
+      "url": "https://silverpalace.elementagames.com/en-us/gacha",
+      "type": "официальный адрес из предыдущего отчёта",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "Срок хранения и доступность не перепроверены в текущем сеансе"
+    },
+    {
+      "id": "fan_policy",
+      "url": "https://silverpalace.elementagames.com/en-us/newsDetail?id=86",
+      "type": "официальный адрес из предыдущего отчёта",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "Полный текст не перепроверен"
+    },
+    {
+      "id": "archive",
+      "url": "https://thedetectivearchive.github.io/index.html",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": null
+    },
+    {
+      "id": "gachaconflict",
+      "url": "https://silverpalacehq.com/silver-palace-pity-gacha-rates/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "Указывает на отсутствие окончательных релизных правил"
+    },
+    {
+      "id": "banner_beta",
+      "url": "https://silverpalacewikivietnam.com/en/banners",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": null
+    },
+    {
+      "id": "roster_detail",
+      "url": "https://silverpalacegame.wiki/characters/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "Ссылка из предыдущего отчёта, детальные поля не перепроверены"
+    },
+    {
+      "id": "meta_chars",
+      "url": "https://www.silverpalacemeta.com/characters",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": null
+    },
+    {
+      "id": "github",
+      "url": "https://github.com/Overl1te/EndfieldPass",
+      "type": "исходный код",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "Проверена ветка main, commit 305765aeb29c810355543891deb21fa936295eb4"
+    },
+    {
+      "id": "gh_README.md",
+      "url": "https://github.com/Overl1te/EndfieldPass/blob/305765aeb29c810355543891deb21fa936295eb4/README.md",
+      "type": "исходный код",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": null
+    },
+    {
+      "id": "gh_core/urls.py",
+      "url": "https://github.com/Overl1te/EndfieldPass/blob/305765aeb29c810355543891deb21fa936295eb4/core/urls.py",
+      "type": "исходный код",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": null
+    },
+    {
+      "id": "gh_templates/core/dashboard.html",
+      "url": "https://github.com/Overl1te/EndfieldPass/blob/305765aeb29c810355543891deb21fa936295eb4/templates/core/dashboard.html",
+      "type": "исходный код",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": null
+    },
+    {
+      "id": "gh_templates/core/characters.html",
+      "url": "https://github.com/Overl1te/EndfieldPass/blob/305765aeb29c810355543891deb21fa936295eb4/templates/core/characters.html",
+      "type": "исходный код",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": null
+    },
+    {
+      "id": "gh_templates/core/weapons.html",
+      "url": "https://github.com/Overl1te/EndfieldPass/blob/305765aeb29c810355543891deb21fa936295eb4/templates/core/weapons.html",
+      "type": "исходный код",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": null
+    },
+    {
+      "id": "gh_templates/core/settings.html",
+      "url": "https://github.com/Overl1te/EndfieldPass/blob/305765aeb29c810355543891deb21fa936295eb4/templates/core/settings.html",
+      "type": "исходный код",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": null
+    },
+    {
+      "id": "gh_templates/endfield_tracker/import_view.html",
+      "url": "https://github.com/Overl1te/EndfieldPass/blob/305765aeb29c810355543891deb21fa936295eb4/templates/endfield_tracker/import_view.html",
+      "type": "исходный код",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": null
+    },
+    {
+      "id": "gh_core/services.py",
+      "url": "https://github.com/Overl1te/EndfieldPass/blob/305765aeb29c810355543891deb21fa936295eb4/core/services.py",
+      "type": "исходный код",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": null
+    },
+    {
+      "id": "gh_LICENSE",
+      "url": "https://github.com/Overl1te/EndfieldPass/blob/305765aeb29c810355543891deb21fa936295eb4/LICENSE",
+      "type": "исходный код",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": null
+    },
+    {
+      "id": "motives",
+      "url": "https://silverpalacegame.wiki/equipment/motives/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "Каталог из предыдущего отчёта, отдельные записи не сверены"
+    },
+    {
+      "id": "implements",
+      "url": "https://silverpalacegame.wiki/equipment/implements/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "Каталог из предыдущего отчёта, отдельные записи не сверены"
+    },
+    {
+      "id": "epiphanies",
+      "url": "https://silverpalacegame.wiki/equipment/epiphanies/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "Каталог из предыдущего отчёта, отдельные записи не сверены"
+    },
+    {
+      "id": "catalysts",
+      "url": "https://silverpalacegame.wiki/equipment/catalysts/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "Каталог из предыдущего отчёта, отдельные записи не сверены"
+    },
+    {
+      "id": "competitor_Paimon.moe",
+      "url": "https://paimon.moe",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "ссылка из предварительного отчёта; полный аудит не выполнен"
+    },
+    {
+      "id": "competitor_Star Rail Station",
+      "url": "https://starrailstation.com/en/warp",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "ссылка из предварительного отчёта; полный аудит не выполнен"
+    },
+    {
+      "id": "competitor_WuWa Tracker",
+      "url": "https://wuwatracker.com/tracker",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "ссылка из предварительного отчёта; полный аудит не выполнен"
+    },
+    {
+      "id": "competitor_RNG.moe",
+      "url": "https://zzz.rng.moe",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "ссылка из предварительного отчёта; полный аудит не выполнен"
+    },
+    {
+      "id": "competitor_Never to Ever",
+      "url": "https://www.nevertoever.com/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "ссылка из предварительного отчёта; полный аудит не выполнен"
+    },
+    {
+      "id": "competitor_StarDB",
+      "url": "https://stardb.gg",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "ссылка из предварительного отчёта; полный аудит не выполнен"
+    },
+    {
+      "id": "competitor_Prydwen",
+      "url": "https://www.prydwen.gg/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "ссылка из предварительного отчёта; полный аудит не выполнен"
+    },
+    {
+      "id": "competitor_SilverPalaceTools",
+      "url": "https://silverpalacetools.com/tracker",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "ссылка из предварительного отчёта; полный аудит не выполнен"
+    },
+    {
+      "id": "competitor_Silver Palace Meta",
+      "url": "https://www.silverpalacemeta.com",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "ссылка из предварительного отчёта; полный аудит не выполнен"
+    },
+    {
+      "id": "competitor_SilverPalace.life",
+      "url": "https://silverpalace.life/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "ссылка из предварительного отчёта; полный аудит не выполнен"
+    },
+    {
+      "id": "competitor_Red Rose Wiki",
+      "url": "https://redrose.wiki/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "ссылка из предварительного отчёта; полный аудит не выполнен"
+    },
+    {
+      "id": "competitor_Silver Palace Wiki",
+      "url": "https://silverpalacegame.wiki",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "ссылка из предварительного отчёта; полный аудит не выполнен"
+    },
+    {
+      "id": "competitor_Hakush.in",
+      "url": "https://hakush.in/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "ссылка из предварительного отчёта; полный аудит не выполнен"
+    },
+    {
+      "id": "competitor_Enka.Network",
+      "url": "https://enka.network/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "ссылка из предварительного отчёта; полный аудит не выполнен"
+    },
+    {
+      "id": "competitor_Akasha",
+      "url": "https://akasha.cv/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "ссылка из предварительного отчёта; полный аудит не выполнен"
+    },
+    {
+      "id": "competitor_Genshin Optimizer",
+      "url": "https://frzyc.github.io/genshin-optimizer/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "ссылка из предварительного отчёта; полный аудит не выполнен"
+    },
+    {
+      "id": "competitor_HoYoLAB",
+      "url": "https://www.hoyolab.com/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "ссылка из предварительного отчёта; полный аудит не выполнен"
+    },
+    {
+      "id": "competitor_TrackMyPulls",
+      "url": "https://trackmypulls.com/en",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "ссылка из предварительного отчёта; полный аудит не выполнен"
+    },
+    {
+      "id": "competitor_Gacha Tracker",
+      "url": "https://gacha-tracker.com/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "ссылка из предварительного отчёта; полный аудит не выполнен"
+    },
+    {
+      "id": "competitor_AIOGacha",
+      "url": "https://aiogacha.com/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "ссылка из предварительного отчёта; полный аудит не выполнен"
+    },
+    {
+      "id": "competitor_Silver Palace Lab",
+      "url": "https://silverpalacelab.com/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "ссылка из предварительного отчёта; полный аудит не выполнен"
+    },
+    {
+      "id": "competitor_Silver Palace Atlas",
+      "url": "https://silverpalaceatlas.com/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "ссылка из предварительного отчёта; полный аудит не выполнен"
+    },
+    {
+      "id": "competitor_Silver Palace Build",
+      "url": "https://www.silverpalacebuild.com/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "ссылка из предварительного отчёта; полный аудит не выполнен"
+    },
+    {
+      "id": "competitor_Silver Palace HQ",
+      "url": "https://silverpalacehq.com/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "ссылка из предварительного отчёта; полный аудит не выполнен"
+    },
+    {
+      "id": "competitor_SilverPalace.site",
+      "url": "https://silverpalace.site/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "ссылка из предварительного отчёта; полный аудит не выполнен"
+    },
+    {
+      "id": "guide_1",
+      "url": "https://silverpalacegame.wiki/guides/gacha-rates-and-pity-guide/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "каталог ссылок, не полная проверка текста"
+    },
+    {
+      "id": "guide_2",
+      "url": "https://silverpalacegame.wiki/guides/equipment-system-overview/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "каталог ссылок, не полная проверка текста"
+    },
+    {
+      "id": "guide_3",
+      "url": "https://silverpalacegame.wiki/guides/glossary/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "каталог ссылок, не полная проверка текста"
+    },
+    {
+      "id": "guide_4",
+      "url": "https://www.silverpalacemeta.com/characters",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "каталог ссылок, не полная проверка текста"
+    },
+    {
+      "id": "guide_5",
+      "url": "https://silverpalacegame.wiki/guides/progression/",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "каталог ссылок, не полная проверка текста"
+    },
+    {
+      "id": "guide_6",
+      "url": "https://silverpalacetools.com/pull-calculator",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "каталог ссылок, не полная проверка текста"
+    },
+    {
+      "id": "guide_7",
+      "url": "https://silverplacetools.com/en/gacha-simulator",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "каталог ссылок, не полная проверка текста"
+    },
+    {
+      "id": "guide_8",
+      "url": "https://www.silverpalacemeta.com/blog/silver-palace-monotype-vs-dichotomy-cbt2-changes",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "каталог ссылок, не полная проверка текста"
+    },
+    {
+      "id": "guide_9",
+      "url": "https://www.silverpalacemeta.com/blog/silver-palace-launch-livestream-recap",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "каталог ссылок, не полная проверка текста"
+    },
+    {
+      "id": "guide_10",
+      "url": "https://thedetectivearchive.github.io/index.html",
+      "type": "неофициальный",
+      "published": null,
+      "as_of": "2026-12-12",
+      "note": "каталог ссылок, не полная проверка текста"
+    }
+  ]
+}

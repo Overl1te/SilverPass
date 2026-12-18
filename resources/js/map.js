@@ -1,0 +1,304 @@
+export function initializeMap() {
+const root = document.querySelector('#interactive-map');
+if (root && !root.dataset.initialized) {
+    root.dataset.initialized = 'true';
+    const names = ['Омела','Ракушка','Электрическое ядро','Белый песок','Места сбора','Обычный','Праздничные сундуки','Потерянные посылки','Унции','Документы','Еда и предметы','Загадки','Почтовые ящики','Уличные слухи','Порча','Сильные противники','Очистка','Спасение заложников','Совместный патруль','Особое реагирование','Кошмары','Поручения','Точки перемещения','Входы в канализацию','Магазины','Торговые автоматы','Достопримечательности','Изысканный','Великолепный','Сейфы'];
+    const keys = ['gold-mistletoe','can-conch','electrified-core','whitesand','material-site','chest-basic','festive-chest','lost-package','ounce','document','food','puzzle','postbox','streetside-gossip','boss','powerful-adversary','contamination-clearance','rescue-hostages','joint-patrol','special-response','collective-nightmares','commission','teleporter','sewer','shop','auto-vendor','landmark','chest-fine','chest-luxury','safe'];
+    const chestCategories = new Set([5, 6, 27, 28]);
+    const clusterType = category => chestCategories.has(category) ? 'chest' : category;
+    const floors = [null,['sewer-central-toroid',1943.2,1960.1,1572.9,1572.9],['sewer-south-church',3873.5,2159,524.3,524.3],['sewer-north-church',4499.1,157.1,524.3,1572.9],['sewer-meadow',2095.8,492.7,1572.9,524.3]];
+    const el = (name) => root.querySelector(`[data-map-${name}]`);
+    const viewport = el('viewport'), stage = el('stage'), overlay = el('overlay'), markers = el('markers');
+    const assets = root.dataset.assets;
+    const maxScale = 8;
+    const defaultMapZoom = 1.25;
+    const tiles = document.createElement('div'); tiles.className = 'map-tiles';
+    for (let col = 0; col < 6; col++) for (let row = 0; row < 4; row++) {
+        const tile = document.createElement('img'); tile.src = `${assets}/tiles/${col}_${row}.webp`; tile.alt = ''; tile.draggable = false;
+        tile.style.left = `${col * 1024}px`; tile.style.top = `${row * 1024}px`; tiles.append(tile);
+    }
+    stage.insertBefore(tiles, overlay);
+    const shade = document.createElement('div'); shade.className = 'map-floor-shade'; shade.hidden = true;
+    stage.insertBefore(shade, overlay);
+    const districts = [
+        ['Риверсайд', .6765, .1889], ['Бриджхед', .3346, .2681], ['Мэдоу', .4688, .2661],
+        ['Северный церковный квартал', .8451, .2739], ['Феликс', .6459, .3482],
+        ['Квартал филиала ЕДК', .4362, .4664], ['Модный квартал', .6081, .5387],
+        ['Южный церковный квартал', .7175, .5797], ['Первая Корона', .3028, .6247],
+        ['Центральный тороид', .4486, .6325], ['Дозорный квартал', .6003, .7409],
+        ['Финансовый квартал', .4043, .7898],
+    ];
+    const districtLayer = document.createElement('div'); districtLayer.className = 'map-districts';
+    for (const [name, px, py] of districts) {
+        const label = document.createElement('span'); label.className = 'map-district'; label.textContent = name;
+        label.style.left = `${px * 6144}px`; label.style.top = `${py * 4096}px`; districtLayer.append(label);
+    }
+    stage.insertBefore(districtLayer, markers);
+    let selectedFloor = 0;
+    let selectedSubfloor = 1;
+    let found; try { found = new Set(JSON.parse(localStorage.getItem('silverpass-map-found') || '[]')); } catch { found = new Set(); }
+    let active = new Set([5, 22, 26, 27, 28, 29]), data, scale = 1, x = 0, y = 0, drag;
+    el('base').src = `${assets}/overview.webp`;
+    let viewportWidth = viewport.clientWidth;
+    const resizeObserver = new ResizeObserver(() => {
+        if (!root.isConnected) { resizeObserver.disconnect(); return; }
+        const width = viewport.clientWidth;
+        if (width && viewportWidth && width !== viewportWidth) { x += (width - viewportWidth) / 2; transform(); }
+        viewportWidth = width;
+    });
+    resizeObserver.observe(viewport);
+
+    const transform = () => { stage.style.transform = `translate(${x}px, ${y}px) scale(${scale})`; stage.style.setProperty("--marker-scale", 1 / scale); stage.classList.toggle('map-show-landmark-names', scale >= .35); tiles.hidden = scale < .2; };
+    const reset = () => {
+        const area = floors[selectedFloor] || [null, 0, 0, 6144, 4096];
+        const padding = selectedFloor ? 1.35 : 1;
+        scale = Math.min(maxScale, Math.min(viewport.clientWidth / (area[3] * padding), viewport.clientHeight / (area[4] * padding)) * defaultMapZoom);
+        x = (viewport.clientWidth - area[3] * scale) / 2 - area[1] * scale;
+        y = (viewport.clientHeight - area[4] * scale) / 2 - area[2] * scale;
+        transform(); if (data) render();
+    };
+    const panel = root.querySelector('#map-filter-panel');
+    const panelToggle = el('panel-toggle');
+    function setPanelOpen(open) {
+        panel.hidden = !open;
+        panelToggle.setAttribute('aria-expanded', String(open));
+        panelToggle.classList.toggle('is-open', open);
+        if (!open) panelToggle.focus();
+    }
+    panelToggle.addEventListener('click', () => setPanelOpen(panel.hidden));
+    el('panel-close').addEventListener('click', () => setPanelOpen(false));
+    panelToggle.classList.add('is-open');
+    const detail = el('detail');
+    function openMenu(button, points) {
+        detail.hidden = false;
+        detail.replaceChildren();
+        const heading = document.createElement('div'); heading.className = 'map-detail-heading';
+        const category = document.createElement('span'); category.textContent = points.length === 1 ? names[points[0][1]] : `Метки рядом · ${points.length}`;
+        const close = document.createElement('button'); close.type = 'button'; close.className = 'map-detail-close'; close.textContent = '×'; close.setAttribute('aria-label', 'Закрыть'); close.onclick = () => { detail.hidden = true; };
+        heading.append(category, close); detail.append(heading);
+        const list = document.createElement('div'); list.className = 'map-detail-list';
+        for (const [id, type, px, py, title] of points) {
+            const item = document.createElement('div'); item.className = 'map-detail-item';
+            const identity = document.createElement('div'); identity.className = 'map-detail-identity';
+            const icon = document.createElement('img'); icon.src = `${assets}/icons/${keys[type]}.webp`; icon.alt = '';
+            const text = document.createElement('div'); const label = document.createElement('strong'); label.textContent = title || names[type];
+            const status = document.createElement('small'); status.textContent = found.has(id) ? 'Найдено' : 'Не найдено'; text.append(label, status); identity.append(icon, text);
+            const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'map-detail-action'; toggle.textContent = found.has(id) ? 'Вернуть на карту' : 'Отметить найденным';
+            toggle.onclick = () => { found.has(id) ? found.delete(id) : found.add(id); try { localStorage.setItem('silverpass-map-found', JSON.stringify([...found])); } catch {} detail.hidden = true; render(); };
+            item.append(identity, toggle);
+            if (selectedFloor === 1) { const note = document.createElement('small'); note.className = 'map-floor-note'; note.textContent = 'Этаж этой метки не указан'; item.append(note); }
+            if (points.length === 1 && type !== 22) {
+                const nearest = data.floors[0].filter(point => point[1] === 22).reduce((best, point) => {
+                    const distance = Math.hypot((point[2] - px) * 6144, (point[3] - py) * 4096) * .390625;
+                    return !best || distance < best.distance ? { distance } : best;
+                }, null);
+                if (nearest) { const travel = document.createElement('div'); travel.className = 'map-detail-travel'; travel.textContent = `Ближайшая точка перемещения · ${Math.round(nearest.distance)} м по прямой`; item.append(travel); }
+            }
+            list.append(item);
+        }
+        detail.append(list);
+        const bounds = viewport.getBoundingClientRect(), point = button.getBoundingClientRect();
+        const left = Math.max(8, Math.min(bounds.width - detail.offsetWidth - 8, point.left - bounds.left + point.width + 10));
+        const top = Math.max(8, Math.min(bounds.height - detail.offsetHeight - 8, point.top - bounds.top));
+        detail.style.left = `${left}px`; detail.style.top = `${top}px`;
+    }
+    let expandedGroupKey = null;
+    function render() {
+        const floor = selectedFloor, list = floor === 0 ? data.floors.flat() : data.floors[floor];
+        const info = floors[floor]; overlay.hidden = !info; shade.hidden = !info;
+        districtLayer.hidden = floor !== 0;
+        if (info) { const imageName = floor === 1 ? `sewer-toroid-level-${selectedSubfloor}` : info[0]; const imageUrl = `${assets}/${imageName}.webp`; if (overlay.getAttribute('src') !== imageUrl) { overlay.style.visibility = 'hidden'; overlay.onload = () => { overlay.style.visibility = 'visible'; }; overlay.src = imageUrl; } Object.assign(overlay.style, {left:`${info[1]}px`,top:`${info[2]}px`,width:`${info[3]}px`,height:`${info[4]}px`}); }
+        const visible = list.filter(point => active.has(point[1]) && !(el('hide-found').checked && found.has(point[0])));
+        // Build clusters in screen space so their apparent size stays stable while zooming.
+        const groups = [], cells = new Map(), radius = 24 / scale;
+        for (const point of visible) {
+            const mx = point[2] * 6144, my = point[3] * 4096, cx = Math.floor(mx / radius), cy = Math.floor(my / radius);
+            let group = null;
+            for (let dx = -1; dx <= 1 && !group; dx++) for (let dy = -1; dy <= 1 && !group; dy++) {
+                for (const candidate of cells.get(`${cx + dx},${cy + dy}`) || []) {
+                    const sameType = clusterType(candidate.points[0][1]) === clusterType(point[1]);
+                    if (sameType && (scale >= 2 ? candidate.x === mx && candidate.y === my : Math.hypot(candidate.x - mx, candidate.y - my) < radius)) { group = candidate; break; }
+                }
+            }
+            if (group) group.points.push(point);
+            else { group = { x: mx, y: my, points: [point] }; groups.push(group); const key = `${cx},${cy}`; if (!cells.has(key)) cells.set(key, []); cells.get(key).push(group); }
+        }
+        const undergroundFloors = new Map();
+        data.floors.slice(1).forEach((points, index) => points.forEach(point => undergroundFloors.set(point[0], index + 1)));
+        const groupKey = group => group.points.map(point => point[0]).sort((a, b) => a - b).join(',');
+        const displayGroups = groups.flatMap(group => {
+            const expandOnZoom = scale >= 2 && group.points.length <= 12;
+            if (group.points.length === 1 || (!expandOnZoom && scale < maxScale && groupKey(group) !== expandedGroupKey)) return [group];
+            const radius = Math.max(20, group.points.length * 34 / (2 * Math.PI)) / scale;
+            return group.points.map((point, index) => {
+                const angle = 2 * Math.PI * index / group.points.length - Math.PI / 2;
+                return { x: group.x + Math.cos(angle) * radius, y: group.y + Math.sin(angle) * radius, points: [point] };
+            });
+        });
+        const fragment = document.createDocumentFragment();
+        for (const group of displayGroups) {
+            const [id, category,, , title] = group.points[0], button = document.createElement('button');
+            button.type = 'button'; button.className = `map-marker${group.points.length > 1 ? ' map-cluster' : ''}${group.points.length === 1 && chestCategories.has(category) ? ' map-marker--chest' : ''}${group.points.length === 1 && category === 26 ? ' map-marker--landmark' : ''}${group.points.length === 1 && found.has(id) ? ' is-found' : ''}`;
+            button.style.left = `${group.x}px`; button.style.top = `${group.y}px`;
+            button.title = group.points.length > 1 ? `Метки рядом: ${group.points.length}` : `${title || names[category]}${undergroundFloors.has(id) ? ' · Под землёй' : ''}`; button.setAttribute('aria-label', button.title);
+            if (group.points.length > 1) {
+                const count = document.createElement('span'); count.textContent = group.points.length; button.append(count);
+                button.addEventListener('click', () => {
+                    if (group.points.length <= 12) {
+                        expandedGroupKey = groupKey(group);
+                        detail.hidden = true;
+                        render();
+                        return;
+                    }
+                    expandedGroupKey = null;
+                    const rect = viewport.getBoundingClientRect(), next = Math.min(maxScale, scale * 2);
+                    x = rect.width / 2 - group.x * next; y = rect.height / 2 - group.y * next; scale = next; detail.hidden = true; transform(); render();
+                });
+            } else {
+                const image = document.createElement('img'); image.src = `${assets}/icons/${keys[category]}.webp`; image.alt = ''; image.draggable = false; button.append(image);
+                if (category === 26 && title) { const label = document.createElement('span'); label.className = 'map-landmark-name'; label.textContent = title; button.append(label); }
+                if (undergroundFloors.has(id)) { const badge = document.createElement('span'); badge.className = 'map-marker-underground'; badge.setAttribute('aria-hidden', 'true'); badge.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 9 10-6 10 6-10 6L2 9Z"/><path d="m2 14 10 6 10-6"/></svg>'; button.append(badge); }
+                button.addEventListener('click', () => {
+                    if (selectedFloor === 0 && undergroundFloors.has(id)) {
+                        selectFloor(undergroundFloors.get(id));
+                        return;
+                    }
+                    openMenu(button, group.points);
+                });
+            }
+            fragment.append(button);
+        }
+        markers.replaceChildren(fragment);
+        el('count').textContent = `Показано: ${visible.length} · найдено: ${found.size}`;
+    }
+    const categoryGroups = [
+        { name: 'Места', categories: [22, 23, 24, 25, 26] },
+        { name: 'Сундуки', categories: [5, 27, 28] },
+        { name: 'Сокровища и находки', categories: [6, 7, 8, 9, 10, 11, 29] },
+        { name: 'Материалы', categories: [0, 1, 2, 3, 4] },
+        { name: 'Почта и слухи', categories: [12, 13] },
+        { name: 'Сражения', categories: [14, 15, 16, 17, 18, 19, 20] },
+        { name: 'Поручения', categories: [21] },
+    ];
+    const categoryInputs = new Map();
+    function syncFilters() {
+        categoryInputs.forEach((input, i) => { input.checked = active.has(i); });
+        el('all').textContent = active.size ? 'Скрыть все' : 'Показать все';
+        el('filter-total').textContent = `${active.size} / ${names.length}`;
+    }
+    function updateFilters() { syncFilters(); detail.hidden = true; render(); }
+    function createFilters() {
+        for (const group of categoryGroups) {
+            const section = document.createElement('section'); section.className = 'map-category-group';
+            const header = document.createElement('div'); header.className = 'map-category-header';
+            const heading = document.createElement('h3'); heading.textContent = group.name;
+            const actions = document.createElement('div'); actions.className = 'map-category-actions';
+            const select = document.createElement('button'); select.type = 'button'; select.textContent = 'Все'; select.setAttribute('aria-label', `Показать все: ${group.name}`);
+            select.onclick = () => { group.categories.forEach(i => active.add(i)); updateFilters(); };
+            const clear = document.createElement('button'); clear.type = 'button'; clear.textContent = 'Скрыть'; clear.setAttribute('aria-label', `Скрыть все: ${group.name}`);
+            clear.onclick = () => { group.categories.forEach(i => active.delete(i)); updateFilters(); };
+            actions.append(select, clear); header.append(heading, actions);
+            const grid = document.createElement('div'); grid.className = 'map-category-grid';
+            for (const i of group.categories) {
+                const label = document.createElement('label'); label.className = 'map-category-card'; label.dataset.name = names[i].toLocaleLowerCase('ru');
+                const input = document.createElement('input'); input.type = 'checkbox'; input.checked = active.has(i); categoryInputs.set(i, input);
+                input.onchange = () => { input.checked ? active.add(i) : active.delete(i); updateFilters(); };
+                const icon = document.createElement('img'); icon.src = `${assets}/icons/${keys[i]}.webp`; icon.alt = '';
+                const name = document.createElement('span'); name.className = 'map-category-name'; name.textContent = names[i];
+                const count = document.createElement('span'); count.className = 'map-category-count'; count.textContent = data.floors.reduce((n, floor) => n + floor.filter(point => point[1] === i).length, 0);
+                label.append(input, icon, name, count); grid.append(label);
+            }
+            section.append(header, grid); el('categories').append(section);
+        }
+        syncFilters();
+    }
+    function reconcileUndergroundDuplicates(mapData) {
+        const surface = mapData.floors[0];
+        const matchedSurfaceIds = new Set();
+        for (const floor of mapData.floors.slice(1)) {
+            for (const point of floor) {
+                if (![5, 27, 28].includes(point[1])) continue;
+                let closest = null, closestDistance = .25;
+                for (const candidate of surface) {
+                    if (![5, 27, 28].includes(candidate[1]) || candidate[1] !== point[1] || matchedSurfaceIds.has(candidate[0]) || (candidate[4] || '') !== (point[4] || '')) continue;
+                    const distance = Math.hypot((candidate[2] - point[2]) * 6144, (candidate[3] - point[3]) * 4096);
+                    if (distance < closestDistance) { closest = candidate; closestDistance = distance; }
+                }
+                if (!closest) continue;
+                matchedSurfaceIds.add(closest[0]);
+                if (found.has(point[0])) found.add(closest[0]);
+                found.delete(point[0]);
+                point[0] = closest[0];
+            }
+        }
+        mapData.floors[0] = surface.filter(point => !matchedSurfaceIds.has(point[0]));
+        try { localStorage.setItem('silverpass-map-found', JSON.stringify([...found])); } catch {}
+        return mapData;
+    }
+    fetch(`${assets}/city.json`).then(response => { if (!response.ok) throw new Error(); return response.json(); }).then(json => { data = reconcileUndergroundDuplicates(json); createFilters(); reset(); }).catch(() => { el('count').textContent = 'Не удалось загрузить данные карты'; });
+    const levelMenu = el('level-menu');
+    function selectFloor(floor) {
+        expandedGroupKey = null;
+        selectedFloor = floor;
+        el('floor-controls').hidden = floor !== 1;
+        const options = root.querySelectorAll('[data-map-level]');
+        const selected = [...options].find(option => Number(option.dataset.mapLevel) === floor);
+        options.forEach(option => option.setAttribute('aria-pressed', String(option === selected)));
+        el('level-name').textContent = selected.textContent;
+        levelMenu.open = false;
+        detail.hidden = true;
+        if (data) render();
+    }
+    for (const button of root.querySelectorAll('[data-map-level]')) {
+        button.addEventListener('click', () => selectFloor(Number(button.dataset.mapLevel)));
+    }
+    root.querySelectorAll('[data-map-subfloor]').forEach(button => button.addEventListener('click', () => {
+        selectedSubfloor = Number(button.dataset.mapSubfloor);
+        root.querySelectorAll('[data-map-subfloor]').forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+        detail.hidden = true;
+        render();
+    }));
+    root.addEventListener('pointerdown', event => { if (!levelMenu.contains(event.target)) levelMenu.open = false; });
+    levelMenu.addEventListener('keydown', event => { if (event.key === 'Escape') { levelMenu.open = false; levelMenu.querySelector('summary').focus(); } });
+    el('hide-found').onchange = () => { detail.hidden = true; render(); }; el('reset').onclick = reset;
+    el('search').oninput = e => {
+        const query = e.target.value.trim().toLocaleLowerCase('ru');
+        for (const section of el('categories').children) {
+            let matched = false;
+            for (const card of section.querySelectorAll('.map-category-card')) { card.hidden = !card.dataset.name.includes(query); matched ||= !card.hidden; }
+            section.hidden = !matched;
+        }
+    };
+    el('all').onclick = () => { active = new Set(active.size ? [] : names.map((_, i) => i)); updateFilters(); };
+    viewport.addEventListener('wheel', e => { e.preventDefault(); expandedGroupKey = null; el('detail').hidden = true; const rect = viewport.getBoundingClientRect(), px = e.clientX - rect.left, py = e.clientY - rect.top, next = Math.max(Math.min(viewport.clientWidth / 6144, viewport.clientHeight / 4096), Math.min(maxScale, scale * (e.deltaY < 0 ? 1.2 : 1 / 1.2))); x = px - (px - x) * next / scale; y = py - (py - y) * next / scale; scale = next; transform(); render(); }, {passive:false});
+    let suppressMarkerClick = false;
+    viewport.addEventListener('dragstart', event => event.preventDefault());
+    viewport.addEventListener('click', event => {
+        if (suppressMarkerClick) { event.preventDefault(); event.stopPropagation(); suppressMarkerClick = false; }
+    }, true);
+    viewport.addEventListener('pointerdown', event => {
+        if (event.button !== 0 || event.target.closest('[data-map-detail]')) return;
+        suppressMarkerClick = false;
+        drag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, x, y, moved: false };
+    });
+    viewport.addEventListener('pointermove', event => {
+        if (!drag || drag.pointerId !== event.pointerId) return;
+        const dx = event.clientX - drag.startX, dy = event.clientY - drag.startY;
+        if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+        if (!drag.moved) {
+            drag.moved = true;
+            detail.hidden = true;
+            viewport.setPointerCapture(event.pointerId);
+        }
+        x = drag.x + dx; y = drag.y + dy; transform();
+    });
+    viewport.addEventListener('pointerup', event => {
+        if (!drag || drag.pointerId !== event.pointerId) return;
+        suppressMarkerClick = drag.moved;
+        drag = null;
+    });
+    viewport.addEventListener('pointercancel', () => { drag = null; suppressMarkerClick = false; });
+
+}
+
+}

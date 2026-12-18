@@ -1,0 +1,14 @@
+{
+  "as_of": "2026-12-12",
+  "language": "ru",
+  "scope": "Перенос предварительного отчёта; null означает отсутствие проверенных данных.",
+  "data": {
+    "category": "Motives",
+    "duplicate_system": "Resonance",
+    "weapons": null,
+    "sources": [
+      "motives",
+      "archive"
+    ]
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "as_of": "2026-12-12",
+  "language": "ru",
+  "scope": "Перенос предварительного отчёта; null означает отсутствие проверенных данных.",
+  "data": {
+    "name": "Silver Palace",
+    "chinese_name": "白银之城",
+    "chinese_name_status": "из предыдущего отчёта, не перепроверено",
+    "developer": null,
+    "publisher": "Elementa",
+    "genre": [
+      "Action RPG",
+      "открытый мир",
+      "детектив"
+    ],
+    "engine": "Unreal Engine 5",
+    "platforms": [
+      "Windows",
+      "PS5",
+      "Android",
+      "iOS"
+    ],
+    "distribution": "Free-to-play",
+    "monetization": "гача; детали не установлены",
+    "release_date": "2026-12-14",
+    "release_time": "2026-12-14T11:00:00+08:00",
+    "status": "предрелиз",
+    "version": "1.0 — Burned to Cinders",
+    "system_requirements": null,
+    "languages": null,
+    "servers": null,
+    "regional_versions": null,
+    "official_website": "https://silverpalace.elementagames.com/en-us",
+    "world": {
+      "city": "Silvernia",
+      "setting": "викторианская индустриальная фантазия, детективные расследования",
+      "resource": "Silverium",
+      "locations": [
+        {
+          "name": "High Peers",
+          "status": "ожидается в 1.0"
+        },
+        {
+          "name": "Gravelkin",
+          "status": "анонсировано, дата неизвестна"
+        },
+        {
+          "name": "Verdant Vale",
+          "status": "анонсировано, дата неизвестна"
+        }
+      ]
+    },
+    "mechanics": [
+      {
+        "name": "Inspection",
+        "description": "поиск улик",
+        "status": "доступно"
+      },
+      {
+        "name": "Detective Board",
+        "description": "систематизация расследования",
+        "status": "доступно"
+      },
+      {
+        "name": "Silvercraft",
+        "description": "передвижение",
+        "status": "доступно"
+      },
+      {
+        "name": "Motives",
+        "description": "оружие",
+        "status": "доступно"
+      },
+      {
+        "name": "Psyches",
+        "description": "развитие за дубликаты",
+        "status": "доступно"
+      },
+      {
+        "name": "Epiphanies",
+        "description": "экипировка",
+        "status": "доступно"
+      },
+      {
+        "name": "Implements",
+        "description": "экипировка",
+        "status": "доступно"
+      },
+      {
+        "name": "Resonance",
+        "description": "боевые взаимодействия",
+        "status": "доступно"
+      },
+      {
+        "name": "Hilbert’s Hotel",
+        "description": "продвинутый контент",
+        "status": "доступно"
+      },
+      {
+        "name": "Civic Commissions",
+        "description": "поручения",
+        "status": "доступно"
+      },
+      {
+        "name": "House of Greed",
+        "description": "будущий кооперативный режим, дата неизвестна",
+        "status": "доступно"
+      }
+    ],
+    "sources": [
+      "launch",
+      "youtube",
+      "recap",
+      "official"
+    ]
+  }
+}

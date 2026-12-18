@@ -1,0 +1,465 @@
+{
+  "as_of": "2026-12-17",
+  "language": "ru",
+  "scope": "Перенос предварительного отчёта; null означает отсутствие проверенных данных.",
+  "data": [
+    {
+      "name": "Первый показ",
+      "type": "announcement",
+      "start": "2025-05-13",
+      "end": null,
+      "timezone": null,
+      "region": null,
+      "status": "Событие из архива",
+      "rewards": null,
+      "conditions": null,
+      "characters": null,
+      "image": null,
+      "sources": [
+        "launch",
+        "youtube",
+        "events",
+        "recap",
+        "code",
+        "beta_dates"
+      ],
+      "description": "Первый публичный показ Silver Palace с демонстрацией мира Сильвернии, расследований и боевой системы."
+    },
+    {
+      "name": "Анонс Monotype Beta",
+      "type": "announcement",
+      "start": "2025-12-19",
+      "end": null,
+      "timezone": null,
+      "region": null,
+      "status": "Событие из архива",
+      "rewards": null,
+      "conditions": null,
+      "characters": null,
+      "image": null,
+      "sources": [
+        "launch",
+        "youtube",
+        "events",
+        "recap",
+        "code",
+        "beta_dates"
+      ],
+      "description": "Анонс первого закрытого бета-тестирования и открытия регистрации для участников."
+    },
+    {
+      "name": "Бета-тест «Монотип»",
+      "type": "test",
+      "start": "2026-01-13",
+      "end": "2026-01-18",
+      "timezone": null,
+      "region": null,
+      "status": "Событие из архива",
+      "rewards": null,
+      "conditions": null,
+      "characters": null,
+      "image": null,
+      "sources": [
+        "launch",
+        "youtube",
+        "events",
+        "recap",
+        "code",
+        "beta_dates"
+      ],
+      "description": "Первое закрытое тестирование. Участники проверяли расследования, исследование города и сражения в ранней версии игры."
+    },
+    {
+      "name": "Бета-тест «Дихотомия»",
+      "type": "test",
+      "start": "2026-07-23",
+      "end": "2026-08-13",
+      "timezone": null,
+      "region": null,
+      "status": "описано фан-вики",
+      "rewards": null,
+      "conditions": null,
+      "characters": null,
+      "image": null,
+      "sources": [
+        "launch",
+        "youtube",
+        "events",
+        "recap",
+        "code",
+        "beta_dates"
+      ],
+      "description": "Второй технический тест с обновлёнными расследованиями, боевой системой и исследованием открытого города."
+    },
+    {
+      "name": "Объявление даты релиза",
+      "type": "announcement",
+      "start": "2026-10-31",
+      "end": null,
+      "timezone": null,
+      "region": null,
+      "status": "пресс-релиз",
+      "rewards": null,
+      "conditions": null,
+      "characters": null,
+      "image": null,
+      "sources": [
+        "launch",
+        "youtube",
+        "events",
+        "recap",
+        "code",
+        "beta_dates"
+      ],
+      "description": "Публикация даты глобального запуска Silver Palace на PC, PS5, iOS и Android."
+    },
+    {
+      "name": "Специальный предрелизный показ",
+      "type": "livestream",
+      "start": "2026-12-05",
+      "end": null,
+      "timezone": "UTC+8",
+      "region": null,
+      "status": "предрелизный анонс",
+      "rewards": null,
+      "conditions": null,
+      "characters": null,
+      "image": null,
+      "sources": [
+        "launch",
+        "youtube",
+        "events",
+        "recap",
+        "code",
+        "beta_dates"
+      ],
+      "description": "Предрелизная презентация с демонстрацией версии 1.0, баннеров, событий запуска и наград для игроков."
+    },
+    {
+      "name": "Предзагрузка",
+      "type": "preload",
+      "start": "2026-12-11",
+      "end": null,
+      "timezone": "UTC+8",
+      "region": null,
+      "status": "предрелизный анонс",
+      "rewards": null,
+      "conditions": null,
+      "characters": null,
+      "image": null,
+      "sources": [
+        "launch",
+        "youtube",
+        "events",
+        "recap",
+        "code",
+        "beta_dates"
+      ],
+      "description": "Открытие предварительной загрузки клиента перед глобальным запуском. После установки игроки могли подготовиться к старту серверов."
+    },
+    {
+      "name": "Глобальный релиз",
+      "type": "release",
+      "start": "2026-12-14T11:00:00+08:00",
+      "end": null,
+      "timezone": "UTC+8",
+      "region": "global",
+      "status": "официально объявлено",
+      "rewards": null,
+      "conditions": null,
+      "characters": null,
+      "image": null,
+      "sources": [
+        "launch",
+        "youtube",
+        "events",
+        "recap",
+        "code",
+        "beta_dates"
+      ],
+      "description": "Глобальный запуск Silver Palace. Серверы открылись 14 декабря в 11:00 по UTC+8 на основных платформах."
+    },
+    {
+      "name": "Сгоревшие дотла",
+      "type": "version",
+      "start": "2026-12-14T11:00:00+08:00",
+      "end": "2027-01-25T06:00:00+08:00",
+      "timezone": "UTC+8",
+      "region": "global",
+      "status": "версия 1.0; запущена 14 декабря 2026",
+      "rewards": null,
+      "conditions": null,
+      "characters": null,
+      "image": "/images/silvernia.webp",
+      "sources": [
+        "launch",
+        "youtube",
+        "events",
+        "recap",
+        "code",
+        "beta_dates"
+      ],
+      "description": "Первая версия игры и основной сюжетный цикл о событиях в Сильвернии. Версия длится до открытия обновления 1.0.1."
+    },
+    {
+      "name": "Версия 1.0.1: Забытые мечты и первый снег",
+      "type": "version",
+      "start": "2027-01-25T06:00:00+08:00",
+      "end": "2027-02-18",
+      "timezone": "UTC+8",
+      "region": "global",
+      "status": "анонсировано в календаре версии 1.1",
+      "rewards": null,
+      "conditions": null,
+      "characters": null,
+      "image": "/images/silvernia.webp",
+      "sources": [
+        "launch",
+        "youtube",
+        "events",
+        "recap",
+        "code",
+        "beta_dates"
+      ],
+      "description": "Следующее обновление с новым персонажем Бунсеном, историей «Тайна спиритического сеанса», сезонным событием и режимом «Лента Мёбиуса»."
+    },
+    {
+      "name": "SILVERPALACE1214",
+      "type": "redeem_code",
+      "start": "2026-12-14T11:00:00+08:00",
+      "end": "2026-12-21T23:59:00+08:00",
+      "timezone": "UTC+8",
+      "region": "global",
+      "status": "код запуска; 1600 кристаллов реактора и дополнительные материалы",
+      "rewards": {
+        "reactor_crystals": 1600,
+        "other_materials": null
+      },
+      "conditions": null,
+      "characters": null,
+      "image": null,
+      "sources": [
+        "launch",
+        "youtube",
+        "events",
+        "recap",
+        "code",
+        "beta_dates"
+      ],
+      "description": "Промокод запуска. Даёт 1600 кристаллов реактора, 30 000 унций и материалы для развития. Активируйте до 21 декабря в 23:59 по UTC+8."
+    },
+    {
+      "name": "Вход в честь открытия",
+      "type": "event",
+      "start": "2026-12-14T06:00:00+08:00",
+      "end": "2027-01-25T05:59:00+08:00",
+      "timezone": "UTC+8",
+      "region": "global",
+      "status": "ежедневный вход в течение 7 дней; 10 выстрелов правосудия",
+      "rewards": {
+        "judgement_shot": 10
+      },
+      "conditions": "Откройте раздел городских событий после обучения",
+      "sources": [
+        "official_version_calendar",
+        "official_launch_trailer"
+      ],
+      "description": "Серия из семи ежедневных входов после открытия городских событий. За полный цикл выдаются 10 выстрелов правосудия для ограниченного баннера."
+    },
+    {
+      "name": "Две недели дедукции",
+      "type": "event",
+      "start": "2026-12-14T06:00:00+08:00",
+      "end": "2026-12-28T06:00:00+08:00",
+      "timezone": "UTC+8",
+      "region": "global",
+      "status": "постоянное событие с запуска; гарантированная 5★ Синтия II и фирменный мотив",
+      "rewards": {
+        "character": "Синтия II",
+        "motive": "Тайна грёз"
+      },
+      "conditions": "Выполняйте задания в течение 14 дней",
+      "sources": [
+        "official_version_calendar"
+      ],
+      "description": "Четырнадцатидневная стартовая программа с заданиями для детективов. За прохождение можно получить Синтию II, её фирменный мотив и дополнительные награды."
+    },
+    {
+      "name": "Звёздный сбор",
+      "type": "event",
+      "start": "2026-12-14T06:00:00+08:00",
+      "end": "2027-01-25T05:59:00+08:00",
+      "timezone": "UTC+8",
+      "region": "global",
+      "status": "временное событие; бесплатная первая попытка и награды за ключи Gleamdrift",
+      "rewards": {
+        "mount": "Найтстрайд",
+        "outfit": "Ночь очарования",
+        "judgement_shot": 10
+      },
+      "sources": [
+        "official_event_notice",
+        "version_calendar"
+      ],
+      "image": "/images/silvernia.webp",
+      "description": "Временное событие с ключами Gleamdrift. Среди наград — серебряный пегас Найтстрайд, костюм «Ночь очарования» и выстрелы правосудия."
+    },
+    {
+      "name": "Ордер искателя истины",
+      "type": "event",
+      "start": "2026-12-14T06:00:00+08:00",
+      "end": "2027-02-17T03:59:00+08:00",
+      "timezone": "UTC+8",
+      "region": "global",
+      "status": "сезонный пропуск; опыт журнала и награды за записи расследований",
+      "sources": [
+        "official_event_notice",
+        "version_calendar"
+      ],
+      "description": "Сезонная программа расследований. Выполняйте записи журнала, повышайте уровень и открывайте дополнительные награды до завершения сезона."
+    },
+    {
+      "name": "Путеводитель по коротким прогулкам",
+      "type": "event",
+      "start": "2026-12-31T06:00:00+08:00",
+      "end": null,
+      "timezone": "UTC+8",
+      "region": "global",
+      "status": "дата открытия подтверждена календарём версии; правила и награды уточняются",
+      "sources": [
+        "official_version_calendar"
+      ],
+      "description": "Событие с короткими маршрутами и заданиями для исследования Сильвернии. Точные правила и состав наград будут уточняться в официальном объявлении."
+    },
+    {
+      "name": "Ночь в полном цвету",
+      "type": "event",
+      "start": "2027-01-25T06:00:00+08:00",
+      "end": "2027-02-18T23:59:00+08:00",
+      "timezone": "UTC+8",
+      "region": "global",
+      "status": "событие версии 1.0.1 к Лунному Новому году",
+      "sources": [
+        "official_version_calendar"
+      ],
+      "description": "Праздничное событие версии 1.0.1 к Лунному Новому году с отдельными заданиями и сезонными наградами."
+    },
+    {
+      "name": "Приключения Анипоп между страницами",
+      "type": "event",
+      "start": "2027-01-30T06:00:00+08:00",
+      "end": null,
+      "timezone": "UTC+8",
+      "region": "global",
+      "status": "событие версии 1.0.1; подробности и награды ещё не опубликованы",
+      "sources": [
+        "official_version_calendar"
+      ],
+      "description": "Событие версии 1.0.1 с путешествиями Анипоп по страницам историй. Подробности заданий и наград будут опубликованы позднее."
+    },
+    {
+      "name": "Мозговой штурм: фаза 1",
+      "type": "event",
+      "start": "2026-12-14T06:00:00+08:00",
+      "end": "2027-01-11T06:00:00+08:00",
+      "timezone": "UTC+8",
+      "region": "global",
+      "status": "первый двухнедельный цикл режима; детали наград уточняются в игре",
+      "sources": [
+        "official_version_calendar"
+      ],
+      "description": "Первый цикл режима с боевыми испытаниями и сменяющимися условиями. Успешное прохождение приносит материалы и сезонные награды."
+    },
+    {
+      "name": "Мозговой штурм: фаза 2",
+      "type": "event",
+      "start": "2027-01-11T06:00:00+08:00",
+      "end": "2027-01-25T06:00:00+08:00",
+      "timezone": "UTC+8",
+      "region": "global",
+      "status": "второй цикл режима версии 1.0",
+      "sources": [
+        "official_version_calendar"
+      ],
+      "description": "Второй цикл режима с новым набором испытаний. Он начинается после завершения первой фазы и продолжается до обновления 1.0.1."
+    },
+    {
+      "name": "Ежедневные закупки",
+      "type": "event",
+      "start": "2027-01-17T06:00:00+08:00",
+      "end": null,
+      "timezone": "UTC+8",
+      "region": "global",
+      "status": "дата открытия подтверждена календарём; правила и награды уточняются",
+      "sources": [
+        "official_version_calendar"
+      ],
+      "description": "Ежедневная активность с заданиями и наградами за регулярное участие. Дата открытия подтверждена календарём версии."
+    },
+    {
+      "name": "Тайна воскрешения",
+      "type": "story",
+      "start": "2026-12-14T06:00:00+08:00",
+      "end": null,
+      "timezone": "UTC+8",
+      "region": "global",
+      "status": "сюжетное дело версии 1.0; доступно постоянно после открытия",
+      "sources": [
+        "official_version_calendar"
+      ],
+      "description": "Постоянное сюжетное дело версии 1.0. Расследование открывает новую ветку истории и знакомит с ключевыми тайнами Сильвернии."
+    },
+    {
+      "name": "Где увядает любовь",
+      "type": "story",
+      "start": "2027-01-04",
+      "end": null,
+      "timezone": "UTC+8",
+      "region": "global",
+      "status": "сюжетное дело второй фазы версии 1.0",
+      "sources": [
+        "official_version_calendar"
+      ],
+      "description": "Сюжетное дело второй фазы версии 1.0, открывающееся вместе с баннером Красной розы."
+    },
+    {
+      "name": "Отель Гильберта",
+      "type": "event",
+      "start": "2026-12-14T06:00:00+08:00",
+      "end": null,
+      "timezone": "UTC+8",
+      "region": "global",
+      "status": "постоянная активность с запуска",
+      "sources": [
+        "official_version_calendar"
+      ],
+      "description": "Постоянная стартовая активность с заданиями и наградами для знакомства с системами игры."
+    },
+    {
+      "name": "История роста",
+      "type": "event",
+      "start": "2026-12-14T06:00:00+08:00",
+      "end": null,
+      "timezone": "UTC+8",
+      "region": "global",
+      "status": "постоянная активность с запуска",
+      "sources": [
+        "official_version_calendar"
+      ],
+      "description": "Постоянная программа развития аккаунта. Награды выдаются за освоение основных механик и продвижение детектива."
+    },
+    {
+      "name": "Путеводитель городского странника",
+      "type": "event",
+      "start": "2026-12-14T06:00:00+08:00",
+      "end": null,
+      "timezone": "UTC+8",
+      "region": "global",
+      "status": "постоянная активность с запуска",
+      "sources": [
+        "official_version_calendar"
+      ],
+      "description": "Постоянный путеводитель по Сильвернии с заданиями исследования, открытиями и наградами за прогресс."
+    }
+  ]
+}

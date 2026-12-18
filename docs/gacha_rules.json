@@ -1,0 +1,161 @@
+{
+  "as_of": "2026-12-12",
+  "language": "ru",
+  "scope": "Перенос предварительного отчёта; null означает отсутствие проверенных данных.",
+  "data": {
+    "name": "Revelation",
+    "cost_crystals_per_pull": 160,
+    "cost_source_status": "предрелизные обзоры",
+    "terminology": {
+      "Reactor Crystals": "валюта круток",
+      "Judgement Shots": "лимитированные персонажи",
+      "Deduction Shots": "Motives",
+      "Simulation Shots": "стандартный пул",
+      "Mind Shards": "обменная валюта",
+      "Mind Grains": "обменная валюта",
+      "Psyches": "развитие за дубликаты",
+      "Gleamdrift Keys": "событийные крутки Starlight Gleaning"
+    },
+    "banner_terms": {
+      "Repertoire": "персонажный",
+      "Monologue": "оружейный"
+    },
+    "guarantees": [
+      {
+        "type": "limited_character",
+        "any_5_star": 80,
+        "featured": 100,
+        "carryover": "сообщается о переносе, точные условия не подтверждены"
+      },
+      {
+        "type": "limited_motive",
+        "featured": 80
+      },
+      {
+        "type": "standard",
+        "any_5_star": 80
+      },
+      {
+        "type": "beginner",
+        "any_5_star": 50
+      }
+    ],
+    "beta_rates": [
+      {
+        "rarity": 5,
+        "base_percent": 0.8,
+        "consolidated_percent": 1.8
+      },
+      {
+        "rarity": 4,
+        "base_percent": 6,
+        "consolidated_percent": 13
+      },
+      {
+        "rarity": 3,
+        "base_percent": 93.2,
+        "consolidated_percent": null
+      }
+    ],
+    "beta_four_star_guarantee": 10,
+    "beta_featured_four_star_guarantee": 20,
+    "soft_pity": null,
+    "release_rates": null,
+    "reset_rules": null,
+    "featured_random_probability": null,
+    "history": {
+      "url": "https://silverpalace.elementagames.com/en-us/gacha",
+      "reported_retention_months": 6,
+      "status": "из предыдущего отчёта; не перепроверено",
+      "fields": null,
+      "export": null,
+      "delay": null
+    },
+    "model": {
+      "assumption": "независимые крутки с постоянной вероятностью 0.008; не модель реальной гачи",
+      "points": [
+        {
+          "pulls": 0,
+          "probability_percent": 0.0
+        },
+        {
+          "pulls": 10,
+          "probability_percent": 7.7181
+        },
+        {
+          "pulls": 20,
+          "probability_percent": 14.8404
+        },
+        {
+          "pulls": 30,
+          "probability_percent": 21.4131
+        },
+        {
+          "pulls": 40,
+          "probability_percent": 27.4785
+        },
+        {
+          "pulls": 50,
+          "probability_percent": 33.0757
+        },
+        {
+          "pulls": 60,
+          "probability_percent": 38.241
+        },
+        {
+          "pulls": 70,
+          "probability_percent": 43.0076
+        },
+        {
+          "pulls": 79,
+          "probability_percent": 46.9822
+        }
+      ],
+      "guarantee_costs": [
+        {
+          "pulls": 1,
+          "crystals": 160
+        },
+        {
+          "pulls": 10,
+          "crystals": 1600
+        },
+        {
+          "pulls": 50,
+          "crystals": 8000
+        },
+        {
+          "pulls": 80,
+          "crystals": 12800
+        },
+        {
+          "pulls": 100,
+          "crystals": 16000
+        }
+      ]
+    },
+    "statistics": {
+      "total_pulls": "количество записей",
+      "current_pity": "число круток с момента соответствующего сброса",
+      "featured_pity": "прогресс целевого гаранта",
+      "average_pity": "средний интервал между редкими выпадениями; незавершённые интервалы учитывать отдельно",
+      "featured_win_rate": "случайные целевые выпадения / случайные подходящие исходы, без гарантированных",
+      "earliest_pull": "минимальный интервал",
+      "latest_pull": "максимальный интервал",
+      "rarity_distribution": "число и доля исходов по редкости",
+      "pull_frequency": "число круток за период",
+      "currency_spent": "эквивалент, не обязательно фактически оплаченная валюта",
+      "luck_percentile": "положение в сопоставимой выборке",
+      "global_statistics": "агрегат добровольно предоставленных результатов"
+    },
+    "sources": [
+      "gacha",
+      "rates",
+      "youtube",
+      "banner_recap",
+      "gachaconflict",
+      "banner_beta",
+      "history"
+    ]
+  }
+}

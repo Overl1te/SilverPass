@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+class LibraryController extends Controller
+{
+    public function tierList(): View
+    {
+        $placements = DB::table('tier_list_entries')
+            ->join('content_entries', 'content_entries.id', '=', 'tier_list_entries.content_entry_id')
+            ->join('content_translations', 'content_translations.content_entry_id', '=', 'content_entries.id')
+            ->where('content_entries.type', 'character')->where('content_entries.status', 'published')
+            ->where('content_translations.locale', 'ru')
+            ->orderBy('tier_list_entries.position')->orderBy('content_translations.title')
+            ->get(['tier_list_entries.role', 'tier_list_entries.tier', 'tier_list_entries.psychic_level', 'content_entries.slug', 'content_translations.title']);
+
+        return view('tier-list', ['placements' => $placements]);
+    }
+
+    public function characters(): View
+    {
+        return view('characters', [
+            'text' => DB::table('translations')->where('locale', 'ru')->pluck('value', 'key'),
+        ]);
+    }
+
+    public function characterList(): View
+    {
+        $entries = DB::table('content_entries')->join('content_translations', 'content_entries.id', '=', 'content_translations.content_entry_id')
+            ->where('content_entries.type', 'character')->where('content_entries.status', 'published')
+            ->where('content_translations.locale', 'ru')->orderBy('content_translations.title')
+            ->select('content_entries.slug', 'content_entries.verification_status', 'content_translations.title', 'content_translations.summary')->get();
+
+        return view('character-list', [
+            'entries' => $entries,
+            'text' => DB::table('translations')->where('locale', 'ru')->pluck('value', 'key'),
+        ]);
+    }
+}

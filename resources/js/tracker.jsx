@@ -1,0 +1,299 @@
+import React, { useEffect, useRef, useState } from 'react';
+import localizedNames from './tracker-names.json';
+import motiveImages from './tracker-motives.json';
+import { parseHistoryHar } from './tracker-har';
+import { BANNERS, STORAGE_KEY, mergeImportedEntries, guaranteeProgress, describeHistory, luckStatistics, parseBackup, serializeBackup } from './tracker-data';
+
+const bannerLabels = {limited_character: 'Ивентовый баннер', limited_weapon: 'Ивентовый мотив', standard: 'Стандартный баннер', standard_weapon: 'Стандартный мотив', beginner: 'Новичковый', other: 'Другие'};
+const t = (key) => bannerLabels[key] ?? window.trackerText[`tracker.${key}`] ?? key;
+const displayName = (name) => localizedNames[name] ?? name;
+const isCharacter = (name) => Object.hasOwn(characterNames, name);
+const itemType = (name) => isCharacter(name) ? 'Персонаж' : (name.endsWith(' Mystery') || Object.hasOwn(localizedNames, name) ? 'Мотив' : 'Предмет');
+const characterNames = Object.fromEntries(Object.entries(localizedNames).filter(([name]) => !name.endsWith(' Mystery')));
+const emptyForm = {name: '', account: '', banner: 'limited_character', rarity: '5', date: ''};
+
+function readEntries() {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    return saved === null ? [] : parseBackup(saved);
+}
+
+export default function Tracker() {
+    const isImportPage = document.getElementById('tracker').dataset.page === 'import';
+    const [entries, setEntries] = useState([]);
+    const [bannerSchedule, setBannerSchedule] = useState([]);
+    const [account, setAccount] = useState('');
+    const [selectedBanner, setSelectedBanner] = useState('limited_character');
+    const [rarities, setRarities] = useState([5, 4, 3]);
+    const [sort, setSort] = useState('newest');
+    const [page, setPage] = useState(1);
+    const [message, setMessage] = useState('');
+    const [available, setAvailable] = useState(false);
+    const [form, setForm] = useState(emptyForm);
+    const [importMethod, setImportMethod] = useState('windows');
+    const bannerDrag = useRef(null);
+    const suppressBannerClick = useRef(false);
+    const [keys, setKeys] = useState('');
+    const [importing, setImporting] = useState(false);
+    const [progress, setProgress] = useState('');
+    const [commandCopied, setCommandCopied] = useState(false);
+
+    useEffect(() => {
+        try { setEntries(readEntries()); setAvailable(true); } catch { setMessage(t('storage_error')); }
+        const section = document.getElementById(window.location.hash.slice(1));
+        section?.scrollIntoView();
+        function onStorage(event) {
+            if (event.key === STORAGE_KEY || event.key === null) {
+                try { setEntries(readEntries()); setAvailable(true); } catch { setAvailable(false); setMessage(t('storage_error')); }
+            }
+        }
+        window.addEventListener('storage', onStorage);
+        return () => window.removeEventListener('storage', onStorage);
+    }, []);
+
+    useEffect(() => {
+        if (isImportPage) return;
+        const controller = new AbortController();
+        const refresh = () => fetch(document.getElementById('tracker').dataset.bannerScheduleUrl, {signal: controller.signal})
+            .then(response => response.ok ? response.json() : Promise.reject())
+            .then(data => { if (Array.isArray(data.banners)) setBannerSchedule(data.banners.filter(item => item && ['limited_character', 'limited_weapon'].includes(item.banner) && typeof item.name === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.start) && /^\d{4}-\d{2}-\d{2}$/.test(item.end) && item.start < item.end)); })
+            .catch(() => {});
+        refresh();
+        const timer = window.setInterval(refresh, 60 * 60 * 1000);
+        return () => { controller.abort(); window.clearInterval(timer); };
+    }, [isImportPage]);
+    function update(change) {
+        try {
+            const next = change(readEntries());
+            const serialized = serializeBackup(next);
+            parseBackup(serialized);
+            localStorage.setItem(STORAGE_KEY, serialized);
+            setEntries(next); setMessage('');
+            return true;
+        } catch { setMessage(t('storage_error')); return false; }
+    }
+
+    function addManualEntry(event) {
+        event.preventDefault();
+        if (!form.name.trim() || !form.account.trim() || !form.date) {
+            setMessage(t('required'));
+            return;
+        }
+        const item = {
+            id: crypto.randomUUID(),
+            name: form.name.trim(),
+            account: form.account.trim(),
+            banner: form.banner,
+            rarity: Number(form.rarity),
+            date: form.date,
+        };
+        if (update((current) => [...current, item])) {
+            setAccount(item.account);
+            setForm({...emptyForm, account: item.account});
+            setMessage('Запись добавлена.');
+        }
+    }    async function importHistory(event, importKeys = keys) {
+        event?.preventDefault();
+        const parts = importKeys.trim().split('|');
+        const [role, world, ...tokens] = parts;
+        const banners = {'2001':'limited_character', '1001':'standard', '3001':'limited_weapon', '1002':'standard_weapon', '4001':'beginner'};
+        const levels = {'0':3, '1':4, '2':4, '3':5, '4':5};
+        if (!/^\d{1,30}$/.test(role) || !['976','977','978','979'].includes(world) || !tokens.length || tokens.length > 5) {
+            setMessage('Не удалось распознать ключи. Скопируйте всю строку из скрипта.'); return;
+        }
+        const pools = tokens.map(value => { const separator = value.indexOf(':'); return [value.slice(0, separator), value.slice(separator + 1)]; });
+        if (pools.some(([pool, token]) => !banners[pool] || !/^[A-Za-z0-9._~-]{1,4096}$/.test(token)) || new Set(pools.map(([pool]) => pool)).size !== pools.length) {
+            setMessage('Не удалось распознать ключи баннеров. Запустите скрипт ещё раз.'); return;
+        }
+        setImporting(true); setMessage('');
+        try {
+            const entries = []; const occurrences = new Map();
+            const config = document.getElementById('tracker').dataset;
+            for (const [pool, token] of pools) {
+                let cursor = ''; const cursors = new Set();
+                do {
+                    setProgress(`Загружаем историю: ${entries.length} записей`);
+                    const response = await fetch(config.importUrl, {method:'POST', headers:{'Content-Type':'application/json', 'Accept':'application/json', 'X-CSRF-TOKEN':config.csrf}, body:JSON.stringify({world, token, cursor})});
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.message || 'Не удалось загрузить историю.');
+                    if (!Array.isArray(data.records)) throw new Error('Игра вернула неожиданный ответ.');
+                    for (const row of data.records) {
+                        const level = String(row.level);
+                        if (!(level in levels) || typeof row.item_name !== 'string' || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(row.date)) throw new Error('Не удалось распознать запись истории.');
+                        const identity = `${world}|${role}|${pool}|${row.date}|${row.item_name}|${level}`;
+                        const count = (occurrences.get(identity) || 0) + 1; occurrences.set(identity, count);
+                        const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${identity}|${count}`));
+                        const id = 'game-' + [...new Uint8Array(hash)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+                        entries.push({id, name:row.item_name, account:`${role} (${world})`, banner:banners[pool], rarity:levels[level], date:row.date.slice(0,16).replace(' ', 'T')});
+                        if (entries.length > 100000) throw new Error('История слишком большая для импорта.');
+                    }
+                    cursor = String(data.next_cursor || '');
+                    if (cursor && (!/^\d+$/.test(cursor) || cursors.has(cursor))) throw new Error('Не удалось перейти к следующей странице истории.');
+                    if (cursor) cursors.add(cursor);
+                } while (cursor);
+            }
+            if (update(current => mergeImportedEntries(current, entries))) {
+                setAccount(`${role} (${world})`); setKeys(''); setMessage(`История импортирована: ${entries.length} записей обработано.`);
+            }
+        } catch (error) { setMessage(error.message || 'Не удалось импортировать историю. Попробуйте ещё раз.'); }
+        finally { setImporting(false); setProgress(''); }
+    }
+    if (isImportPage) return <div className="tracker-import-page">
+        {message && <p className="tracker-message" role="status">{message}</p>}
+        <nav className="tracker-import-methods" aria-label="Способ добавления истории">
+            <button type="button" className="tracker-import-method" aria-pressed={importMethod === 'windows'} onClick={() => setImportMethod('windows')}>
+                Windows
+            </button>
+            <button type="button" className="tracker-import-method" aria-pressed={importMethod === 'linux'} onClick={() => setImportMethod('linux')}>Linux <span className="tracker-import-beta">Бета</span></button>
+            <button type="button" className="tracker-import-method" aria-pressed={importMethod === 'ios'} onClick={() => setImportMethod('ios')}>iOS</button>
+            <button type="button" className="tracker-import-method" aria-pressed={importMethod === 'manual'} onClick={() => setImportMethod('manual')}>
+                Ручное добавление
+            </button>
+        </nav>
+        {importMethod === 'manual' ? <section key="manual" className="panel tracker-manual-entry">
+            <h2>Добавить запись вручную</h2>
+            <form className="tracker-form" onSubmit={addManualEntry}>
+                <label>{t('account')}<input required maxLength={100} value={form.account} onChange={e => setForm({...form, account: e.target.value})}/><small>{t('account_hint')}</small></label>
+                <label>{t('name')}<input required maxLength={150} value={form.name} onChange={e => setForm({...form, name: e.target.value})}/></label>
+                <label>{t('banner')}<select value={form.banner} onChange={e => setForm({...form, banner: e.target.value})}>{BANNERS.map(banner => <option key={banner} value={banner}>{t(banner)}</option>)}</select></label>
+                <label>{t('rarity')}<select value={form.rarity} onChange={e => setForm({...form, rarity: e.target.value})}>{[5, 4, 3].map(value => <option key={value} value={value}>{value}★</option>)}</select></label>
+                <label>{t('date')}<input required type="datetime-local" value={form.date} onChange={e => setForm({...form, date: e.target.value})}/></label>
+                <button className="tracker-button" disabled={!available}>Добавить запись</button>
+            </form>
+        </section> : importMethod === 'linux' ? <section key="linux" className="panel tracker-import-guide" aria-label="Импорт с Linux">
+            <div className="tracker-ios-notice"><strong>Бета-версия</strong><p>Программа ещё не проверена с установленной игрой. Сборка рассчитана на Linux x86-64 с glibc 2.36 или новее. Она ищет локальную сессию Wine или Proton и не меняет файлы игры.</p></div>
+            <div className="tracker-import-step"><span className="tracker-step-number">1</span><div><h2>Подготовьте игру</h2><p>Войдите в игру на нужном сервере.</p></div></div>
+            <div className="tracker-import-step"><span className="tracker-step-number">2</span><div><h2>Скачайте и запустите скрипт</h2><p><a href={document.getElementById('tracker').dataset.linuxScriptUrl} download>Скачать программу для Linux</a>. Откройте терминал в папке с файлом и выполните команды:</p><div className="tracker-import-command"><code>chmod +x import-history-linux<br />./import-history-linux</code></div><p>Если программа найдёт несколько установок игры, выберите нужную. Дождитесь получения ключей.</p><p>Исходный код: <a href="/import-history-linux.py">Python</a> и <a href="/history-unprotect.c">помощник Wine</a>.</p></div></div>
+            <form className="tracker-import-form" onSubmit={importHistory}><div className="tracker-import-step"><span className="tracker-step-number">3</span><div><h2>Вставьте ключи</h2><p>Скопируйте всю строку из терминала. Ключи временно дают доступ к истории, не передавайте их другим.</p><label htmlFor="tracker-linux-keys">Ключи импорта</label><textarea id="tracker-linux-keys" required value={keys} onChange={e => setKeys(e.target.value)} rows={3} /></div></div><div className="tracker-import-actions">{progress && <p role="status">{progress}</p>}<button className="tracker-button" disabled={!available || importing}>{importing ? 'Загружаем…' : 'Импортировать историю'}</button></div></form>
+        </section> : importMethod === 'ios' ? <section key="ios" className="panel tracker-import-guide tracker-ios" aria-label="Импорт с iOS">
+            <div className="tracker-ios-intro">
+                <div><h2>Импорт с iPhone или iPad</h2><p>Сначала запишем открытие истории в Reqable, затем перенесём её в трекер.</p></div>
+                <p className="tracker-ios-once">Настройка сертификата нужна только при первом использовании. В следующий раз начинайте с записи.</p>
+            </div>
+            <div className="tracker-ios-notice"><strong>Перед началом</strong><p>Закройте другие приложения. Reqable может записывать их сетевые запросы, а HAR-файл может содержать личные данные. Не отправляйте его другим людям.</p></div>
+            <ol className="tracker-ios-steps">
+                <li><span className="tracker-ios-number">1</span><div><h3>Установите Reqable</h3><p>Откройте <a href="https://apps.apple.com/app/id6473166828" target="_blank" rel="noreferrer">Reqable в App Store</a> на том же устройстве, где установлена игра. Скачайте приложение и запустите его.</p></div></li>
+                <li><span className="tracker-ios-number">2</span><div><h3>Установите сертификат</h3><p>В Reqable откройте боковое меню и выберите <strong>Certificate Management</strong>. Следуйте подсказкам приложения, чтобы скачать сертификат.</p><ol><li>Откройте <strong>Настройки</strong> iPhone или iPad и нажмите <strong>Профиль загружен</strong>. Выберите сертификат Reqable и нажмите «Установить».</li><li>Затем откройте <strong>Настройки → Основные → Об этом устройстве → Доверие сертификатам</strong> и включите доверие для сертификата Reqable.</li></ol><p>Оба действия необходимы, чтобы Reqable мог прочитать ответ игры. Названия пунктов могут немного отличаться в разных версиях iOS. <a href="https://reqable.com/docs/getting-started/installation/" target="_blank" rel="noreferrer">Инструкция Reqable по сертификату</a></p></div></li>
+                <li><span className="tracker-ios-number">3</span><div><h3>Включите запись</h3><p>Вернитесь в Reqable и нажмите кнопку начала записи. Если iOS попросит разрешение на добавление конфигурации VPN, подтвердите его. Оставьте Reqable работающим и перейдите в игру.</p><p>Если запросы не появляются, проверьте в Reqable, что <strong>Record Mode</strong> установлен в <strong>VPN</strong>, а фильтры и поиск выключены.</p></div></li>
+                <li><span className="tracker-ios-number">4</span><div><h3>Откройте историю в игре</h3><p>Войдите на нужный сервер и откройте историю круток. По очереди откройте каждый баннер, который хотите перенести, и дождитесь загрузки страницы. Записывать вручную результаты не нужно.</p></div></li>
+                <li><span className="tracker-ios-number">5</span><div><h3>Сохраните HAR-файл</h3><p>Вернитесь в Reqable и остановите запись. В меню <strong>⋮</strong> выберите <strong>Export</strong>, затем формат <strong>HAR</strong>. Сохраните файл в приложении «Файлы», например в папке «Загрузки».</p><p>Ключи истории действуют ограниченное время, поэтому переходите к следующему шагу сразу после экспорта.</p></div></li>
+                <li><span className="tracker-ios-number">6</span><div><h3>Импортируйте историю</h3><p>Вернитесь на эту страницу, выберите сохранённый файл .har и дождитесь сообщения об окончании импорта.</p>
+                    <div className="tracker-ios-upload"><label className={`tracker-button tracker-ios-file ${!available || importing ? 'tracker-ios-file--disabled' : ''}`} htmlFor="tracker-har-file">{importing ? 'Загружаем историю…' : 'Выбрать HAR-файл'}</label><input id="tracker-har-file" type="file" accept=".har,application/json" disabled={!available || importing} onChange={async e => {
+                        const file = e.target.files?.[0]; e.target.value = '';
+                        if (!file) return;
+                        try { await importHistory(null, parseHistoryHar(await file.text())); } catch (error) { setMessage(error.message || 'Не удалось прочитать файл.'); }
+                    }} /><p>Файл остаётся на устройстве. На сервер отправляются только ключи, необходимые для загрузки истории.</p>{progress && <p role="status">{progress}</p>}{message && <p role="status">{message}</p>}</div>
+                </div></li>
+            </ol>
+            <details className="tracker-ios-help"><summary>Не получилось импортировать?</summary><p>Проверьте установку и доверие к сертификату, режим VPN и отсутствие фильтров в Reqable. Затем заново включите запись, откройте историю баннеров и экспортируйте новый HAR-файл.</p><p>После импорта остановите запись в Reqable. Если сертификат больше не нужен, его можно удалить в настройках iOS.</p><a href="https://reqable.com/docs/faq/ios" target="_blank" rel="noreferrer">Помощь Reqable для iOS</a></details>
+        </section> : <section key="windows" className="panel tracker-import-guide" aria-label="Импорт истории">
+            <div className="tracker-import-step"><span className="tracker-step-number">1</span><div><h2>Подготовьте игру</h2><p>Войдите в игру на компьютере и выберите нужный сервер.</p></div></div>
+            <div className="tracker-import-step"><span className="tracker-step-number">2</span><div><h2>Получите ключи</h2><p>Откройте PowerShell, вставьте команду и запустите её. Скрипт скопирует ключи в буфер обмена или покажет их в окне.</p>
+                <div className="tracker-import-command"><div><span>PowerShell</span><button type="button" onClick={async () => {
+                    try {
+                        await navigator.clipboard.writeText(`(iwr -useb '${document.getElementById('tracker').dataset.scriptUrl.replaceAll("'", "''")}').Content | iex`);
+                        setCommandCopied(true);
+                    } catch { setMessage('Не удалось скопировать команду. Выделите её и скопируйте вручную.'); }
+                }}>{commandCopied ? 'Скопировано' : 'Скопировать'}</button></div><code>{`(iwr -useb '${document.getElementById('tracker').dataset.scriptUrl.replaceAll("'", "''")}').Content | iex`}</code></div>
+                <p>Ключи временно дают доступ к истории круток. Не передавайте их другим.</p>
+            </div></div>
+            <form className="tracker-import-form" onSubmit={importHistory}>
+                <div className="tracker-import-step"><span className="tracker-step-number">3</span><div><h2>Вставьте ключи</h2><label htmlFor="tracker-import-keys">Ключи импорта</label><textarea id="tracker-import-keys" required value={keys} onChange={e => setKeys(e.target.value)} placeholder="Вставьте строку из PowerShell" rows={3} /></div></div>
+                <div className="tracker-import-actions">{progress && <p role="status">{progress}</p>}<button className="tracker-button" disabled={!available || importing}>{importing ? 'Загружаем…' : 'Импортировать историю'}</button></div>
+            </form>
+        </section>}    </div>;
+    const accounts = [...new Set(entries.map((item) => item.account))].sort((a, b) => a.localeCompare(b, 'ru'));
+    const activeAccount = accounts.includes(account) ? account : (accounts[0] ?? '');
+    const accountEntries = entries.filter((item) => item.account === activeAccount).sort((a, b) => b.date.localeCompare(a.date));
+    const visible = accountEntries.filter((item) => item.banner === selectedBanner);
+    const rare5 = visible.filter((item) => item.rarity === 5);
+    const rare4 = visible.filter((item) => item.rarity === 4);
+    const historyDetails = describeHistory(visible, bannerSchedule, localizedNames);
+    const displayed = visible.filter((item) => rarities.includes(item.rarity)).sort((a, b) => {
+        if (sort === 'oldest') return a.date.localeCompare(b.date);
+        if (sort === 'rarity') return b.rarity - a.rarity || b.date.localeCompare(a.date);
+        if (sort === 'name') return displayName(a.name).localeCompare(displayName(b.name), 'ru') || b.date.localeCompare(a.date);
+        return b.date.localeCompare(a.date);
+    });
+    const pageCount = Math.max(1, Math.ceil(displayed.length / 20));
+    const activePage = Math.min(page, pageCount);
+    const pageEntries = displayed.slice((activePage - 1) * 20, activePage * 20);
+    const luck = luckStatistics(visible, selectedBanner, bannerSchedule, localizedNames);
+    const formatNumber = (value) => value.toLocaleString('ru-RU', {maximumFractionDigits: 1});
+    const share5 = visible.length ? rare5.length / visible.length * 100 : 0;
+    const share4 = visible.length ? rare4.length / visible.length * 100 : 0;
+    const bannerArtwork = {
+        limited_character: {image: 'limited-character'},
+        limited_weapon: {image: 'limited-motive'},
+        standard: {image: 'standard-character'},
+        standard_weapon: {image: 'standard-motive'},
+        beginner: {image: 'beginner'},
+    };
+    function startBannerDrag(event) {
+        if (event.pointerType !== 'mouse' || event.button !== 0) return;
+        suppressBannerClick.current = false;
+        bannerDrag.current = {x: event.clientX, scrollLeft: event.currentTarget.scrollLeft, moved: false};
+    }
+    function moveBannerDrag(event) {
+        const drag = bannerDrag.current;
+        if (!drag) return;
+        const distance = event.clientX - drag.x;
+        if (!drag.moved && Math.abs(distance) > 5) {
+            drag.moved = true;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            event.currentTarget.classList.add('is-dragging');
+        }
+        if (drag.moved) {
+            event.preventDefault();
+            event.currentTarget.scrollLeft = drag.scrollLeft - distance;
+        }
+    }
+    function endBannerDrag(event) {
+        if (!bannerDrag.current) return;
+        suppressBannerClick.current = bannerDrag.current.moved;
+        bannerDrag.current = null;
+        event.currentTarget.classList.remove('is-dragging');
+    }
+    const portrait = (name) => `/images/characters/${name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.webp`;
+    return <div className="tracker-workspace">
+        {message && <p className="tracker-message" role="status">{message}</p>}
+        <div className="tracker-toolbar">
+            {accounts.length > 0 && <label className="tracker-filter">{t('account')}<select value={activeAccount} onChange={e => setAccount(e.target.value)}>{accounts.map(name => <option key={name} value={name}>{name}</option>)}</select></label>}
+        </div>
+        <h2 className="tracker-section-title">Баннеры</h2>
+        <div className="tracker-banners" aria-label="Выбор баннера" onPointerDown={startBannerDrag} onPointerMove={moveBannerDrag} onPointerUp={endBannerDrag} onPointerCancel={endBannerDrag} onClickCapture={event => {
+            if (suppressBannerClick.current) { event.preventDefault(); event.stopPropagation(); suppressBannerClick.current = false; }
+        }}>
+            {BANNERS.filter((banner) => banner !== 'other' || accountEntries.some(item => item.banner === banner)).map((banner) => {
+                const progress = guaranteeProgress(accountEntries, banner, bannerSchedule, localizedNames);
+                let progressText = 'Нет данных';
+                if (progress?.status === 'complete') progressText = 'Гарант получен';
+                if (progress?.status === 'unknown') progressText = 'Гарант неизвестен';
+                if (progress?.status === 'lower-bound') progressText = `от ${progress.min}/${progress.limit}`;
+                if (progress?.status === 'range') progressText = `${progress.min === progress.max ? progress.min : `${progress.min}–${progress.max}`}/${progress.limit}`;
+
+                return <button type="button" className="tracker-banner" key={banner} aria-pressed={selectedBanner === banner} onClick={() => { setSelectedBanner(banner); setPage(1); }} style={bannerArtwork[banner] ? {backgroundImage: `linear-gradient(90deg, #19191df0 0%, #19191db3 45%, #19191d26), url(/images/banners/${bannerArtwork[banner].image}.webp)`} : undefined}>
+                    <span className="tracker-banner-content"><strong>{t(banner)}</strong><span title="Прогресс гаранта по сохранённой истории; при неполной истории или неизвестном порядке показана оценка">{progressText}</span></span>
+                </button>;
+            })}
+        </div>
+        <p className="tracker-guarantee-note">Гарант рассчитан по сохранённой истории. «От» означает, что предыдущий сброс не найден; диапазон — что порядок круток или тип выпадения определить нельзя.</p>
+        <div className="tracker-overview">
+            <section className="panel tracker-summary"><h2>{t(selectedBanner)}</h2><p className="tracker-summary-note">Статистика по сохранённой истории</p>
+                <div className="tracker-stat-layout"><div className="tracker-donut" role="img" aria-label={`Из ${visible.length} круток: ${rare5.length} с редкостью 5 звёзд, ${rare4.length} с редкостью 4 звезды`} style={{background: visible.length ? `conic-gradient(#dabb80 0 ${share5}%, #a987cc ${share5}% ${share5 + share4}%, #639bd2 ${share5 + share4}% 100%)` : '#45434c'}}><div><strong>{visible.length}</strong><span>круток</span></div></div>
+                    <div className="tracker-stat-legend"><div><span>Всего круток</span><strong>{visible.length}</strong></div><div><span><i className="tracker-dot tracker-dot--5"/>Получено 5★</span><strong>{rare5.length}</strong></div><div><span><i className="tracker-dot tracker-dot--4"/>Получено 4★</span><strong>{rare4.length}</strong></div><div><span><i className="tracker-dot tracker-dot--3"/>Получено 3★</span><strong>{visible.length - rare5.length - rare4.length}</strong></div></div></div>
+            </section>
+            <section className="panel tracker-luck"><h2>Удача</h2><div className="tracker-luck-sections">{[5, 4].map(rarity => {
+                const stats = luck.rarities[rarity];
+                const known = stats.featured + stats.standard;
+                const featuredRate = known ? stats.featured * 100 / known : null;
+                return <div className={`tracker-luck-section tracker-luck-section--${rarity}`} key={rarity}><h3>{rarity}★</h3><div className="tracker-luck-value"><span>Круток на выпадение</span><strong>{stats.average === null ? '—' : formatNumber(stats.average)}</strong></div><p>{stats.count ? `${stats.count} выпад. · ${formatNumber(stats.rate)}%` : 'Нет выпадений'}</p>{luck.limited && <><div className="tracker-luck-value tracker-luck-featured"><span>50/50</span><strong>{featuredRate === null ? '—' : `${formatNumber(featuredRate)}%`}</strong></div><div className="tracker-luck-bar" role="meter" aria-label={`${rarity} звёзд: доля наград с повышенным шансом`} aria-valuemin="0" aria-valuemax="100" aria-valuenow={featuredRate ?? 0}><span style={{width: `${featuredRate ?? 0}%`}}/></div><p>{known ? `${stats.featured} из ${known}` : 'Нет распознанных выпадений'}{stats.unknown ? ` · не определено: ${stats.unknown}` : ''}</p></>}</div>;
+            })}</div><small>{luck.limited ? '50/50 включает гарант. Неопределённые исключены.' : 'По сохранённой истории.'}</small></section>
+        </div>
+        <section className="panel tracker-recent"><div className="section-header"><h2>Последние 5★</h2></div>{rare5.length ? <div className="tracker-recent-list">{rare5.map(item => <div className="tracker-recent-item" key={item.id}><div className="tracker-portrait">{(isCharacter(item.name) || motiveImages[item.name]) ? <img src={isCharacter(item.name) ? portrait(item.name) : motiveImages[item.name]} alt="" onError={e => { e.currentTarget.hidden = true; }}/> : <b>{itemType(item.name) === 'Мотив' ? 'М' : '•'}</b>}<span>5★</span></div><strong>{displayName(item.name)}</strong><time>{item.date.slice(0, 10)}</time></div>)}</div> : <p className="tracker-empty">Здесь появятся ваши выпадения 5★.</p>}</section>
+        <section className="panel tracker-history"><div className="section-header tracker-history-heading"><div><h2>{t('history')}</h2></div><div className="tracker-history-sort"><label>Сортировка<select value={sort} onChange={e => {setSort(e.target.value); setPage(1);}}><option value="newest">Сначала новые</option><option value="oldest">Сначала старые</option><option value="rarity">По редкости</option><option value="name">По названию</option></select></label><div className="tracker-rarity-filter" aria-label="Показывать редкость">{[5, 4, 3].map(value => <button type="button" key={value} aria-pressed={rarities.includes(value)} onClick={() => {setRarities(current => current.includes(value) ? current.filter(item => item !== value) : [...current, value]); setPage(1);}}>{value}★</button>)}</div></div></div>
+            <div className="tracker-history-controls"><span className="tracker-history-count">{displayed.length ? `${(activePage - 1) * 20 + 1}–${Math.min(activePage * 20, displayed.length)} из ${displayed.length}` : '0 записей'}</span></div>
+            {displayed.length === 0 ? <p className="tracker-empty">{visible.length ? 'Нет записей выбранной редкости.' : t('empty')}</p> : <><div className="tracker-history-table" role="table" aria-label="История круток"><div className="tracker-table-head" role="row"><span role="columnheader">№ в журнале</span><span role="columnheader">Предмет</span><span role="columnheader">Редкость</span><span role="columnheader">Круток</span><span role="columnheader">Время</span><span></span></div><ul className="tracker-list" role="rowgroup">{pageEntries.map(item => { const details = historyDetails.get(item.id); return <li role="row" className={`tracker-history-row tracker-history-row--${item.rarity}`} key={item.id}><span className="tracker-row-number" role="cell">{details.number}</span><div className="tracker-item" role="cell"><span className={`tracker-item-image${isCharacter(item.name) && [4, 5].includes(item.rarity) ? ' tracker-item-image--character' : ''}`}>{(isCharacter(item.name) || motiveImages[item.name]) ? <img src={isCharacter(item.name) ? portrait(item.name) : motiveImages[item.name]} alt="" onError={e => {e.currentTarget.hidden = true;}}/> : <b>{itemType(item.name) === 'Мотив' ? 'М' : '•'}</b>}</span><span><strong>{displayName(item.name)}</strong><small>{itemType(item.name)} · {t(item.banner)}</small></span></div><span role="cell" className={`tracker-rarity tracker-rarity--${item.rarity}`}>{item.rarity}★</span><span role="cell" className={`tracker-history-interval${item.rarity >= 4 && typeof details.interval === 'number' ? (details.interval <= (item.rarity === 5 ? 50 : 5) ? ' tracker-history-interval--early' : (item.rarity === 5 && details.interval <= 70 ? ' tracker-history-interval--average' : ' tracker-history-interval--late')) : ''}`}>{details.interval ?? '—'}</span><time role="cell" dateTime={item.date}>{item.date.replace('T', ' ')}</time><button type="button" onClick={() => {if (window.confirm(t('confirm_delete'))) update(current => current.filter(entry => entry.id !== item.id));}} aria-label={`Удалить: ${displayName(item.name)}`}>{t('delete')}</button></li>; })}</ul></div><p className="tracker-history-note">Для 5★ ивентовых баннеров показаны крутки с последней лимитированной награды. Для 4★ — с предыдущего выпадения 4★ или 5★. Расчёт ведётся по сохранённой истории; «?» означает, что тип предыдущей 5★ неизвестен.</p>{pageCount > 1 && <div className="tracker-pagination"><span>Страница {activePage} из {pageCount}</span><button type="button" disabled={activePage === 1} onClick={() => setPage(activePage - 1)} aria-label="Предыдущая страница">‹</button><button type="button" disabled={activePage === pageCount} onClick={() => setPage(activePage + 1)} aria-label="Следующая страница">›</button></div>}</>}
+        </section>
+
+    </div>;
+}

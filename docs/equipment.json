@@ -1,0 +1,39 @@
+{
+  "as_of": "2026-12-12",
+  "language": "ru",
+  "scope": "Перенос предварительного отчёта; null означает отсутствие проверенных данных.",
+  "data": [
+    {
+      "category": "Implements",
+      "description": "предметы с комплектными бонусами",
+      "slots": [
+        "Head",
+        "Neck",
+        "Secondary Weapon",
+        "Accessory"
+      ],
+      "entries": null,
+      "sources": [
+        "implements"
+      ]
+    },
+    {
+      "category": "Epiphanies",
+      "description": "книги, система Addendum",
+      "slots": null,
+      "entries": null,
+      "sources": [
+        "epiphanies"
+      ]
+    },
+    {
+      "category": "Catalysts",
+      "description": "боевые эффекты Reactor, Power Limit и Tactical Assault",
+      "slots": 3,
+      "entries": null,
+      "sources": [
+        "catalysts"
+      ]
+    }
+  ]
+}

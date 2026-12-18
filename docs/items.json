@@ -1,0 +1,95 @@
+{
+  "as_of": "2026-12-12",
+  "language": "ru",
+  "scope": "Перенос предварительного отчёта; null означает отсутствие проверенных данных.",
+  "data": [
+    {
+      "name": "Reactor Crystals",
+      "purpose": "валюта круток",
+      "rarity": null,
+      "acquisition": null,
+      "image": null,
+      "sources": [
+        "gacha",
+        "youtube"
+      ]
+    },
+    {
+      "name": "Judgement Shots",
+      "purpose": "лимитированные персонажи",
+      "rarity": null,
+      "acquisition": null,
+      "image": null,
+      "sources": [
+        "gacha",
+        "youtube"
+      ]
+    },
+    {
+      "name": "Deduction Shots",
+      "purpose": "Motives",
+      "rarity": null,
+      "acquisition": null,
+      "image": null,
+      "sources": [
+        "gacha",
+        "youtube"
+      ]
+    },
+    {
+      "name": "Simulation Shots",
+      "purpose": "стандартный пул",
+      "rarity": null,
+      "acquisition": null,
+      "image": null,
+      "sources": [
+        "gacha",
+        "youtube"
+      ]
+    },
+    {
+      "name": "Mind Shards",
+      "purpose": "обменная валюта",
+      "rarity": null,
+      "acquisition": null,
+      "image": null,
+      "sources": [
+        "gacha",
+        "youtube"
+      ]
+    },
+    {
+      "name": "Mind Grains",
+      "purpose": "обменная валюта",
+      "rarity": null,
+      "acquisition": null,
+      "image": null,
+      "sources": [
+        "gacha",
+        "youtube"
+      ]
+    },
+    {
+      "name": "Psyches",
+      "purpose": "развитие за дубликаты",
+      "rarity": null,
+      "acquisition": null,
+      "image": null,
+      "sources": [
+        "gacha",
+        "youtube"
+      ]
+    },
+    {
+      "name": "Gleamdrift Keys",
+      "purpose": "событийные крутки Starlight Gleaning",
+      "rarity": null,
+      "acquisition": null,
+      "image": null,
+      "sources": [
+        "gacha",
+        "youtube"
+      ]
+    }
+  ]
+}
