@@ -79,6 +79,6 @@ jobs:
           test -n "$DEPLOY_HOST" && test -n "$DEPLOY_USER"
           target="$DEPLOY_USER@$DEPLOY_HOST"
           remote_dir=/var/www/u3717667/data/site-deployment/incoming
-          scp -P "$DEPLOY_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes site.tar.gz "$target:$remote_dir/$GITHUB_SHA.tar.gz"
-          scp -P "$DEPLOY_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes .github/deploy.sh "$target:$remote_dir/$GITHUB_SHA.sh"
+          ssh -p "$DEPLOY_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$target" "umask 077; cat > '$remote_dir/$GITHUB_SHA.tar.gz'" < site.tar.gz
+          ssh -p "$DEPLOY_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$target" "umask 077; cat > '$remote_dir/$GITHUB_SHA.sh'" < .github/deploy.sh
           ssh -p "$DEPLOY_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$target" "bash '$remote_dir/$GITHUB_SHA.sh' '$GITHUB_SHA' '$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT'"
