@@ -5,6 +5,8 @@ use App\Http\Controllers\LibraryController;
 use App\Http\Controllers\TrackerBannersController;
 use App\Http\Controllers\TrackerImportController;
 use App\Http\Middleware\EnsureAdmin;
+use App\Http\Middleware\EnsureAdminAccessToken;
+use App\Http\TimelineEvents;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
@@ -79,30 +81,12 @@ Route::get('/promocodes', function () {
 
 Route::view('/map', 'map')->name('map');
 
-Route::view('/timeline', 'timeline')->name('timeline');
+Route::get('/timeline', fn () => view('timeline', ['timelineEvents' => TimelineEvents::all()]))->name('timeline');
 
 Route::view('/banner-schedule', 'banner-schedule')->name('banner-schedule');
 
 Route::get('/timeline/data', function () {
-    $banners = collect(File::json(base_path('docs/banners.json'))['data'])
-        ->filter(fn (array $banner): bool => in_array($banner['type'], ['limited_character', 'limited_motive'], true))
-        ->map(function (array $banner): array {
-            $isMotive = $banner['type'] === 'limited_motive';
-
-            return [
-                ...$banner,
-                'type' => $isMotive ? 'banner_motive' : 'banner',
-                'image' => $isMotive ? '/images/banners/limited-motive.webp' : '/images/banners/limited-character.webp',
-                'variant' => str_contains($banner['name'], 'Роза') || str_contains($banner['name'], 'Войны') ? 'red' : 'gold',
-            ];
-        })->values();
-    $events = collect(File::json(base_path('docs/events.json'))['data'])
-        ->concat($banners)
-        ->filter(fn (array $event): bool => ! empty($event['start']))
-        ->sortByDesc('start')
-        ->values();
-
-    return response()->json($events);
+    return response()->json(TimelineEvents::all());
 })->name('timeline.data');
 
 Route::view('/settings', 'settings')->name('settings');
@@ -126,14 +110,18 @@ Route::get('/library/{type}/{slug}', function (string $type, string $slug) {
 })->where(['type' => '[a-z]+', 'slug' => '[a-z0-9-]+'])->name('library.show');
 
 Route::get('/admin', function () {
+    return response()->view('admin-gate', [], 404)
+        ->header('Cache-Control', 'no-store, private');
+})->name('login');
+Route::get('/admin/page', function () {
     return view('admin', [
         'text' => DB::table('translations')->where('locale', 'ru')->pluck('value', 'key'),
         'authenticated' => (bool) (auth()->check() && auth()->user()->is_admin),
     ]);
-})->name('login');
+})->middleware(['throttle:60,1', EnsureAdminAccessToken::class]);
 
-Route::post('/admin/login', [AdminController::class, 'login'])->middleware('throttle:5,1');
-Route::middleware(['auth', EnsureAdmin::class])->prefix('admin')->group(function () {
+Route::post('/admin/login', [AdminController::class, 'login'])->middleware(['throttle:5,1', EnsureAdminAccessToken::class]);
+Route::middleware(['throttle:120,1', EnsureAdminAccessToken::class, 'auth', EnsureAdmin::class])->prefix('admin')->group(function () {
     Route::post('/logout', [AdminController::class, 'logout']);
     Route::get('/tier-list', [AdminController::class, 'tierList']);
     Route::put('/tier-list', [AdminController::class, 'saveTierList']);

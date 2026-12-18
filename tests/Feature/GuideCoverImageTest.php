@@ -10,6 +10,13 @@ class GuideCoverImageTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['services.admin.access_token' => 'test-admin-token']);
+        $this->withHeader('X-Admin-Token', 'test-admin-token');
+    }
+
     public function test_admin_can_manage_cover_and_it_appears_on_guides_and_in_metadata(): void
     {
         $admin = User::factory()->create(['is_admin' => true]);

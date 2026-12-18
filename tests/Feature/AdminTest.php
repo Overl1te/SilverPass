@@ -12,6 +12,13 @@ class AdminTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['services.admin.access_token' => 'test-admin-token']);
+        $this->withHeader('X-Admin-Token', 'test-admin-token');
+    }
+
     public function test_only_admins_can_manage_content(): void
     {
         $this->getJson('/admin/entries')->assertUnauthorized();

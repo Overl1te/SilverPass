@@ -230,7 +230,7 @@ button { cursor: pointer; }
 .timeline-slot--banner.timeline-slot--red { --event-color: #c96763; }
 .timeline-slot--banner_motive.timeline-slot--gold { --event-color: #dfbd82; }
 .timeline-slot--banner_motive.timeline-slot--red { --event-color: #c96763; }
-.timeline-slot--redeem_code { --event-color: #9edbc1; --event-image: url('/images/palace-city.png'); }
+.timeline-slot--redeem_code { --event-color: #9edbc1; }
 .timeline-slot--release { --event-color: #f2cd93; }
 .timeline-slot--test { --event-color: #c5b9e0; }
 .timeline-slot--point { width: max-content; max-width: 225px; }

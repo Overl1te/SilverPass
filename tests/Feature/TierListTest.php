@@ -11,6 +11,13 @@ class TierListTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['services.admin.access_token' => 'test-admin-token']);
+        $this->withHeader('X-Admin-Token', 'test-admin-token');
+    }
+
     public function test_admin_can_manage_placements_and_only_published_characters_are_visible(): void
     {
         $published = $this->character('published-character', 'published', 'Герой');

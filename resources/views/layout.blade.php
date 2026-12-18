@@ -7,6 +7,7 @@
         $pageTitle = trim(html_entity_decode($__env->yieldContent('seo_title') ?: $__env->yieldContent('title'), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
         $pageDescription = trim(html_entity_decode($__env->yieldContent('seo_description') ?: $__env->yieldContent('description'), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
         $canonicalUrl = rtrim(config('app.public_url'), '/').request()->getPathInfo();
+        $structuredData = \App\Http\StructuredData::forPage(request()->route()->getName(), $pageTitle, $pageDescription, $canonicalUrl, $entries ?? null, $placements ?? null, $entry ?? null, $timelineEvents ?? null);
     @endphp
     <meta name="description" content="{{ $pageDescription }}">
     @if(request()->routeIs('settings', 'legal.privacy', 'legal.cookies', 'legal.terms') || (request()->routeIs('library.show') && request()->route('type') === 'promo'))
@@ -21,8 +22,10 @@
     <meta property="og:description" content="{{ $pageDescription }}">
     <meta property="og:url" content="{{ $canonicalUrl }}">
     <link rel="icon" type="image/png" href="{{ asset('images/red-rose-favicon-64.png') }}">
+    @if($structuredData)
+        <script type="application/ld+json">{!! json_encode($structuredData, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
+    @endif
     @if(request()->routeIs('home'))
-        <script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => 'SilverPass', 'url' => $canonicalUrl], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
         <link rel="preload" as="image" href="{{ asset('images/banners/limited-character-card.webp') }}" fetchpriority="high">
     @endif
     <meta name="character-data-url" content="{{ route('characters.data') }}">

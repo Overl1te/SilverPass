@@ -10,6 +10,107 @@ class SeoTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_public_pages_render_valid_structured_data(): void
+    {
+        foreach (['/' => 'WebSite', '/characters' => 'CollectionPage', '/tier-list' => 'CollectionPage'] as $path => $type) {
+            $response = $this->get($path.'?source=test');
+
+            $response->assertOk();
+            $this->assertSame(1, preg_match('~<script type="application/ld\+json">(.*?)</script>~s', $response->getContent(), $matches));
+            $data = json_decode($matches[1], true, 512, JSON_THROW_ON_ERROR);
+            $this->assertSame('https://schema.org', $data['@context']);
+            $this->assertSame($type, $data['@type']);
+            $this->assertSame('https://silverpass.site'.$path, $data['url']);
+            $this->assertNotEmpty($data['name']);
+            $this->assertNotEmpty($data['description']);
+            if ($type === 'CollectionPage') {
+                $this->assertSame('WebSite', $data['isPartOf']['@type']);
+                $this->assertSame('https://silverpass.site/', $data['isPartOf']['url']);
+            }
+        }
+    }
+
+    public function test_other_public_pages_describe_their_actual_page_type(): void
+    {
+        foreach (['/tracker/import' => 'WebPage', '/guides' => 'CollectionPage', '/promocodes' => 'CollectionPage', '/calculator' => 'WebPage', '/map' => 'WebPage', '/timeline' => 'CollectionPage', '/banner-schedule' => 'CollectionPage', '/settings' => 'WebPage', '/privacy' => 'WebPage', '/cookies' => 'WebPage', '/terms' => 'WebPage'] as $path => $type) {
+            $response = $this->get($path.'?source=test');
+
+            $response->assertOk();
+            $this->assertSame(1, preg_match('~<script type="application/ld\+json">(.*?)</script>~s', $response->getContent(), $matches));
+            $data = json_decode($matches[1], true, 512, JSON_THROW_ON_ERROR);
+            $this->assertSame('https://schema.org', $data['@context']);
+            $this->assertSame($type, $data['@type']);
+            $this->assertSame('https://silverpass.site'.$path, $data['url']);
+            $this->assertNotEmpty($data['name']);
+            $this->assertNotEmpty($data['description']);
+            $this->assertSame('https://silverpass.site/', $data['isPartOf']['url']);
+        }
+    }
+
+    public function test_structured_data_reflects_published_catalogs_tiers_and_entries_safely(): void
+    {
+        $character = DB::table('content_entries')->insertGetId(['type' => 'character', 'slug' => 'visible', 'status' => 'published']);
+        $draft = DB::table('content_entries')->insertGetId(['type' => 'character', 'slug' => 'hidden', 'status' => 'draft']);
+        $guide = DB::table('content_entries')->insertGetId(['type' => 'guide', 'slug' => 'guide', 'status' => 'published', 'cover_image' => '/images/articles/example.webp']);
+        $promo = DB::table('content_entries')->insertGetId(['type' => 'promo', 'slug' => 'code', 'status' => 'published']);
+        DB::table('content_translations')->insert([
+            ['content_entry_id' => $character, 'locale' => 'ru', 'title' => 'Герой', 'summary' => 'Описание героя', 'body' => null],
+            ['content_entry_id' => $draft, 'locale' => 'ru', 'title' => 'Скрытый герой', 'summary' => null, 'body' => null],
+            ['content_entry_id' => $guide, 'locale' => 'ru', 'title' => 'Гайд', 'summary' => 'Сводка', 'body' => 'Текст </script><script>alert(1)</script>'],
+            ['content_entry_id' => $promo, 'locale' => 'ru', 'title' => 'CODE', 'summary' => 'Награда', 'body' => null],
+        ]);
+        DB::table('tier_list_entries')->insert(['content_entry_id' => $character, 'role' => 'dps', 'tier' => 'S', 'position' => 1]);
+
+        foreach (['/characters', '/guides', '/promocodes', '/tier-list', '/library/character/visible', '/library/guide/guide', '/library/promo/code'] as $path) {
+            $response = $this->get($path);
+            $response->assertOk();
+            if ($path === '/library/guide/guide') {
+                $response->assertDontSee('<script>alert(1)</script>', false);
+            }
+            $this->assertSame(1, preg_match('~<script type="application/ld\+json">(.*?)</script>~s', $response->getContent(), $matches));
+            $data[$path] = json_decode($matches[1], true, 512, JSON_THROW_ON_ERROR);
+        }
+
+        $this->assertSame('Герой', $data['/characters']['mainEntity']['itemListElement'][0]['item']['name']);
+        $this->assertSame(1, $data['/characters']['mainEntity']['numberOfItems']);
+        $guideItems = array_column($data['/guides']['mainEntity']['itemListElement'], 'item');
+        $promoItems = array_column($data['/promocodes']['mainEntity']['itemListElement'], 'item');
+        $this->assertContains('Гайд', array_column($guideItems, 'name'));
+        $this->assertContains('CODE', array_column($promoItems, 'name'));
+        $this->assertSame('Основной урон — S', $data['/tier-list']['mainEntity']['itemListElement'][0]['name']);
+        $this->assertSame('Герой', $data['/tier-list']['mainEntity']['itemListElement'][0]['itemListElement'][0]['name']);
+        $this->assertSame('Person', $data['/library/character/visible']['mainEntity']['@type']);
+        $this->assertSame('Описание героя', $data['/library/character/visible']['mainEntity']['description']);
+        $this->assertSame('Article', $data['/library/guide/guide']['mainEntity']['@type']);
+        $this->assertStringContainsString('Текст', $data['/library/guide/guide']['mainEntity']['articleBody']);
+        $this->assertSame('https://silverpass.site/images/articles/example.webp', $data['/library/guide/guide']['mainEntity']['image']);
+        $this->assertSame('Награда', $data['/library/promo/code']['mainEntity']['description']);
+    }
+
+    public function test_timeline_structured_data_matches_the_events_shown_by_the_page(): void
+    {
+        $events = $this->getJson('/timeline/data')->assertOk()->json();
+        $response = $this->get('/timeline');
+
+        $response->assertOk();
+        $this->assertSame(1, preg_match('~<script type="application/ld\+json">(.*?)</script>~s', $response->getContent(), $matches));
+        $data = json_decode($matches[1], true, 512, JSON_THROW_ON_ERROR);
+        $items = $data['mainEntity']['itemListElement'];
+        $this->assertSame(count($events), $data['mainEntity']['numberOfItems']);
+        $this->assertSame($events[0]['name'], $items[0]['item']['name']);
+        $this->assertStringStartsWith($events[0]['start'], $items[0]['item']['temporalCoverage']);
+    }
+
+    public function test_banner_cards_mark_up_their_visible_names(): void
+    {
+        $response = $this->get('/banner-schedule');
+
+        $response->assertOk()
+            ->assertSee('itemscope itemtype="https://schema.org/CreativeWork"', false)
+            ->assertSee('<h3 itemprop="name">Мстительный муравей</h3>', false)
+            ->assertSee('<h3 itemprop="name">Звезда в сумерках</h3>', false);
+    }
+
     public function test_sitemap_includes_public_pages_and_only_published_russian_entries(): void
     {
         $published = DB::table('content_entries')->insertGetId(['type' => 'guide', 'slug' => 'published-guide', 'status' => 'published']);

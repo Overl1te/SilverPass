@@ -14,6 +14,9 @@ return [
     |
     */
 
+    'admin' => [
+        'access_token' => env('ADMIN_ACCESS_TOKEN'),
+    ],
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

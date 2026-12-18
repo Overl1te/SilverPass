@@ -11,7 +11,7 @@ const transliteration = { а:'a', б:'b', в:'v', г:'g', д:'d', е:'e', ё:'yo
 const makeSlug = (value) => Array.from(value.toLowerCase()).map(char => transliteration[char] ?? char).join('').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 160).replace(/-+$/, '');
 
 async function request(url, method = 'GET', data) {
-    const response = await fetch(url, { method, headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content }, body: data === undefined ? undefined : JSON.stringify(data) });
+    const response = await fetch(url, { method, headers: { Accept: 'application/json', 'X-Admin-Token': localStorage.getItem('admin_access_token') ?? '', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content }, body: data === undefined ? undefined : JSON.stringify(data) });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.errors ? Object.values(result.errors).flat().join(' ') : result.message || 'Не удалось выполнить запрос.');
     return result;
@@ -129,7 +129,7 @@ function ArticleEditor({ value, onChange, label = 'Содержание', editor
         setUploading(true); setError('');
         try {
             const data = new FormData(); data.append('image', file);
-            const response = await fetch('/admin/images', { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content }, body: data });
+            const response = await fetch('/admin/images', { method: 'POST', headers: { Accept: 'application/json', 'X-Admin-Token': localStorage.getItem('admin_access_token') ?? '', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content }, body: data });
             const result = await response.json();
             if (!response.ok) throw new Error(result.message || 'Не удалось загрузить изображение.');
             if (textarea.current?.isConnected) insert('\n\n![Описание изображения](' + result.url + ')\n\n');
@@ -151,7 +151,7 @@ function CoverImageEditor({ value, onChange }) {
         try {
             const data = new FormData();
             data.append('image', file);
-            const response = await fetch('/admin/images', { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content }, body: data });
+            const response = await fetch('/admin/images', { method: 'POST', headers: { Accept: 'application/json', 'X-Admin-Token': localStorage.getItem('admin_access_token') ?? '', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content }, body: data });
             const result = await response.json();
             if (!response.ok) throw new Error(result.message || 'Не удалось загрузить изображение.');
             if (active.current) onChange(result.url);

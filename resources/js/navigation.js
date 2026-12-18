@@ -42,8 +42,9 @@ export function initializeNavigation(initializePage) {
             document.querySelectorAll('.site-nav a.is-moving').forEach((link) => link.classList.remove('is-moving'));
             if (push) history.pushState(null, '', url.href);
             document.title = page.title;
-            document.querySelectorAll('head meta[name="description"], head meta[name="robots"], head link[rel="canonical"]').forEach((element) => element.remove());
-            page.querySelectorAll('head meta[name="description"], head meta[name="robots"], head link[rel="canonical"]').forEach((element) => document.head.append(element.cloneNode(true)));
+            const pageMetadata = 'head meta[name="description"], head meta[name="robots"], head link[rel="canonical"], head meta[property^="og:"], head meta[name^="twitter:"], head script[type="application/ld+json"]';
+            document.querySelectorAll(pageMetadata).forEach((element) => element.remove());
+            page.querySelectorAll(pageMetadata).forEach((element) => document.head.append(element.cloneNode(true)));
             document.querySelector('.site-workspace main').replaceWith(page.querySelector('.site-workspace main').cloneNode(true));
             const nextActive = page.querySelector('.site-nav a[aria-current]');
             document.querySelectorAll('.site-nav a').forEach((link) => {

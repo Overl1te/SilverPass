@@ -10,6 +10,13 @@ class ArticleHtmlImageTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['services.admin.access_token' => 'test-admin-token']);
+        $this->withHeader('X-Admin-Token', 'test-admin-token');
+    }
+
     public function test_image_in_markdown_table_is_rendered_in_preview_and_published_article(): void
     {
         $admin = User::factory()->create(['is_admin' => true]);
