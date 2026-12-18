@@ -293,17 +293,23 @@ if (root && !root.dataset.initialized) {
         const next = Math.max(Math.min(viewport.clientWidth / 6144, viewport.clientHeight / 4096), Math.min(maxScale, pinch.scale * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pinch.distance));
         x = cx - (pinch.cx - pinch.x) * next / pinch.scale;
         y = cy - (pinch.cy - pinch.y) * next / pinch.scale;
-        scale = next; transform(); render();
+        scale = next; transform();
     }, { passive: false });
-    viewport.addEventListener('touchend', () => { pinch = null; });
-    viewport.addEventListener('touchcancel', () => { pinch = null; });
+    const endPinch = () => {
+        if (!pinch) return;
+        pinch = null;
+        suppressMarkerClick = true;
+        render();
+    };
+    viewport.addEventListener('touchend', endPinch);
+    viewport.addEventListener('touchcancel', endPinch);
     let suppressMarkerClick = false;
     viewport.addEventListener('dragstart', event => event.preventDefault());
     viewport.addEventListener('click', event => {
         if (suppressMarkerClick) { event.preventDefault(); event.stopPropagation(); suppressMarkerClick = false; }
     }, true);
     viewport.addEventListener('pointerdown', event => {
-        if (event.button !== 0 || event.target.closest('[data-map-detail]')) return;
+        if (pinch || event.button !== 0 || event.target.closest('[data-map-detail]')) return;
         suppressMarkerClick = false;
         drag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, x, y, moved: false };
     });
