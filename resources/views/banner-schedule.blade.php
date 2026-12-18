@@ -26,6 +26,5 @@
             <article class="banner-tile"><div class="banner-placeholder">Изображение баннера пока не найдено</div><div class="banner-tile-copy"><p class="banner-schedule-kicker">ВРЕМЕННЫЙ МОНОЛОГ</p><h3>Ни зова сердца, ни родного крова</h3><p>Сигнатурный мотив Бунзен</p></div></article>
         </div>
     </section>
-    <p class="tool-note">Даты и названия — по материалу <a href="https://showgamer.com/guides/9613-bannery-v-silver-palace-raspisanie-na-dekabr-2026-i-yanvar-2027">ShowGamer</a>, время первых двух ротаций — по данным архива. Изображения баннеров Алой Розы: <a href="https://tooltip.gg/silver-palace/characters/red-rose/">Tooltip</a>. Точное время смены проверяйте в игре.</p>
 </div>
 @endsection

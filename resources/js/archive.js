@@ -65,6 +65,12 @@ if (navigationToggle) {
     sidebar.dataset.enhanced = '';
     navigationToggle.hidden = false;
     navigationToggle.addEventListener('click', () => setExpanded(navigationToggle.getAttribute('aria-expanded') === 'false'), { signal });
+    sidebar.querySelector('.site-nav').addEventListener('click', (event) => {
+        if (event.target.closest('a')) setExpanded(false);
+    }, { signal });
+    document.addEventListener('click', (event) => {
+        if (!sidebar.contains(event.target)) setExpanded(false);
+    }, { signal });
     sidebar.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && navigationToggle.offsetWidth && navigationToggle.getAttribute('aria-expanded') === 'true') {
             setExpanded(false);

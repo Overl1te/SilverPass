@@ -49,10 +49,13 @@ if (root && !root.dataset.initialized) {
     resizeObserver.observe(viewport);
 
     const transform = () => { stage.style.transform = `translate(${x}px, ${y}px) scale(${scale})`; stage.style.setProperty("--marker-scale", 1 / scale); stage.classList.toggle('map-show-landmark-names', scale >= .35); tiles.hidden = scale < .2; };
-    const reset = () => {
+    const reset = (initial = false) => {
         const area = floors[selectedFloor] || [null, 0, 0, 6144, 4096];
         const padding = selectedFloor ? 1.35 : 1;
         scale = Math.min(maxScale, Math.min(viewport.clientWidth / (area[3] * padding), viewport.clientHeight / (area[4] * padding)) * defaultMapZoom);
+        if (initial && !selectedFloor && matchMedia("(max-width: 800px)").matches) {
+            scale = Math.min(maxScale, Math.max(viewport.clientWidth / area[3], viewport.clientHeight / area[4]));
+        }
         x = (viewport.clientWidth - area[3] * scale) / 2 - area[1] * scale;
         y = (viewport.clientHeight - area[4] * scale) / 2 - area[2] * scale;
         transform(); if (data) render();
@@ -67,7 +70,10 @@ if (root && !root.dataset.initialized) {
     }
     panelToggle.addEventListener('click', () => setPanelOpen(panel.hidden));
     el('panel-close').addEventListener('click', () => setPanelOpen(false));
-    panelToggle.classList.add('is-open');
+    const initiallyOpen = !matchMedia('(max-width: 800px)').matches;
+    panel.hidden = !initiallyOpen;
+    panelToggle.setAttribute('aria-expanded', String(initiallyOpen));
+    panelToggle.classList.toggle('is-open', initiallyOpen);
     const detail = el('detail');
     function openMenu(button, points) {
         detail.hidden = false;
@@ -235,7 +241,7 @@ if (root && !root.dataset.initialized) {
         try { localStorage.setItem('silverpass-map-found', JSON.stringify([...found])); } catch {}
         return mapData;
     }
-    fetch(`${assets}/city.json`).then(response => { if (!response.ok) throw new Error(); return response.json(); }).then(json => { data = reconcileUndergroundDuplicates(json); createFilters(); reset(); }).catch(() => { el('count').textContent = 'Не удалось загрузить данные карты'; });
+    fetch(`${assets}/city.json`).then(response => { if (!response.ok) throw new Error(); return response.json(); }).then(json => { data = reconcileUndergroundDuplicates(json); createFilters(); reset(true); }).catch(() => { el('count').textContent = 'Не удалось загрузить данные карты'; });
     const levelMenu = el('level-menu');
     function selectFloor(floor) {
         expandedGroupKey = null;
@@ -260,7 +266,7 @@ if (root && !root.dataset.initialized) {
     }));
     root.addEventListener('pointerdown', event => { if (!levelMenu.contains(event.target)) levelMenu.open = false; });
     levelMenu.addEventListener('keydown', event => { if (event.key === 'Escape') { levelMenu.open = false; levelMenu.querySelector('summary').focus(); } });
-    el('hide-found').onchange = () => { detail.hidden = true; render(); }; el('reset').onclick = reset;
+    el('hide-found').onchange = () => { detail.hidden = true; render(); }; el('reset').onclick = () => reset();
     el('search').oninput = e => {
         const query = e.target.value.trim().toLocaleLowerCase('ru');
         for (const section of el('categories').children) {
@@ -271,6 +277,26 @@ if (root && !root.dataset.initialized) {
     };
     el('all').onclick = () => { active = new Set(active.size ? [] : names.map((_, i) => i)); updateFilters(); };
     viewport.addEventListener('wheel', e => { e.preventDefault(); expandedGroupKey = null; el('detail').hidden = true; const rect = viewport.getBoundingClientRect(), px = e.clientX - rect.left, py = e.clientY - rect.top, next = Math.max(Math.min(viewport.clientWidth / 6144, viewport.clientHeight / 4096), Math.min(maxScale, scale * (e.deltaY < 0 ? 1.2 : 1 / 1.2))); x = px - (px - x) * next / scale; y = py - (py - y) * next / scale; scale = next; transform(); render(); }, {passive:false});
+    let pinch = null;
+    viewport.addEventListener('touchstart', event => {
+        if (event.touches.length !== 2) return;
+        const [a, b] = event.touches, rect = viewport.getBoundingClientRect();
+        pinch = { distance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), scale, x, y, cx: (a.clientX + b.clientX) / 2 - rect.left, cy: (a.clientY + b.clientY) / 2 - rect.top };
+        drag = null;
+        detail.hidden = true;
+    }, { passive: true });
+    viewport.addEventListener('touchmove', event => {
+        if (!pinch || event.touches.length !== 2) return;
+        event.preventDefault();
+        const [a, b] = event.touches, rect = viewport.getBoundingClientRect();
+        const cx = (a.clientX + b.clientX) / 2 - rect.left, cy = (a.clientY + b.clientY) / 2 - rect.top;
+        const next = Math.max(Math.min(viewport.clientWidth / 6144, viewport.clientHeight / 4096), Math.min(maxScale, pinch.scale * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pinch.distance));
+        x = cx - (pinch.cx - pinch.x) * next / pinch.scale;
+        y = cy - (pinch.cy - pinch.y) * next / pinch.scale;
+        scale = next; transform(); render();
+    }, { passive: false });
+    viewport.addEventListener('touchend', () => { pinch = null; });
+    viewport.addEventListener('touchcancel', () => { pinch = null; });
     let suppressMarkerClick = false;
     viewport.addEventListener('dragstart', event => event.preventDefault());
     viewport.addEventListener('click', event => {
@@ -282,7 +308,7 @@ if (root && !root.dataset.initialized) {
         drag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, x, y, moved: false };
     });
     viewport.addEventListener('pointermove', event => {
-        if (!drag || drag.pointerId !== event.pointerId) return;
+        if (pinch || !drag || drag.pointerId !== event.pointerId) return;
         const dx = event.clientX - drag.startX, dy = event.clientY - drag.startY;
         if (!drag.moved && Math.hypot(dx, dy) < 5) return;
         if (!drag.moved) {
