@@ -20,7 +20,10 @@
     <meta property="og:title" content="{{ $pageTitle }} · SilverPass">
     <meta property="og:description" content="{{ $pageDescription }}">
     <meta property="og:url" content="{{ $canonicalUrl }}">
-    <link rel="icon" type="image/png" href="{{ asset('images/red-rose-favicon-light.png') }}">
+    <link rel="icon" type="image/png" href="{{ asset('images/red-rose-favicon-64.png') }}">
+    @if(request()->routeIs('home'))
+        <link rel="preload" as="image" href="{{ asset('images/banners/limited-character-card.webp') }}" fetchpriority="high">
+    @endif
     <meta name="character-data-url" content="{{ route('characters.data') }}">
     <meta name="timeline-data-url" content="{{ route('timeline.data') }}">
     @vite(['resources/css/app.css', 'resources/js/app.jsx'])
@@ -33,6 +36,13 @@
             <p><strong>Cookies на SilverPass</strong><br>Сайт использует технические cookies. История круток хранится в вашем браузере.</p>
             <div><a href="{{ route('legal.cookies') }}">Подробнее</a><button class="archive-button" type="button" data-cookie-dismiss>Понятно</button></div>
         </aside>
+        <script>
+            try {
+                document.querySelector('[data-cookie-notice]').hidden = localStorage.getItem('silverpass-cookie-notice-v1') === 'dismissed';
+            } catch {
+                document.querySelector('[data-cookie-notice]').hidden = false;
+            }
+        </script>
         <main id="main" @class(['content' => true, 'timeline-content' => request()->routeIs('timeline')])>
             @yield('content')
         </main>

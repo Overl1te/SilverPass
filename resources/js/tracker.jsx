@@ -222,11 +222,11 @@ export default function Tracker() {
     const share5 = visible.length ? rare5.length / visible.length * 100 : 0;
     const share4 = visible.length ? rare4.length / visible.length * 100 : 0;
     const bannerArtwork = {
-        limited_character: {image: 'limited-character'},
-        limited_weapon: {image: 'limited-motive'},
-        standard: {image: 'standard-character'},
-        standard_weapon: {image: 'standard-motive'},
-        beginner: {image: 'beginner'},
+        limited_character: {image: 'limited-character-card'},
+        limited_weapon: {image: 'limited-motive-card'},
+        standard: {image: 'standard-character-card'},
+        standard_weapon: {image: 'standard-motive-card'},
+        beginner: {image: 'beginner-card'},
     };
     function startBannerDrag(event) {
         if (event.pointerType !== 'mouse' || event.button !== 0) return;
