@@ -3,10 +3,20 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="@yield('description')">
+    @php
+        $pageTitle = trim(html_entity_decode($__env->yieldContent('seo_title') ?: $__env->yieldContent('title'), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        $pageDescription = trim(html_entity_decode($__env->yieldContent('seo_description') ?: $__env->yieldContent('description'), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        $canonicalUrl = rtrim(config('app.public_url'), '/').request()->getPathInfo();
+    @endphp
+    <meta name="description" content="{{ $pageDescription }}">
     @yield('meta')
-    <title>@yield('title') · SilverPass</title>
-    <link rel="canonical" href="{{ rtrim(config('app.public_url'), '/').request()->getPathInfo() }}">
+    <title>{{ $pageTitle }} · SilverPass</title>
+    <link rel="canonical" href="{{ $canonicalUrl }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="SilverPass">
+    <meta property="og:title" content="{{ $pageTitle }} · SilverPass">
+    <meta property="og:description" content="{{ $pageDescription }}">
+    <meta property="og:url" content="{{ $canonicalUrl }}">
     <link rel="icon" type="image/png" href="{{ asset('images/red-rose-favicon-light.png') }}">
     <meta name="character-data-url" content="{{ route('characters.data') }}">
     <meta name="timeline-data-url" content="{{ route('timeline.data') }}">

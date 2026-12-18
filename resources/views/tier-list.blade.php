@@ -1,6 +1,8 @@
 @extends('layout')
 @section('title', 'Тир-лист персонажей')
 @section('description', 'Рейтинг персонажей Silver Palace по ролям.')
+@section('seo_title', 'Тир-лист Silver Palace — рейтинг персонажей')
+@section('seo_description', 'Тир-лист персонажей Silver Palace: сравнение героев по ролям и уровням для подбора команды.')
 @section('content')
 <div class="page-heading"><p class="section-label">СПРАВОЧНИК</p><h1>Тир-лист персонажей</h1><p>Распределение персонажей по ролям и уровням эффективности.</p></div>
 @php

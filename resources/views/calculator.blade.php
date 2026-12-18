@@ -1,6 +1,8 @@
 @extends('tool')
 @section('title', 'Калькулятор круток')
 @section('description', 'Рассчитайте, сколько Reactor Crystals нужно для запланированных круток.')
+@section('seo_title', 'Калькулятор круток Silver Palace')
+@section('seo_description', 'Калькулятор круток Silver Palace: рассчитайте, сколько Reactor Crystals потребуется для запланированных Revelation.')
 @section('tool')
 <section class="panel tool-panel">
     <form class="tracker-form" data-pull-calculator>

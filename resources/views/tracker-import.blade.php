@@ -1,7 +1,8 @@
 @extends('layout')
 @section('title', 'Импорт круток')
 @section('description', 'Импорт истории круток Silver Palace в трекер.')
-@section('meta')<meta name="robots" content="noindex, nofollow">@endsection
+@section('seo_title', 'Импорт истории круток Silver Palace')
+@section('seo_description', 'Перенесите историю круток Silver Palace в трекер SilverPass и сохраните свои записи в браузере.')
 @section('content')
 <header class="page-heading tracker-heading">
     <div><h1>Импорт круток</h1><p class="tracker-import-lead">Перенесите историю из игры в ваш журнал.</p></div>

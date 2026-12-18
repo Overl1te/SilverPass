@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -23,20 +24,24 @@ class LibraryController extends Controller
     public function characters(): View
     {
         return view('characters', [
+            'entries' => $this->characterEntries(),
             'text' => DB::table('translations')->where('locale', 'ru')->pluck('value', 'key'),
         ]);
     }
 
     public function characterList(): View
     {
-        $entries = DB::table('content_entries')->join('content_translations', 'content_entries.id', '=', 'content_translations.content_entry_id')
+        return view('character-list', [
+            'entries' => $this->characterEntries(),
+            'text' => DB::table('translations')->where('locale', 'ru')->pluck('value', 'key'),
+        ]);
+    }
+
+    private function characterEntries(): Collection
+    {
+        return DB::table('content_entries')->join('content_translations', 'content_entries.id', '=', 'content_translations.content_entry_id')
             ->where('content_entries.type', 'character')->where('content_entries.status', 'published')
             ->where('content_translations.locale', 'ru')->orderBy('content_translations.title')
             ->select('content_entries.slug', 'content_entries.verification_status', 'content_translations.title', 'content_translations.summary')->get();
-
-        return view('character-list', [
-            'entries' => $entries,
-            'text' => DB::table('translations')->where('locale', 'ru')->pluck('value', 'key'),
-        ]);
     }
 }

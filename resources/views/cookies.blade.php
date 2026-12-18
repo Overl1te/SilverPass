@@ -1,5 +1,6 @@
 @extends('legal')
 @section('title', 'Политика использования cookies')
+@section('seo_description', 'Как SilverPass использует технические cookies и как управлять настройками хранения данных в браузере.')
 @section('legal')
 <h2>Технические cookies</h2>
 <p>Cookie <code>{{ config('session.cookie') }}</code> связывает запросы с одной сессией сайта. Cookie <code>XSRF-TOKEN</code> помогает защищать запросы от подделки. Срок бездействия для сессии составляет {{ config('session.lifetime') }} мин. В приложении нет аналитических и рекламных скриптов.</p>

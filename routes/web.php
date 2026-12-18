@@ -9,6 +9,32 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 
+Route::get('/sitemap.xml', function () {
+    $baseUrl = rtrim(config('app.public_url'), '/');
+    $staticRoutes = [
+        'home', 'tracker.import', 'characters.index', 'tier-list', 'guides', 'promocodes',
+        'calculator', 'map', 'timeline', 'banner-schedule', 'settings', 'legal.privacy',
+        'legal.cookies', 'legal.terms',
+    ];
+    $urls = collect($staticRoutes)->map(fn (string $name): string => $baseUrl.route($name, [], false));
+    $entries = DB::table('content_entries')
+        ->join('content_translations', 'content_entries.id', '=', 'content_translations.content_entry_id')
+        ->where('content_entries.status', 'published')
+        ->where('content_translations.locale', 'ru')
+        ->select('content_entries.type', 'content_entries.slug')
+        ->get();
+
+    foreach ($entries as $entry) {
+        if (! preg_match('/^[a-z]+$/', $entry->type) || ! preg_match('/^[a-z0-9-]+$/', $entry->slug) || ($entry->type === 'character' && $entry->slug === 'munin')) {
+            continue;
+        }
+
+        $urls->push($baseUrl.route('library.show', ['type' => $entry->type, 'slug' => $entry->slug], false));
+    }
+
+    return response()->view('sitemap', ['urls' => $urls->unique()])->header('Content-Type', 'application/xml; charset=UTF-8');
+})->name('sitemap');
+
 Route::get('/', function () {
     return view('tracker', [
         'text' => DB::table('translations')->where('locale', 'ru')->pluck('value', 'key'),

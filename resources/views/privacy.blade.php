@@ -1,5 +1,6 @@
 @extends('legal')
 @section('title', 'Политика конфиденциальности')
+@section('seo_description', 'Политика конфиденциальности SilverPass: как сайт обрабатывает и хранит данные пользователей.')
 @section('legal')
 <h2>О проекте</h2>
 <p>Эта политика описывает работу с данными на silverpass.site.</p>

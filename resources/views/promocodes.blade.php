@@ -1,6 +1,8 @@
 @extends('tool')
 @section('title', 'Промокоды')
 @section('description', 'Промокоды Silver Palace и награды за их активацию.')
+@section('seo_title', 'Промокоды Silver Palace — коды и награды')
+@section('seo_description', 'Промокоды Silver Palace: список кодов, награды и инструкция по их активации. Проверяйте срок действия кодов.')
 @section('tool')
 @php
     $guideHtml = $guide ? \App\Http\ArticleRenderer::render($guide->body ?? '') : '';
@@ -16,7 +18,7 @@
     @forelse($entries as $entry)
         <article class="promo-card">
             <div class="promo-card-content">
-                <h2>{{ $entry->title }}</h2>
+                <h2><a href="{{ route('library.show', ['type' => 'promo', 'slug' => $entry->slug]) }}">{{ $entry->title }}</a></h2>
                 <p>{{ $entry->summary }}</p>
             </div>
             <button type="button" class="promo-copy" data-code="{{ $entry->title }}">Скопировать код</button>

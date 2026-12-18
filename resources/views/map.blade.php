@@ -1,6 +1,8 @@
 @extends('layout')
 @section('title', 'Интерактивная карта')
 @section('description', 'Интерактивная карта Сильвернии с метками и прогрессом.')
+@section('seo_title', 'Интерактивная карта Silver Palace — карта Сильвернии')
+@section('seo_description', 'Интерактивная карта Silver Palace: исследуйте Сильвернию, ищите метки и сохраняйте прогресс в браузере.')
 @section('content')
 <section class="map-page" id="interactive-map" data-assets="{{ asset('images/map') }}">
 <h1 class="map-screen-title">Интерактивная карта Сильвернии</h1>

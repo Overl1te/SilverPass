@@ -1,7 +1,13 @@
 @extends('layout')
 @php($displayName = config('character_names')[$entry->title] ?? $entry->title)
-@section('title', $entry->seo_title ?: $displayName)
-@section('description', $entry->seo_description ?: $entry->summary)
+@php($defaultTitle = $entry->type === 'character' ? $displayName.' — персонаж Silver Palace' : (str_contains(mb_strtolower($displayName), 'silver palace') ? $displayName : $displayName.' — Silver Palace'))
+@php($defaultDescription = match ($entry->type) {
+    'character' => $displayName.' — персонаж Silver Palace. Сведения о герое, его навыках и резонансе в энциклопедии SilverPass.',
+    'promo' => 'Промокод '.$displayName.' для Silver Palace. '.($entry->summary ?: 'Информация о коде и наградах.'),
+    default => ($entry->summary ? rtrim($entry->summary, '. ').'. ' : '').'Гайд по Silver Palace на SilverPass.',
+})
+@section('title', $entry->seo_title ?: $defaultTitle)
+@section('description', $entry->seo_description ?: $defaultDescription)
 @if($entry->type === 'guide' && $entry->cover_image)
 @section('meta')
     <meta property="og:image" content="{{ rtrim(config('app.public_url'), '/').$entry->cover_image }}">

@@ -1,6 +1,8 @@
 @extends('tool')
 @section('title', 'Гайды')
 @section('description', 'Руководства по Silver Palace.')
+@section('seo_title', 'Гайды по Silver Palace — руководства и советы')
+@section('seo_description', 'Гайды по Silver Palace: руководства по игровым механикам, персонажам и полезным инструментам для игроков.')
 @section('tool')
 <section class="panel tool-panel guides-panel" aria-label="Список гайдов">
     <div class="guides-list">

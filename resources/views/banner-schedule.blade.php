@@ -1,6 +1,8 @@
 @extends('tool')
 @section('title', 'Расписание баннеров')
 @section('description', 'Текущие и будущие баннеры персонажей и мотивов Silver Palace.')
+@section('seo_title', 'Баннеры Silver Palace — расписание персонажей и мотивов')
+@section('seo_description', 'Расписание баннеров Silver Palace: персонажи, мотивы, даты начала и завершения игровых событий.')
 @section('tool')
 <div class="banner-schedule">
     <section class="banner-phase" data-banner-start="2026-12-14T11:00:00+08:00" data-banner-end="2027-01-04T11:59:00+08:00">

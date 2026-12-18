@@ -20,11 +20,11 @@ class LibraryTest extends TestCase
             ['content_entry_id' => $draft, 'locale' => 'ru', 'title' => 'Hidden hero'],
         ]);
 
-        $this->get('/characters')->assertOk()->assertSee(route('characters.data'))->assertDontSee('Visible hero');
+        $this->get('/characters')->assertOk()->assertSee(route('characters.data'))->assertSee('Visible hero')->assertDontSee('Hidden hero');
         $this->get('/characters/data')->assertOk()->assertSee('Visible hero')->assertDontSee('Hidden hero')->assertSee('Предварительно');
     }
 
-    public function test_tracker_is_accessible_without_account_and_excluded_from_indexing(): void
+    public function test_tracker_redirects_to_home_without_an_account(): void
     {
         $this->seed();
 
@@ -38,7 +38,7 @@ class LibraryTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('https://silverpass.site/')
-            ->assertSee('noindex, nofollow')
+            ->assertDontSee('noindex, nofollow')
             ->assertSee('История круток')
             ->assertSee(route('characters.index'))
             ->assertSee(route('legal.cookies'))
@@ -56,7 +56,7 @@ class LibraryTest extends TestCase
             ->assertSee(route('tracker.import-page'))
             ->assertSee(route('tracker.import-script'))
             ->assertSee(route('home'))
-            ->assertSee('noindex, nofollow');
+            ->assertDontSee('noindex, nofollow');
     }
 
     public function test_legal_documents_are_accessible_without_an_account(): void
