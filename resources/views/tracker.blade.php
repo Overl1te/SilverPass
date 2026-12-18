@@ -1,8 +1,8 @@
 @extends('layout')
 @section('title', $text['nav.tracker'] ?? '')
 @section('description', $text['tracker.description'] ?? '')
-@section('seo_title', 'Трекер круток Silver Palace — история Revelation')
-@section('seo_description', 'Отслеживайте историю круток и статистику Revelation в Silver Palace. Импортируйте записи из игры и сохраняйте резервную копию.')
+@section('seo_title', 'Silver Palace — трекер круток, персонажи и гайды')
+@section('seo_description', 'SilverPass — инструменты и гайды по Silver Palace: отслеживайте крутки Revelation, изучайте персонажей, промокоды и другие материалы игры.')
 @section('content')
 <header class="page-heading tracker-heading">
     <div><p class="section-label">Revelation Tracker</p><h1>{{ $text['nav.tracker'] ?? '' }}</h1></div>

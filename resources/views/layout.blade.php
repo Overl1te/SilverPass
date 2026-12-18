@@ -22,6 +22,7 @@
     <meta property="og:url" content="{{ $canonicalUrl }}">
     <link rel="icon" type="image/png" href="{{ asset('images/red-rose-favicon-64.png') }}">
     @if(request()->routeIs('home'))
+        <script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => 'SilverPass', 'url' => $canonicalUrl], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
         <link rel="preload" as="image" href="{{ asset('images/banners/limited-character-card.webp') }}" fetchpriority="high">
     @endif
     <meta name="character-data-url" content="{{ route('characters.data') }}">
