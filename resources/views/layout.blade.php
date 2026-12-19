@@ -59,7 +59,7 @@
                     <a href="{{ route('legal.terms') }}">Пользовательское соглашение</a>
                     <button type="button" data-cookie-open hidden>Настройки cookies</button>
                 </nav>
-                <p>@if(config('app.privacy_email'))Поддержка: <a href="mailto:{{ config('app.privacy_email') }}">{{ config('app.privacy_email') }}</a> · @endif<a href="https://github.com/Overl1te/SilverPass">GitHub</a></p>
+                <p>@if(config('app.privacy_email'))Поддержка: <a href="mailto:{{ config('app.privacy_email') }}">{{ config('app.privacy_email') }}</a> <span class="footer-link-separator" aria-hidden="true">·</span> @endifИсходный код: <a href="https://github.com/Overl1te/SilverPass">GitHub</a></p>
             </section>
         </footer>
     </div>

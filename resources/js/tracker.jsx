@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import localizedNames from './tracker-names.json';
 import motiveImages from './tracker-motives.json';
 import { parseHistoryHar } from './tracker-har';
-import { BANNERS, STORAGE_KEY, mergeImportedEntries, guaranteeProgress, describeHistory, luckStatistics, parseBackup, serializeBackup } from './tracker-data';
+import { BANNERS, STORAGE_KEY, mergeEntries, mergeImportedEntries, guaranteeProgress, describeHistory, luckStatistics, parseBackup, serializeBackup } from './tracker-data';
 
 const bannerLabels = {limited_character: 'Ивентовый баннер', limited_weapon: 'Ивентовый мотив', standard: 'Стандартный баннер', standard_weapon: 'Стандартный мотив', beginner: 'Новичковый', other: 'Другие'};
 const t = (key) => bannerLabels[key] ?? window.trackerText[`tracker.${key}`] ?? key;
@@ -174,11 +174,27 @@ export default function Tracker() {
             <button type="button" className="tracker-import-method" aria-pressed={importMethod === 'linux'} onClick={() => setImportMethod('linux')}>Linux <span className="tracker-import-beta">Бета</span></button>
             <button type="button" className="tracker-import-method" aria-pressed={importMethod === 'android'} onClick={() => setImportMethod('android')}>Android</button>
             <button type="button" className="tracker-import-method" aria-pressed={importMethod === 'ios'} onClick={() => setImportMethod('ios')}>iOS</button>
+            <button type="button" className="tracker-import-method" aria-pressed={importMethod === 'json'} onClick={() => { setMessage(''); setImportMethod('json'); }}>JSON</button>
             <button type="button" className="tracker-import-method" aria-pressed={importMethod === 'manual'} onClick={() => setImportMethod('manual')}>
                 Ручное добавление
             </button>
         </nav>
-        {importMethod === 'manual' ? <section key="manual" className="panel tracker-manual-entry">
+        {importMethod === 'json' ? <section key="json" className="panel tracker-import-guide tracker-manual-entry">
+            <h2>Импорт из JSON</h2>
+            <p>Выберите JSON-файл, который вы ранее вручную экспортировали из SilverPass в настройках. Файлы из игры и других сервисов не поддерживаются.</p>
+            <p>Записи добавятся к сохранённой истории; повторные записи не будут продублированы. Файл останется на вашем устройстве.</p>
+            <div className="tracker-ios-upload"><label className={`tracker-button tracker-ios-file ${!available ? 'tracker-ios-file--disabled' : ''}`} htmlFor="tracker-json-file">Выбрать JSON-файл</label><input id="tracker-json-file" type="file" accept=".json,application/json" disabled={!available} onChange={async e => {
+                const file = e.target.files?.[0]; e.target.value = '';
+                if (!file) return;
+                try {
+                    const incoming = parseBackup(await file.text());
+                    let added = 0;
+                    if (update(current => { const merged = mergeEntries(current, incoming); added = merged.length - current.length; return merged; })) {
+                        setMessage(`Импорт завершён: добавлено записей — ${added}.`);
+                    }
+                } catch { setMessage('Не удалось прочитать файл. Выберите JSON, экспортированный из SilverPass.'); }
+            }} /></div>
+        </section> : importMethod === 'manual' ? <section key="manual" className="panel tracker-manual-entry">
             <h2>Добавить запись вручную</h2>
             <form className="tracker-form" onSubmit={addManualEntry}>
                 <label>{t('account')}<input required maxLength={100} value={form.account} onChange={e => setForm({...form, account: e.target.value})}/><small>{t('account_hint')}</small></label>
