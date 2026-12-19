@@ -1,3 +1,17 @@
+export function createHistoryPageFetcher({ fetchPage = fetch, wait = ms => new Promise(resolve => setTimeout(resolve, ms)) } = {}) {
+    let requested = false;
+
+    return async (url, options, callbacks = {}) => fetchHistoryPage(url, options, {
+        ...callbacks,
+        wait,
+        fetchPage: async (...args) => {
+            if (requested) await wait(1000);
+            requested = true;
+            return fetchPage(...args);
+        },
+    });
+}
+
 export async function fetchHistoryPage(url, options, { fetchPage = fetch, wait = ms => new Promise(resolve => setTimeout(resolve, ms)), onRetry = () => {} } = {}) {
     for (let attempt = 0; attempt < 3; attempt++) {
         let response;

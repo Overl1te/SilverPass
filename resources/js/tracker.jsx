@@ -1,4 +1,4 @@
-import { fetchHistoryPage } from './tracker-request';
+import { createHistoryPageFetcher } from './tracker-request';
 import React, { useEffect, useRef, useState } from 'react';
 import localizedNames from './tracker-names.json';
 import motiveImages from './tracker-motives.json';
@@ -110,6 +110,7 @@ export default function Tracker() {
         setImporting(true); setMessage('');
         try {
             const entries = []; const identities = []; const occurrences = new Map();
+            const fetchHistoryPage = createHistoryPageFetcher();
             const config = document.getElementById('tracker').dataset;
             let loadError = null;
             try {
