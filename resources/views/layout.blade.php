@@ -51,13 +51,16 @@
             @yield('content')
         </main>
         <footer class="site-footer">
-            <div><a class="wordmark" href="{{ route('home') }}">Silver<span>Pass</span></a><p>SilverPass не связан с Elementa Games и создателями Silver Palace.<br>Silver Palace, игровые материалы и названия принадлежат соответствующим правообладателям.</p>@if(config('app.privacy_email'))<p>Поддержка: <a href="mailto:{{ config('app.privacy_email') }}">{{ config('app.privacy_email') }}</a></p>@endif</div>
-            <nav aria-label="Документы сайта">
-                <a href="{{ route('legal.privacy') }}">Конфиденциальность</a>
-                <a href="{{ route('legal.cookies') }}">Cookies</a>
-                <a href="{{ route('legal.terms') }}">Пользовательское соглашение</a>
-                <button type="button" data-cookie-open hidden>Настройки cookies</button>
-            </nav>
+            <div><a class="wordmark" href="{{ route('home') }}">Silver<span>Pass</span></a><p>SilverPass не связан с Elementa Games и создателями Silver Palace.<br>Silver Palace, игровые материалы и названия принадлежат соответствующим правообладателям.</p></div>
+            <section>
+                <nav aria-label="Ссылки сайта">
+                    <a href="{{ route('legal.privacy') }}">Конфиденциальность</a>
+                    <a href="{{ route('legal.cookies') }}">Cookies</a>
+                    <a href="{{ route('legal.terms') }}">Пользовательское соглашение</a>
+                    <button type="button" data-cookie-open hidden>Настройки cookies</button>
+                </nav>
+                <p>@if(config('app.privacy_email'))Поддержка: <a href="mailto:{{ config('app.privacy_email') }}">{{ config('app.privacy_email') }}</a> · @endif<a href="https://github.com/Overl1te/SilverPass">GitHub</a></p>
+            </section>
         </footer>
     </div>
     <dialog class="cookie-dialog" data-cookie-dialog aria-labelledby="cookie-heading">

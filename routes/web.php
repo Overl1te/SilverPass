@@ -50,6 +50,8 @@ Route::get('/tracker/import', function () {
 })->name('tracker.import');
 
 Route::get('/tracker/banner-schedule', TrackerBannersController::class)->name('tracker.banner-schedule');
+Route::post('/tracker/import-url', [TrackerImportController::class, 'exchangeUrl'])->middleware('throttle:1200,1')->name('tracker.import-url');
+Route::post('/tracker/import-hashes', [TrackerImportController::class, 'hashIdentities'])->middleware('throttle:1200,1')->name('tracker.import-hashes');
 Route::post('/tracker/import-page', TrackerImportController::class)->middleware('throttle:1200,1')->name('tracker.import-page');
 Route::get('/tracker/import-script', fn () => response(preg_replace('/^\xEF\xBB\xBF/', '', file_get_contents(base_path('import-history.ps1'))), 200, ['Content-Type' => 'text/plain; charset=UTF-8', 'Cache-Control' => 'no-store']))->name('tracker.import-script');
 Route::get('/tier-list', [LibraryController::class, 'tierList'])->name('tier-list');

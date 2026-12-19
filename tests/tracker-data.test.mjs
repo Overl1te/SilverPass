@@ -142,3 +142,19 @@ test('luck statistics do not guess future rate-ups or classify standard banners 
     assert.equal(luckStatistics([{...rows[0], banner:'standard'}], 'standard').limited, false);
     assert.equal(luckStatistics([], 'standard').rarities[5].average, null);
 });
+
+test('precise timestamps determine the guarantee within a minute', () => {
+    const rows = [pull('Rex', 5, '2026-12-15T10:00:12', 'standard'), pull('Motive', 3, '2026-12-15T10:00:15', 'standard'), pull('Motive', 3, '2026-12-15T10:00:08', 'standard')];
+    assert.deepEqual(guaranteeProgress(rows, 'standard'), {limit:80, status:'range', min:1, max:1});
+});
+test('mixed precision does not invent an order within a minute', () => {
+    const rows = [pull('Rex', 5, '2026-12-15T10:00', 'standard'), pull('Motive', 3, '2026-12-15T10:00:15', 'standard')];
+    assert.deepEqual(guaranteeProgress(rows, 'standard'), {limit:80, status:'range', min:0, max:1});
+});
+test('reimport restores seconds without duplicating existing records', () => {
+    const original = {...first, id: 'game-record'};
+    const precise = {...original, date:'2026-12-12T12:30:42'};
+    const merged = mergeImportedEntries([original], [precise]);
+    assert.deepEqual(merged, [precise]);
+    assert.deepEqual(parseBackup(serializeBackup(merged)), [precise]);
+});

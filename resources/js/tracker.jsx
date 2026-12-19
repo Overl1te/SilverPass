@@ -1,3 +1,4 @@
+import { fetchHistoryPage } from './tracker-request';
 import React, { useEffect, useRef, useState } from 'react';
 import localizedNames from './tracker-names.json';
 import motiveImages from './tracker-motives.json';
@@ -36,6 +37,8 @@ export default function Tracker() {
     const [importing, setImporting] = useState(false);
     const [progress, setProgress] = useState('');
     const [commandCopied, setCommandCopied] = useState(false);
+    const [domainCopyStatus, setDomainCopyStatus] = useState('');
+    const [androidUrl, setAndroidUrl] = useState('');
 
     useEffect(() => {
         try { setEntries(readEntries()); setAvailable(true); } catch { setMessage(t('storage_error')); }
@@ -106,24 +109,23 @@ export default function Tracker() {
         }
         setImporting(true); setMessage('');
         try {
-            const entries = []; const occurrences = new Map();
+            const entries = []; const identities = []; const occurrences = new Map();
             const config = document.getElementById('tracker').dataset;
+            let loadError = null;
+            try {
             for (const [pool, token] of pools) {
                 let cursor = ''; const cursors = new Set();
                 do {
                     setProgress(`Загружаем историю: ${entries.length} записей`);
-                    const response = await fetch(config.importUrl, {method:'POST', headers:{'Content-Type':'application/json', 'Accept':'application/json', 'X-CSRF-TOKEN':config.csrf}, body:JSON.stringify({world, token, cursor})});
-                    const data = await response.json();
-                    if (!response.ok) throw new Error(data.message || 'Не удалось загрузить историю.');
+                    const data = await fetchHistoryPage(config.importUrl, {method:'POST', headers:{'Content-Type':'application/json', 'Accept':'application/json', 'X-CSRF-TOKEN':config.csrf}, body:JSON.stringify({world, token, cursor})}, {onRetry: () => setProgress(`Связь прервалась, повторяем запрос. Загружено: ${entries.length} записей`)});
                     if (!Array.isArray(data.records)) throw new Error('Игра вернула неожиданный ответ.');
                     for (const row of data.records) {
                         const level = String(row.level);
                         if (!(level in levels) || typeof row.item_name !== 'string' || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(row.date)) throw new Error('Не удалось распознать запись истории.');
                         const identity = `${world}|${role}|${pool}|${row.date}|${row.item_name}|${level}`;
                         const count = (occurrences.get(identity) || 0) + 1; occurrences.set(identity, count);
-                        const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${identity}|${count}`));
-                        const id = 'game-' + [...new Uint8Array(hash)].map(byte => byte.toString(16).padStart(2, '0')).join('');
-                        entries.push({id, name:row.item_name, account:`${role} (${world})`, banner:banners[pool], rarity:levels[level], date:row.date.slice(0,16).replace(' ', 'T')});
+                        identities.push(`${identity}|${count}`);
+                        entries.push({id:'', name:row.item_name, account:`${role} (${world})`, banner:banners[pool], rarity:levels[level], date:row.date.replace(' ', 'T')});
                         if (entries.length > 100000) throw new Error('История слишком большая для импорта.');
                     }
                     cursor = String(data.next_cursor || '');
@@ -131,8 +133,33 @@ export default function Tracker() {
                     if (cursor) cursors.add(cursor);
                 } while (cursor);
             }
+            } catch (error) {
+                if (!entries.length || entries.length > 100000) throw error;
+                loadError = error;
+            }
+            for (let start = 0; start < identities.length; start += 200) {
+                const batch = identities.slice(start, start + 200);
+                let hashes;
+                if (globalThis.crypto?.subtle) {
+                    hashes = await Promise.all(batch.map(async identity => {
+                        const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(identity));
+                        return [...new Uint8Array(hash)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+                    }));
+                } else {
+                    const response = await fetch(config.hashUrl, {method:'POST', headers:{'Content-Type':'application/json', 'Accept':'application/json', 'X-CSRF-TOKEN':config.csrf}, body:JSON.stringify({identities:batch})});
+                    if (!response.ok) throw new Error('Не удалось подготовить историю к сохранению.');
+                    hashes = (await response.json()).hashes;
+                }
+                if (!Array.isArray(hashes) || hashes.length !== batch.length || hashes.some(hash => !/^[a-f0-9]{64}$/.test(hash))) throw new Error('Не удалось подготовить историю к сохранению.');
+                hashes.forEach((hash, index) => { entries[start + index].id = `game-${hash}`; });
+            }
             if (update(current => mergeImportedEntries(current, entries))) {
-                setAccount(`${role} (${world})`); setKeys(''); setMessage(`История импортирована: ${entries.length} записей обработано.`);
+                setAccount(`${role} (${world})`);
+                if (loadError) {
+                    setMessage(`Импорт прерван: ${loadError.message || 'ошибка загрузки'}. Сохранено записей: ${entries.length}. Повторите импорт, чтобы загрузить остальное.`);
+                } else {
+                    setKeys(''); setMessage(`История импортирована: ${entries.length} записей обработано.`);
+                }
             }
         } catch (error) { setMessage(error.message || 'Не удалось импортировать историю. Попробуйте ещё раз.'); }
         finally { setImporting(false); setProgress(''); }
@@ -144,6 +171,7 @@ export default function Tracker() {
                 Windows
             </button>
             <button type="button" className="tracker-import-method" aria-pressed={importMethod === 'linux'} onClick={() => setImportMethod('linux')}>Linux <span className="tracker-import-beta">Бета</span></button>
+            <button type="button" className="tracker-import-method" aria-pressed={importMethod === 'android'} onClick={() => setImportMethod('android')}>Android</button>
             <button type="button" className="tracker-import-method" aria-pressed={importMethod === 'ios'} onClick={() => setImportMethod('ios')}>iOS</button>
             <button type="button" className="tracker-import-method" aria-pressed={importMethod === 'manual'} onClick={() => setImportMethod('manual')}>
                 Ручное добавление
@@ -159,7 +187,55 @@ export default function Tracker() {
                 <label>{t('date')}<input required type="datetime-local" value={form.date} onChange={e => setForm({...form, date: e.target.value})}/></label>
                 <button className="tracker-button" disabled={!available}>Добавить запись</button>
             </form>
-        </section> : importMethod === 'linux' ? <section key="linux" className="panel tracker-import-guide" aria-label="Импорт с Linux">
+        </section> : importMethod === 'android' ? <React.Fragment key="android"><section className="panel tracker-import-guide tracker-manual-entry" aria-label="Видеоинструкция для Android">
+            <h2>Видеоинструкция</h2>
+            <video className="tracker-import-video" controls playsInline preload="none" aria-label="Видеоинструкция по импорту истории на Android">
+                <source src="/android-import-guide.mp4" type="video/mp4" />
+                Ваш браузер не поддерживает воспроизведение видео.
+            </video>
+        </section><section className="panel tracker-import-guide" aria-label="Инструкция для Android">
+            <div className="tracker-import-step"><span className="tracker-step-number">1</span><div><h2>Установите Rethink</h2><p>Скачайте приложение <a href="https://play.google.com/store/apps/details?id=com.celzero.bravedns" target="_blank" rel="noreferrer">Rethink в Google Play</a>.</p></div></div>
+            <div className="tracker-import-step"><span className="tracker-step-number">2</span><div><h2>Откройте правила доменов</h2><p>В Rethink откройте <strong>Настройка → Брандмауэр → Правила IP и портов → Правила доменов</strong>.</p></div></div>
+            <div className="tracker-import-step"><span className="tracker-step-number">3</span><div><h2>Добавьте домен</h2><p>Нажмите «+» и добавьте домен своего региона:</p><div className="tracker-import-domains">{[['Европа', 'pd-release-eu-gacha.silverpalacegame.com'], ['Азия', 'pd-release-asia-gacha.silverpalacegame.com']].map(([region, domain]) => <div key={domain}><span>{region}: </span><button type="button" title="Скопировать домен" aria-label={`Скопировать домен: ${region}`} onClick={async () => {
+                try {
+                    if (navigator.clipboard?.writeText && window.isSecureContext) {
+                        await navigator.clipboard.writeText(domain);
+                    } else {
+                        const field = document.createElement('textarea');
+                        field.value = domain; field.readOnly = true;
+                        field.style.position = 'fixed'; field.style.opacity = '0';
+                        document.body.appendChild(field);
+                        try { field.focus(); field.select(); if (!document.execCommand('copy')) throw new Error(); }
+                        finally { field.remove(); }
+                    }
+                    setDomainCopyStatus(`Домен для региона «${region}» скопирован.`);
+                } catch { setDomainCopyStatus('Не удалось скопировать домен. Выделите и скопируйте адрес вручную.'); }
+            }}><code>{domain}</code></button></div>)}<p role="status">{domainCopyStatus || 'Нажмите на домен, чтобы скопировать.'}</p></div></div></div>
+            <div className="tracker-import-step"><span className="tracker-step-number">4</span><div><h2>Заблокируйте домен</h2><p>Выберите <strong>Блокировать</strong>.</p></div></div>
+            <div className="tracker-import-step"><span className="tracker-step-number">5</span><div><h2>Запустите Rethink</h2><p>Вернитесь на главный экран Rethink, нажмите <strong>Старт</strong> и подтвердите запуск VPN.</p></div></div>
+            <div className="tracker-import-step"><span className="tracker-step-number">6</span><div><h2>Откройте историю в игре</h2><p>Полностью закройте Silver Palace, откройте игру заново и зайдите в историю откровений.</p></div></div>
+            <div className="tracker-import-step"><span className="tracker-step-number">7</span><div><h2>Скопируйте ссылки</h2><p>По очереди копируйте ссылки из игры и сразу вставляйте их в форму ниже. Повторите для каждого баннера.</p></div></div>
+        </section>
+        <section className="panel tracker-import-guide tracker-manual-entry" aria-label="Импорт истории с Android">
+            <h2>Импорт истории</h2>
+            <p className="tracker-import-lead">Ссылка даёт временный доступ к истории одного баннера. Не передавайте её другим.</p>
+            <form className="tracker-import-form" onSubmit={async e => {
+                e.preventDefault();
+                setImporting(true); setMessage('');
+                try {
+                    const config = document.getElementById('tracker').dataset;
+                    const response = await fetch(config.androidUrl, {method:'POST', headers:{'Content-Type':'application/json', 'Accept':'application/json', 'X-CSRF-TOKEN':config.csrf}, body:JSON.stringify({url:androidUrl.trim()})});
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.message || 'Не удалось обработать ссылку.');
+                    setAndroidUrl('');
+                    await importHistory(null, `${data.role}|${data.world}|${data.pool}:${data.token}`);
+                } catch (error) { setMessage(error.message || 'Не удалось импортировать историю. Попробуйте ещё раз.'); }
+                finally { setImporting(false); }
+            }}>
+                <label htmlFor="tracker-android-url">Ссылка на историю</label><textarea id="tracker-android-url" required rows={3} autoComplete="off" spellCheck={false} value={androidUrl} onChange={e => setAndroidUrl(e.target.value)} placeholder="Вставьте полную ссылку" />
+                <div className="tracker-import-actions">{progress && <p role="status">{progress}</p>}<button className="tracker-button" disabled={!available || importing}>{importing ? 'Загружаем…' : 'Импортировать историю'}</button></div>
+            </form>
+        </section></React.Fragment> : importMethod === 'linux' ? <section key="linux" className="panel tracker-import-guide" aria-label="Импорт с Linux">
             <div className="tracker-ios-notice"><strong>Бета-версия</strong><p>Программа ещё не проверена с установленной игрой. Сборка рассчитана на Linux x86-64 с glibc 2.36 или новее. Она ищет локальную сессию Wine или Proton и не меняет файлы игры.</p></div>
             <div className="tracker-import-step"><span className="tracker-step-number">1</span><div><h2>Подготовьте игру</h2><p>Войдите в игру на нужном сервере.</p></div></div>
             <div className="tracker-import-step"><span className="tracker-step-number">2</span><div><h2>Скачайте и запустите скрипт</h2><p><a href={document.getElementById('tracker').dataset.linuxScriptUrl} download>Скачать программу для Linux</a>. Откройте терминал в папке с файлом и выполните команды:</p><div className="tracker-import-command"><code>chmod +x import-history-linux<br />./import-history-linux</code></div><p>Если программа найдёт несколько установок игры, выберите нужную. Дождитесь получения ключей.</p><p>Исходный код: <a href="/import-history-linux.py">Python</a> и <a href="/history-unprotect.c">помощник Wine</a>.</p></div></div>

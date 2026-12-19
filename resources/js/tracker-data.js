@@ -6,7 +6,7 @@ function isValidEntry(entry) {
         && typeof entry.name === 'string' && entry.name.trim().length > 0 && entry.name.length <= 150
         && typeof entry.account === 'string' && entry.account.trim().length > 0 && entry.account.length <= 100
         && BANNERS.includes(entry.banner) && [3, 4, 5].includes(entry.rarity)
-        && typeof entry.date === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(entry.date) && !Number.isNaN(Date.parse(entry.date));
+        && typeof entry.date === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/.test(entry.date) && !Number.isNaN(Date.parse(entry.date));
 }
 
 export function validateBackup(value) {
@@ -33,8 +33,15 @@ export function mergeEntries(current, incoming) {
 }
 
 export function mergeImportedEntries(current, incoming) {
-    const importedMotives = new Set(incoming.filter((entry) => entry.banner === 'standard_weapon').map((entry) => entry.id));
-    return mergeEntries(current.map((entry) => entry.banner === 'standard' && importedMotives.has(entry.id) ? {...entry, banner: 'standard_weapon'} : entry), incoming);
+    const importedById = new Map(incoming.map(entry => [entry.id, entry]));
+    const updated = current.map(entry => {
+        const imported = importedById.get(entry.id);
+        if (!imported) return entry;
+        const date = entry.date.length === 16 && imported.date.length === 19 && imported.date.startsWith(entry.date + ':') ? imported.date : entry.date;
+        const banner = entry.banner === 'standard' && imported.banner === 'standard_weapon' ? imported.banner : entry.banner;
+        return {...entry, date, banner};
+    });
+    return mergeEntries(updated, incoming);
 }
 
 const LIMITED_REWARDS = {
@@ -64,12 +71,15 @@ export function guaranteeProgress(entries, banner, schedule = [], aliases = {}) 
     const relevant = entries.filter(item => item.banner === banner).sort((a, b) => b.date.localeCompare(a.date));
     if (!relevant.length) return {limit, status: 'empty'};
     if (banner === 'beginner' && relevant.some(item => item.rarity === 5)) return {limit, status: 'complete'};
+    const impreciseMinutes = new Set(relevant.filter(item => item.date.length === 16).map(item => item.date));
     let newer = 0;
     let minimum = null;
     for (let index = 0; index < relevant.length;) {
         const date = relevant[index].date;
+        const minute = date.slice(0, 16);
+        const minuteIsImprecise = impreciseMinutes.has(minute);
         const group = [];
-        while (index < relevant.length && relevant[index].date === date) group.push(relevant[index++]);
+        while (index < relevant.length && (minuteIsImprecise ? relevant[index].date.slice(0, 16) === minute : relevant[index].date === date)) group.push(relevant[index++]);
         const types = group.map(item => resetType(item, banner, schedule, aliases));
         const possibleReset = types.includes('reset') || types.includes('unknown');
         if (possibleReset && minimum === null) minimum = newer;

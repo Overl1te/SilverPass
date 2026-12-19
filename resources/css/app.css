@@ -650,6 +650,7 @@ button { cursor: pointer; }
 .tracker-import-platform { display: inline-flex; align-items: center; gap: 12px; padding: 9px 2px; color: var(--ink); border-bottom: 2px solid var(--gold); font-weight: 700; font-size: 14px; }
 .tracker-import-platform span { color: var(--muted); font-size: 12px; font-weight: 400; }
 .tracker-import-guide { margin-top: 18px; }
+.tracker-import-video { display: block; width: 100%; max-width: 360px; max-height: 70vh; margin: 0 auto; background: #11131a; }
 .tracker-manual-entry { margin-top: 18px; }
 .tracker-import-guide, .tracker-manual-entry { animation: tracker-method-in .24s ease both; }
 @keyframes tracker-method-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -659,6 +660,10 @@ button { cursor: pointer; }
 .tracker-step-number { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--line); color: var(--gold); font-size: 13px; font-weight: 700; }
 .tracker-import-step h2 { font: 700 25px/1.2 var(--display); }
 .tracker-import-step p { margin-top: 7px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.tracker-import-domains { margin-top: 10px; color: var(--muted); font-size: 13px; line-height: 1.8; }
+.tracker-import-domains button { color: var(--gold); text-align: left; overflow-wrap: anywhere; }
+.tracker-import-domains button:hover, .tracker-import-domains button:focus-visible { text-decoration: underline; }
+.tracker-import-domains p { margin-top: 4px; }
 .tracker-import-command { margin: 16px 0 10px; border: 1px solid var(--line); background: #11131a; }
 .tracker-import-command > div { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 12px; background: #292831; color: var(--ink); font-size: 12px; }
 .tracker-import-command button { color: var(--gold); font-size: 12px; }
@@ -1147,7 +1152,7 @@ body.archive-site:has(.map-page) > .site-sidebar { display: none; }
 .tracker-history .tracker-list .tracker-item-details { display: grid; justify-items: start; gap: 4px; }
 .tracker-history .tracker-item-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; min-width: 0; }
 .tracker-history .tracker-list .tracker-rarity { padding: 0; border: 0; background: none; white-space: nowrap; line-height: 1; }
-.tracker-history .tracker-history-interval { margin: 0; text-align: left; }
+.tracker-history .tracker-history-interval { margin: 0; text-align: center; }
 .tracker-history-interval::before { content: 'Круток: '; color: inherit; }
 @media (max-width: 800px) {
  .tracker-history .tracker-list .tracker-history-row { grid-template-columns: 30px minmax(0, 1fr); gap: 8px; }
