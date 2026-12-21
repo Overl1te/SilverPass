@@ -257,7 +257,7 @@ export default function Tracker() {
                 <div className="tracker-import-actions">{progress && <p role="status">{progress}</p>}<button className="tracker-button" disabled={!available || importing}>{importing ? 'Загружаем…' : 'Импортировать историю'}</button></div>
             </form>
         </section></React.Fragment> : importMethod === 'linux' ? <section key="linux" className="panel tracker-import-guide" aria-label="Импорт с Linux">
-            <div className="tracker-ios-notice"><strong>Linux · Wine и Proton</strong><p>Проверено на Arch Linux с Nadare. Поддерживаются Steam, Lutris, Bottles, Heroic и обычный Wine. При несовместимой автономной сборке используется Python 3.9+ с cryptography.</p></div>
+            <div className="tracker-ios-notice"><strong>Проверено на Arch Linux</strong><p>Импорт успешно протестирован на Arch Linux с Nadare. Поддерживаются Steam, Lutris, Bottles, Heroic и обычный Wine. При несовместимой автономной сборке используется Python 3.9+ с cryptography.</p><p>Пользуетесь другим дистрибутивом или лаунчером? Напишите нам на <a href="mailto:help@silverpass.site">help@silverpass.site</a>. Ваш опыт поможет протестировать импорт и сделать SilverPass лучше.</p></div>
             <div className="tracker-import-step"><span className="tracker-step-number">1</span><div><h2>Подготовьте игру</h2><p>Войдите в игру на нужном сервере.</p></div></div>
             <div className="tracker-import-step"><span className="tracker-step-number">2</span><div><h2>Запустите импорт в терминале</h2><p>Скопируйте команду, вставьте её в терминал и нажмите Enter. Актуальная версия запустится автоматически.</p>
                 <div className="tracker-import-command"><div><span>Linux</span><button type="button" onClick={async () => {
