@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -40,7 +41,7 @@ class YandexDriveController extends Controller
         $state = $request->query('state');
         $code = $request->query('code');
         if (! is_array($oauth) || ! is_string($state) || ! hash_equals($oauth['state'], $state) || ! is_string($code) || strlen($code) > 1024) {
-            return redirect()->route('home', ['yandex' => 'error']);
+            return redirect()->route('settings', ['yandex' => 'error']);
         }
 
         try {
@@ -53,14 +54,14 @@ class YandexDriveController extends Controller
             $token = $response->json('access_token');
             $expires = $response->json('expires_in');
             if (! $response->successful() || ! is_string($token) || $token === '' || ! is_numeric($expires) || (int) $expires < 60) {
-                return redirect()->route('home', ['yandex' => 'error']);
+                return redirect()->route('settings', ['yandex' => 'error']);
             }
 
             $minutes = min((int) floor((int) $expires / 60), 525600);
 
-            return redirect()->route('home', ['yandex' => 'connected'])->withCookie(cookie(self::COOKIE, $token, $minutes, '/', null, true, true, false, 'lax'));
+            return redirect()->route('settings', ['yandex' => 'connected'])->withCookie(cookie(self::COOKIE, $token, $minutes, '/', null, true, true, false, 'lax'));
         } catch (ConnectionException) {
-            return redirect()->route('home', ['yandex' => 'error']);
+            return redirect()->route('settings', ['yandex' => 'error']);
         }
     }
 
@@ -87,11 +88,11 @@ class YandexDriveController extends Controller
             do {
                 $listing = Http::timeout(20)->withToken($token, 'OAuth')->get(self::API, ['path' => 'app:/', 'limit' => 100, 'offset' => $offset]);
                 if (! $listing->successful()) {
-                    return $this->diskError($listing->status());
+                    return $this->diskError($listing->status(), 'чтение папки');
                 }
                 $items = $listing->json('_embedded.items');
                 if (! is_array($items)) {
-                    return $this->diskError();
+                    return $this->diskError(502, 'ответ со списком файлов');
                 }
                 foreach ($items as $item) {
                     $name = $item['name'] ?? '';
@@ -101,18 +102,18 @@ class YandexDriveController extends Controller
                     $link = Http::timeout(20)->withToken($token, 'OAuth')->get(self::API.'/download', ['path' => 'app:/'.$name]);
                     $url = $link->json('href');
                     if (! $link->successful() || ! $this->isYandexUrl($url)) {
-                        return $this->diskError();
+                        return $this->diskError($link->status(), 'получение ссылки на файл');
                     }
-                    $file = Http::timeout(30)->withoutRedirecting()->get($url);
+                    $file = $this->download($url);
                     if (! $file->successful() || strlen($file->body()) > 15000000) {
-                        return $this->diskError();
+                        return $this->diskError($file->status(), 'скачивание файла');
                     }
                     $histories[] = $file->body();
                 }
                 $offset += count($items);
                 $total = $listing->json('_embedded.total');
                 if (! is_int($total) || $total > 1000) {
-                    return $this->diskError();
+                    return $this->diskError(502, 'ответ со списком файлов');
                 }
             } while (count($items) > 0 && $offset < $total);
 
@@ -144,11 +145,11 @@ class YandexDriveController extends Controller
             ]);
             $url = $link->json('href');
             if (! $link->successful() || ! $this->isYandexUrl($url)) {
-                return $this->diskError($link->status());
+                return $this->diskError($link->status(), 'получение ссылки для сохранения');
             }
             $uploaded = Http::timeout(30)->withoutRedirecting()->withBody($data['history'], 'application/json')->put($url);
             if (! $uploaded->successful()) {
-                return $this->diskError();
+                return $this->diskError($uploaded->status(), 'сохранение файла');
             }
 
             return response()->json(['saved' => true])->header('Cache-Control', 'no-store');
@@ -164,6 +165,22 @@ class YandexDriveController extends Controller
         return is_string($token) && $token !== '' && strlen($token) < 4096 ? $token : null;
     }
 
+    private function download(string $url): Response
+    {
+        for ($redirects = 0; $redirects < 5; $redirects++) {
+            $response = Http::timeout(30)->withoutRedirecting()->get($url);
+            if (! in_array($response->status(), [301, 302, 303, 307, 308], true)) {
+                return $response;
+            }
+            $url = $response->header('Location');
+            if (! $this->isYandexUrl($url)) {
+                return $response;
+            }
+        }
+
+        return $response;
+    }
+
     private function isYandexUrl(mixed $url): bool
     {
         if (! is_string($url)) {
@@ -175,8 +192,12 @@ class YandexDriveController extends Controller
         return ($parts['scheme'] ?? '') === 'https' && ! isset($parts['user']) && ! isset($parts['pass']) && ! isset($parts['port']) && (str_ends_with($host, '.yandex.net') || str_ends_with($host, '.yandex.ru') || str_ends_with($host, '.yandex.com'));
     }
 
-    private function diskError(int $status = 502): JsonResponse
+    private function diskError(int $status = 502, string $stage = ''): JsonResponse
     {
-        return response()->json(['message' => $status === 401 ? 'Подключите Яндекс Диск снова.' : 'Не удалось синхронизировать историю с Яндекс Диском.'], $status === 401 ? 401 : 502)->header('Cache-Control', 'no-store');
+        $message = $status === 401
+            ? 'Подключите Яндекс Диск снова.'
+            : 'Не удалось синхронизировать историю с Яндекс Диском'.($stage !== '' ? " ({$stage}, HTTP {$status})" : '').'.';
+
+        return response()->json(['message' => $message], $status === 401 ? 401 : 502)->header('Cache-Control', 'no-store');
     }
 }

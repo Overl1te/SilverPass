@@ -1,4 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
+import {createPortal} from 'react-dom';
 import {STORAGE_KEY, mergeImportedEntries, parseBackup, serializeBackup} from './tracker-data';
 
 const DEVICE_KEY = 'silver-palace.yandex-device';
@@ -6,7 +7,6 @@ const DEVICE_KEY = 'silver-palace.yandex-device';
 export default function TrackerYandexSync() {
     const [connected, setConnected] = useState(false);
     const [status, setStatus] = useState(() => new URLSearchParams(window.location.search).get('yandex') === 'error' ? 'Не удалось подключить Яндекс Диск. Попробуйте ещё раз.' : '');
-    const syncRef = useRef(() => {});
     const running = useRef(false);
     const pending = useRef(false);
 
@@ -23,7 +23,7 @@ export default function TrackerYandexSync() {
             setStatus('Не удалось открыть хранилище браузера.');
             return;
         }
-        const csrf = document.getElementById('tracker')?.dataset.csrf;
+        const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
         const readLocal = () => {
             const saved = localStorage.getItem(STORAGE_KEY);
             return saved === null ? [] : parseBackup(saved);
@@ -65,7 +65,6 @@ export default function TrackerYandexSync() {
                 if (pending.current && !disposed) { pending.current = false; sync(); }
             }
         };
-        syncRef.current = sync;
         const onHistory = () => sync();
         const onVisible = () => { if (document.visibilityState === 'visible') sync(); };
         let timer;
@@ -79,7 +78,6 @@ export default function TrackerYandexSync() {
         }).catch(() => { if (!disposed) setStatus('Не удалось проверить подключение Яндекс Диска.'); });
         return () => {
             disposed = true;
-            syncRef.current = () => {};
             window.removeEventListener('tracker-history-changed', onHistory);
             document.removeEventListener('visibilitychange', onVisible);
             window.clearInterval(timer);
@@ -88,16 +86,18 @@ export default function TrackerYandexSync() {
 
     const disconnect = async () => {
         try {
-            const response = await fetch('/tracker/yandex/disconnect', {method: 'POST', headers: {'Accept': 'application/json', 'X-CSRF-TOKEN': document.getElementById('tracker')?.dataset.csrf}});
+            const response = await fetch('/tracker/yandex/disconnect', {method: 'POST', headers: {'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content}});
             if (!response.ok) throw new Error();
             window.location.reload();
         } catch { setStatus('Не удалось отключить Яндекс Диск.'); }
     };
 
-    return <section className="panel tracker-yandex-sync" aria-label="Синхронизация истории">
+    const settings = document.getElementById('yandex-sync-settings');
+    if (!settings) return null;
+    return createPortal(<section className="panel" aria-label="Синхронизация истории">
         <h2>Яндекс Диск</h2>
-        <p>Сохраняйте и объединяйте историю на своих устройствах.</p>
-        {connected ? <div className="tool-links"><button type="button" className="archive-button archive-button--quiet" onClick={() => syncRef.current()}>Синхронизировать</button><button type="button" className="archive-button archive-button--quiet" onClick={disconnect}>Отключить</button></div> : <a className="archive-button archive-button--quiet" href="/auth/yandex">Подключить Яндекс Диск</a>}
+        <p>История автоматически сохраняется и объединяется на подключённых устройствах.</p>
+        {connected ? <button type="button" className="archive-button archive-button--quiet" onClick={disconnect}>Отключить</button> : <a className="archive-button archive-button--quiet" href="/auth/yandex" data-no-navigation>Подключить Яндекс Диск</a>}
         {status && <p role="status">{status}</p>}
-    </section>;
+    </section>, settings);
 }

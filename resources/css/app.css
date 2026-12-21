@@ -472,7 +472,6 @@ button { cursor: pointer; }
 .admin-character-details .admin-article { min-width: 0; }
 
 .tracker-command { align-items: center; }
-.tracker-yandex-sync { margin-top: 24px; }
 .tracker-command code { flex: 1 1 280px; padding: 12px; border: 1px solid var(--line); background: #0c151e; color: var(--ink); overflow-wrap: anywhere; }
 
 .archive-site { --night: #101016; --panel: #1a1921; --ink: #eee7dc; --muted: #bbb2ae; --gold: #d8bd8b; --line: #b69b7052; grid-template-columns: clamp(230px, 19vw, 290px) minmax(0, 1fr); background: #111117; }
