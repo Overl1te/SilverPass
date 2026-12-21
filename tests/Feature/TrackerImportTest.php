@@ -100,6 +100,9 @@ class TrackerImportTest extends TestCase
     {
         $response = $this->get('/tracker/import-script');
         $response->assertOk()->assertHeader('Content-Type', 'text/plain; charset=UTF-8')->assertSee('function Export-History', false);
-        $this->assertStringStartsWith('param(', $response->getContent());
+        $this->assertStringStartsWith('<#', $response->getContent());
+        $response->assertSee('SPDX-License-Identifier: GPL-3.0-or-later', false)
+            ->assertSee('Copyright (C) 2025  Overl1te', false)
+            ->assertSee('param(', false);
     }
 }

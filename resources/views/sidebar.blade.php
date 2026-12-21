@@ -1,7 +1,7 @@
 @php
     $navigation = [
-        ['home', ['home'], 'Трекер круток', 'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z'],
-        ['characters.index', ['characters.index'], 'Персонажи', 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM5 21v-2a7 7 0 0 1 14 0v2'],
+        ['home', ['home'], 'Трекер откровений', 'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z'],
+        ['characters.index', ['characters.index', 'catalog.*'], 'База данных', 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM5 21v-2a7 7 0 0 1 14 0v2'],
         ['tier-list', ['tier-list'], 'Тир-лист', 'M4 5h16M4 12h16M4 19h16M8 3v4m4 3v4m4 3v4'],
         ['calculator', ['calculator'], 'Калькулятор', 'M5 3h14v18H5zM8 8h8m-8 5h2m4 0h2m-8 4h2m4 0h2'],
         ['guides', ['guides'], 'Гайды', 'M4 5a3 3 0 0 1 3-3h13v17H7a3 3 0 0 0-3 3zM4 5v17m4-15h8m-8 4h8'],
@@ -22,6 +22,7 @@
             @php
                 $librarySection = request()->routeIs('library.show') ? match (request()->route('type')) {
                     'character' => 'characters.index',
+                    'motive', 'agnisia', 'insight' => 'characters.index',
                     'guide' => 'guides',
                     'promo' => 'promocodes',
                     default => null,

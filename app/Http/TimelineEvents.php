@@ -22,7 +22,7 @@ class TimelineEvents
                 ];
             })->values();
 
-        return collect(File::json(base_path('docs/events.json'))['data'])
+        return EventSource::all()
             ->concat($banners)
             ->filter(fn (array $event): bool => ! empty($event['start']))
             ->sortByDesc('start')

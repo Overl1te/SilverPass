@@ -12,7 +12,7 @@ class SeoTest extends TestCase
 
     public function test_public_pages_render_valid_structured_data(): void
     {
-        foreach (['/' => 'WebSite', '/characters' => 'CollectionPage', '/tier-list' => 'CollectionPage'] as $path => $type) {
+        foreach (['/' => 'WebSite', '/database/characters' => 'CollectionPage', '/tier-list' => 'CollectionPage'] as $path => $type) {
             $response = $this->get($path.'?source=test');
 
             $response->assertOk();
@@ -61,7 +61,7 @@ class SeoTest extends TestCase
         ]);
         DB::table('tier_list_entries')->insert(['content_entry_id' => $character, 'role' => 'dps', 'tier' => 'S', 'position' => 1]);
 
-        foreach (['/characters', '/guides', '/promocodes', '/tier-list', '/library/character/visible', '/library/guide/guide', '/library/promo/code'] as $path) {
+        foreach (['/database/characters', '/guides', '/promocodes', '/tier-list', '/library/character/visible', '/library/guide/guide', '/library/promo/code'] as $path) {
             $response = $this->get($path);
             $response->assertOk();
             if ($path === '/library/guide/guide') {
@@ -71,8 +71,8 @@ class SeoTest extends TestCase
             $data[$path] = json_decode($matches[1], true, 512, JSON_THROW_ON_ERROR);
         }
 
-        $this->assertSame('Герой', $data['/characters']['mainEntity']['itemListElement'][0]['item']['name']);
-        $this->assertSame(1, $data['/characters']['mainEntity']['numberOfItems']);
+        $this->assertSame('Герой', $data['/database/characters']['mainEntity']['itemListElement'][0]['item']['name']);
+        $this->assertSame(1, $data['/database/characters']['mainEntity']['numberOfItems']);
         $guideItems = array_column($data['/guides']['mainEntity']['itemListElement'], 'item');
         $promoItems = array_column($data['/promocodes']['mainEntity']['itemListElement'], 'item');
         $this->assertContains('Гайд', array_column($guideItems, 'name'));
@@ -157,7 +157,7 @@ class SeoTest extends TestCase
             ['content_entry_id' => $draft, 'locale' => 'ru', 'title' => 'Hidden hero'],
         ]);
 
-        $response = $this->get('/characters');
+        $response = $this->get('/database/characters');
 
         $response->assertOk()->assertSee(route('library.show', ['type' => 'character', 'slug' => 'visible']))
             ->assertSee('Visible hero')->assertDontSee('Hidden hero');
