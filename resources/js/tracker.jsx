@@ -38,7 +38,12 @@ export default function Tracker() {
     const [form, setForm] = useState(emptyForm);
     const [importMethod, setImportMethod] = useState(() => {
         const method = isImportPage ? new URLSearchParams(window.location.search).get('method') : null;
-        return method === 'manual' || method === 'json' ? method : 'windows';
+        if (['windows', 'linux', 'android', 'ios', 'manual', 'json'].includes(method)) return method;
+        const platform = navigator.userAgentData?.platform || navigator.userAgent || '';
+        if (/android/i.test(navigator.userAgent)) return 'android';
+        if (/iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';
+        if (/linux/i.test(platform)) return 'linux';
+        return 'windows';
     });
     const bannerDrag = useRef(null);
     const suppressBannerClick = useRef(false);
@@ -66,7 +71,9 @@ export default function Tracker() {
             }
         }
         window.addEventListener('storage', onStorage);
-        return () => window.removeEventListener('storage', onStorage);
+        const onSynced = () => { try { setEntries(readEntries()); } catch { setMessage(t('storage_error')); } };
+        window.addEventListener('tracker-history-synced', onSynced);
+        return () => { window.removeEventListener('storage', onStorage); window.removeEventListener('tracker-history-synced', onSynced); };
     }, []);
 
     useEffect(() => {
@@ -87,6 +94,7 @@ export default function Tracker() {
             parseBackup(serialized);
             localStorage.setItem(STORAGE_KEY, serialized);
             setEntries(next); setMessage('');
+            window.dispatchEvent(new Event('tracker-history-changed'));
             return true;
         } catch { setMessage(t('storage_error')); return false; }
     }

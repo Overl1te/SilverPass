@@ -472,6 +472,7 @@ button { cursor: pointer; }
 .admin-character-details .admin-article { min-width: 0; }
 
 .tracker-command { align-items: center; }
+.tracker-yandex-sync { margin-top: 24px; }
 .tracker-command code { flex: 1 1 280px; padding: 12px; border: 1px solid var(--line); background: #0c151e; color: var(--ink); overflow-wrap: anywhere; }
 
 .archive-site { --night: #101016; --panel: #1a1921; --ink: #eee7dc; --muted: #bbb2ae; --gold: #d8bd8b; --line: #b69b7052; grid-template-columns: clamp(230px, 19vw, 290px) minmax(0, 1fr); background: #111117; }
@@ -480,7 +481,7 @@ button { cursor: pointer; }
 .sidebar-top::after { content: ''; position: absolute; left: 4px; right: 4px; bottom: -25px; height: 12px; background: url('/images/palace-divider.svg') center / 100% 100% no-repeat; opacity: .75; pointer-events: none; }
 .sidebar-top .wordmark { flex-direction: column; font-size: 37px; letter-spacing: -.035em; }
 .sidebar-top .brand-name { color: var(--ink); }
-.brand-icon { width: min(160px, 100%); height: 82px; object-fit: contain; margin: 0 0 -7px; border-radius: 0; }
+.brand-icon { width: 190px; max-width: 100%; height: auto; object-fit: contain; margin: 0; border-radius: 0; }
 .site-nav { gap: 5px; margin-top: 40px; }
 .site-nav a { min-height: 49px; gap: 14px; padding: 9px 22px 9px 17px; font-size: 13px; font-weight: 600; }
 .site-nav svg { color: #cdb98f; }
@@ -519,7 +520,7 @@ button { cursor: pointer; }
     .sidebar-top { justify-content: space-between; }
     .sidebar-top .wordmark { flex-direction: row; font-size: 30px; }
     .sidebar-top::after { display: none; }
-    .brand-icon { width: 64px; height: 42px; margin: 0 8px 0 0; }
+    .brand-icon { width: 160px; height: auto; margin: 0; }
     .site-nav { margin-top: 12px; }
     .site-nav a { padding-inline: 12px 20px; }
 }

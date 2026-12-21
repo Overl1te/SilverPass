@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'yandex_disk' => [
+        'client_id' => env('YANDEX_DISK_CLIENT_ID', '2cdd50fe7eaf481faf49c49b8abf2908'),
+        'redirect_uri' => env('YANDEX_DISK_REDIRECT_URI', 'https://silverpass.site/auth/yandex/callback'),
+    ],
 
     /*
     |--------------------------------------------------------------------------

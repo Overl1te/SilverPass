@@ -2,6 +2,7 @@ import { initializeMap } from './map';
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import Tracker from './tracker';
+import TrackerYandexSync from './tracker-yandex-sync';
 import { initializeArchive } from './archive';
 import { initializeTools } from './tools';
 import { initializeNavigation } from './navigation';
@@ -259,6 +260,8 @@ function initializePage() {
         loadCharacters();
     }
     const tracker = document.getElementById('tracker');
+    const yandexSync = document.getElementById('tracker-yandex-sync');
+    if (yandexSync) mount(yandexSync, <TrackerYandexSync />);
     if (tracker) {
         window.trackerText = JSON.parse(tracker.dataset.text);
         mount(tracker, <Tracker />);
