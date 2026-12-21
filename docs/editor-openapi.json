@@ -1,0 +1,39 @@
+{
+  "openapi": "3.0.3",
+  "info": {"title": "SilverPass editorial API", "version": "1.0.0"},
+  "servers": [{"url": "/api/v1"}],
+  "security": [{"editorToken": []}],
+  "components": {
+    "securitySchemes": {"editorToken": {"type": "http", "scheme": "bearer"}},
+    "schemas": {
+      "Entry": {"type": "object", "required": ["type", "slug", "locale", "verification_status", "title"], "properties": {
+        "type": {"type": "string", "enum": ["guide", "promo", "character", "motive", "equipment", "item", "event", "banner", "mechanic"]},
+        "slug": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 160},
+        "locale": {"type": "string", "enum": ["ru"]}, "verification_status": {"type": "string", "enum": ["unverified", "preliminary", "verified"]},
+        "title": {"type": "string", "maxLength": 255}, "summary": {"type": "string", "nullable": true}, "body": {"type": "string", "nullable": true},
+        "seo_title": {"type": "string", "nullable": true}, "seo_description": {"type": "string", "nullable": true}, "source_url": {"type": "string", "format": "uri", "nullable": true},
+        "cover_media_id": {"type": "integer", "nullable": true}, "character_details": {"type": "object", "nullable": true, "properties": {"bio": {"type": "string"}, "combat": {"type": "string"}, "basic": {"type": "string"}}}
+      }}
+    },
+    "parameters": {"id": {"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}},
+    "responses": {"ok": {"description": "Successful JSON response"}, "created": {"description": "Created"}, "unauthorized": {"description": "Missing, expired, revoked or invalid token"}, "forbidden": {"description": "Scope missing"}},
+    "requestBodies": {"entry": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Entry"}}}}}
+  },
+  "paths": {
+    "/entries": {
+      "get": {"summary": "List entries (read)", "parameters": [{"name": "type", "in": "query", "schema": {"type": "string"}}, {"name": "status", "in": "query", "schema": {"type": "string", "enum": ["draft", "published"]}}, {"name": "search", "in": "query", "schema": {"type": "string"}}, {"name": "locale", "in": "query", "schema": {"type": "string", "enum": ["ru"]}}, {"name": "per_page", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 100}}, {"name": "page", "in": "query", "schema": {"type": "integer"}}], "responses": {"200": {"$ref": "#/components/responses/ok"}, "401": {"$ref": "#/components/responses/unauthorized"}}},
+      "post": {"summary": "Create draft (write)", "requestBody": {"$ref": "#/components/requestBodies/entry"}, "responses": {"201": {"$ref": "#/components/responses/created"}, "403": {"$ref": "#/components/responses/forbidden"}}}
+    },
+    "/entries/{id}": {"parameters": [{"$ref": "#/components/parameters/id"}], "get": {"summary": "Entry and revisions (read)", "responses": {"200": {"$ref": "#/components/responses/ok"}}}, "put": {"summary": "Replace draft or stage published entry (write)", "requestBody": {"$ref": "#/components/requestBodies/entry"}, "responses": {"201": {"$ref": "#/components/responses/created"}}}, "delete": {"summary": "Delete entry (delete)", "responses": {"200": {"$ref": "#/components/responses/ok"}}}},
+    "/entries/{id}/publish": {"parameters": [{"$ref": "#/components/parameters/id"}], "post": {"summary": "Publish draft (publish)", "responses": {"200": {"$ref": "#/components/responses/ok"}, "409": {"description": "Entry is not a draft"}}}},
+    "/revisions/{id}/approve": {"parameters": [{"$ref": "#/components/parameters/id"}], "post": {"summary": "Approve revision (publish)", "responses": {"200": {"$ref": "#/components/responses/ok"}, "409": {"description": "Published version changed"}}}},
+    "/translations": {"get": {"summary": "List interface translations (read)", "responses": {"200": {"$ref": "#/components/responses/ok"}}}},
+    "/translations/{key}": {"parameters": [{"name": "key", "in": "path", "required": true, "schema": {"type": "string"}}], "get": {"summary": "Read interface translation (read)", "responses": {"200": {"$ref": "#/components/responses/ok"}}}, "put": {"summary": "Publish interface translation (publish)", "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["value"], "properties": {"value": {"type": "string"}}}}}}, "responses": {"200": {"$ref": "#/components/responses/ok"}}}},
+    "/tier-list": {"get": {"summary": "Read tier list (read)", "responses": {"200": {"$ref": "#/components/responses/ok"}}}, "put": {"summary": "Publish tier list (publish)", "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["placements"], "properties": {"placements": {"type": "array", "items": {"type": "object", "required": ["content_entry_id", "role", "tier"], "properties": {"content_entry_id": {"type": "integer"}, "role": {"type": "string", "enum": ["dps", "breaker", "support", "survival"]}, "tier": {"type": "string", "enum": ["S", "A", "B", "C"]}, "psychic_level": {"type": "integer", "nullable": true, "minimum": 1, "maximum": 6}}}}}}}}}, "responses": {"200": {"$ref": "#/components/responses/ok"}}}},
+    "/preview": {"post": {"summary": "Render safe Markdown (read)", "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "properties": {"body": {"type": "string"}}}}}}, "responses": {"200": {"$ref": "#/components/responses/ok"}}}},
+    "/legacy-media": {"get": {"summary": "List existing article images (read)", "responses": {"200": {"$ref": "#/components/responses/ok"}}}},
+    "/legacy-media/import": {"post": {"summary": "Copy an existing article image into the media library (media)", "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["name"], "properties": {"name": {"type": "string"}}}}}}, "responses": {"201": {"$ref": "#/components/responses/created"}}}},
+    "/media": {"get": {"summary": "List media (read)", "responses": {"200": {"$ref": "#/components/responses/ok"}}}, "post": {"summary": "Upload media (media)", "requestBody": {"required": true, "content": {"multipart/form-data": {"schema": {"type": "object", "required": ["file"], "properties": {"file": {"type": "string", "format": "binary"}, "title": {"type": "string"}, "alt": {"type": "string"}}}}}}, "responses": {"201": {"$ref": "#/components/responses/created"}}}},
+    "/media/{id}": {"parameters": [{"$ref": "#/components/parameters/id"}], "get": {"summary": "Read media metadata (read)", "responses": {"200": {"$ref": "#/components/responses/ok"}}}, "put": {"summary": "Update media metadata (media)", "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["title", "alt"], "properties": {"title": {"type": "string"}, "alt": {"type": "string", "nullable": true}}}}}}, "responses": {"200": {"$ref": "#/components/responses/ok"}}}}
+  }
+}

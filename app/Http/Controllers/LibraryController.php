@@ -8,6 +8,19 @@ use Illuminate\View\View;
 
 class LibraryController extends Controller
 {
+    public function catalog(string $type): View
+    {
+        $titles = ['motive' => 'Мотивы', 'agnisia' => 'Агнистии', 'insight' => 'Озарения'];
+        abort_unless(isset($titles[$type]), 404);
+
+        $entries = DB::table('content_entries')->join('content_translations', 'content_entries.id', '=', 'content_translations.content_entry_id')
+            ->where('content_entries.type', $type)->where('content_entries.status', 'published')
+            ->where('content_translations.locale', 'ru')->orderBy('content_translations.title')
+            ->get(['content_entries.slug', 'content_entries.cover_image', 'content_translations.title', 'content_translations.summary']);
+
+        return view('catalog', ['entries' => $entries, 'type' => $type, 'title' => $titles[$type]]);
+    }
+
     public function tierList(): View
     {
         $placements = DB::table('tier_list_entries')

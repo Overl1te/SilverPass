@@ -20,7 +20,7 @@ class LibraryTest extends TestCase
             ['content_entry_id' => $draft, 'locale' => 'ru', 'title' => 'Hidden hero'],
         ]);
 
-        $this->get('/characters')->assertOk()->assertSee(route('characters.data'))->assertSee('Visible hero')->assertDontSee('Hidden hero');
+        $this->get('/database/characters')->assertOk()->assertSee(route('characters.data'))->assertSee('Visible hero')->assertDontSee('Hidden hero');
         $this->get('/characters/data')->assertOk()->assertSee('Visible hero')->assertDontSee('Hidden hero')->assertSee('Предварительно');
     }
 
