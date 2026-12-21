@@ -6,6 +6,7 @@ from pathlib import Path
 import struct
 import tempfile
 import unittest
+import zlib
 from unittest.mock import patch
 
 from cryptography.hazmat.primitives import padding, serialization
@@ -33,7 +34,8 @@ class ImportTests(unittest.TestCase):
         key = b'HeSDKAccount.HeSDKUserInfo_onekey'
         contents = b'\x00' + packed(key) + packed(packed(encrypted))
         store = struct.pack('<I', len(contents)) + contents
-        items = module.parse_store(store, bytes(36))
+        checksum = struct.pack('<I', zlib.crc32(contents)) + bytes(32)
+        items = module.parse_store(store, checksum)
         self.assertEqual(module.load_user(items, master), {'SdkUid': '42'})
 
     def test_finds_session_and_its_prefix(self):
@@ -45,8 +47,12 @@ class ImportTests(unittest.TestCase):
             session.mkdir(parents=True)
             for name in ('HeSDK', 'HeSDK.crc', '.kv_mk.bin'):
                 (session / name).touch()
-            self.assertEqual(module.find_sessions([temp]), [session])
-            self.assertEqual(module.find_prefix(session), prefix)
+            prefixes = set()
+            sessions = module.discover([Path(temp)], prefixes)
+            self.assertEqual(sessions, {session.resolve()})
+            self.assertEqual(prefixes, {prefix.resolve()})
+            candidates = module.session_candidates(sessions, prefixes)
+            self.assertEqual([(item[0], item[1]) for item in candidates], [(session.resolve(), prefix.resolve())])
 
     def test_ticket_exchange_uses_compatible_encryption(self):
         server = ec.generate_private_key(ec.SECP256R1())
@@ -56,7 +62,9 @@ class ImportTests(unittest.TestCase):
             def __enter__(self): return self
             def __exit__(self, *args): pass
             def read(self, *args): return self.payload
-        def respond(request, timeout):
+        def respond(request, timeout, context):
+            self.assertEqual(timeout, 20)
+            self.assertIsNotNone(context)
             client = serialization.load_der_public_key(base64.b64decode(request.get_header('Lys-client-pub')))
             shared = hashlib.sha256(server.exchange(ec.ECDH(), client)).digest()
             data = base64.b64decode(request.data)
