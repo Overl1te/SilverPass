@@ -8,6 +8,13 @@ use Tests\TestCase;
 
 class YandexDriveTest extends TestCase
 {
+    public function test_settings_contains_sync_controls_and_the_background_mount(): void
+    {
+        $this->get('/settings')->assertOk()->assertSee('id="yandex-sync-settings"', false)
+            ->assertSee('id="tracker-yandex-sync"', false)
+            ->assertSee('name="csrf-token"', false);
+    }
+
     public function test_authorization_uses_state_and_pkce(): void
     {
         $response = $this->get('/auth/yandex');
@@ -25,7 +32,7 @@ class YandexDriveTest extends TestCase
         Http::fake();
         $this->withSession(['yandex_oauth' => ['state' => 'expected', 'verifier' => 'private']])
             ->get('/auth/yandex/callback?state=wrong&code=code')
-            ->assertRedirect('/?yandex=error');
+            ->assertRedirect('/settings?yandex=error');
         Http::assertNothingSent();
     }
 
@@ -34,7 +41,7 @@ class YandexDriveTest extends TestCase
         Http::fake(['oauth.yandex.ru/token' => Http::response(['access_token' => 'private-token', 'expires_in' => 3600])]);
         $response = $this->withSession(['yandex_oauth' => ['state' => 'valid', 'verifier' => 'verifier']])
             ->get('/auth/yandex/callback?state=valid&code=code');
-        $response->assertRedirect('/?yandex=connected')->assertCookie('yandex_disk_access');
+        $response->assertRedirect('/settings?yandex=connected')->assertCookie('yandex_disk_access');
         $cookie = collect($response->headers->getCookies())->first(fn ($cookie) => $cookie->getName() === 'yandex_disk_access');
         $this->assertTrue($cookie->isHttpOnly());
         $this->assertTrue($cookie->isSecure());
@@ -84,5 +91,40 @@ class YandexDriveTest extends TestCase
         ]);
         $this->withCredentials()->withCookie('yandex_disk_access', 'test-token')
             ->getJson('/tracker/yandex/history')->assertOk()->assertJsonPath('histories.0', $history);
+    }
+
+    public function test_download_follows_a_yandex_storage_redirect_without_forwarding_the_token(): void
+    {
+        $history = json_encode(['format' => 'silver-palace-history', 'version' => 1, 'entries' => []]);
+        Http::fake([
+            'cloud-api.yandex.net/v1/disk/resources/download*' => Http::response(['href' => 'https://downloader.disk.yandex.net/file']),
+            'cloud-api.yandex.net/v1/disk/resources?*' => Http::response(['_embedded' => ['total' => 1, 'items' => [['name' => 'history-550e8400-e29b-41d4-a716-446655440000.json', 'type' => 'file']]]]),
+            'downloader.disk.yandex.net/*' => Http::response('', 302, ['Location' => 'https://node.storage.yandex.net/content']),
+            'node.storage.yandex.net/*' => Http::response($history),
+        ]);
+        $this->withCredentials()->withCookie('yandex_disk_access', 'test-token')
+            ->getJson('/tracker/yandex/history')->assertOk()->assertJsonPath('histories.0', $history);
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'node.storage.yandex.net') && ! $request->hasHeader('Authorization'));
+    }
+
+    public function test_download_does_not_follow_an_untrusted_redirect(): void
+    {
+        Http::fake([
+            'cloud-api.yandex.net/v1/disk/resources/download*' => Http::response(['href' => 'https://downloader.disk.yandex.net/file']),
+            'cloud-api.yandex.net/v1/disk/resources?*' => Http::response(['_embedded' => ['total' => 1, 'items' => [['name' => 'history-550e8400-e29b-41d4-a716-446655440000.json', 'type' => 'file']]]]),
+            'downloader.disk.yandex.net/*' => Http::response('', 302, ['Location' => 'https://attacker.example/file']),
+        ]);
+        $this->withCredentials()->withCookie('yandex_disk_access', 'test-token')
+            ->getJson('/tracker/yandex/history')->assertStatus(502);
+        Http::assertSentCount(3);
+    }
+
+    public function test_disk_error_identifies_the_failed_operation_without_exposing_provider_response(): void
+    {
+        Http::fake(['cloud-api.yandex.net/*' => Http::response(['message' => 'private information'], 403)]);
+        $this->withCredentials()->withCookie('yandex_disk_access', 'test-token')
+            ->getJson('/tracker/yandex/history')->assertStatus(502)
+            ->assertJsonPath('message', 'Не удалось синхронизировать историю с Яндекс Диском (чтение папки, HTTP 403).')
+            ->assertDontSee('private information');
     }
 }

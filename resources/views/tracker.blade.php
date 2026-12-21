@@ -14,5 +14,4 @@
     <p class="tool-intro">SilverPass — трекер откровений Silver Palace. Импортируйте историю откровений и следите за статистикой. На сайте также доступны персонажи, расписание баннеров, промокоды и интерактивная карта.</p>
 </header>
 <div id="tracker" data-text="{{ $text->toJson() }}" data-banner-schedule-url="{{ route('tracker.banner-schedule') }}" data-import-url="{{ route('tracker.import-page') }}" data-script-url="{{ route('tracker.import-script') }}" data-csrf="{{ csrf_token() }}"></div>
-<div id="tracker-yandex-sync"></div>
 @endsection

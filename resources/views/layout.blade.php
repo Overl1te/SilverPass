@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     @php
         $pageTitle = trim(html_entity_decode($__env->yieldContent('seo_title') ?: $__env->yieldContent('title'), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
         $pageDescription = trim(html_entity_decode($__env->yieldContent('seo_description') ?: $__env->yieldContent('description'), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
@@ -33,6 +34,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.jsx'])
 </head>
 <body class="archive-site">
+    <div id="tracker-yandex-sync" hidden></div>
     <a class="skip-link" href="#main">К содержанию</a>
     @include('sidebar')
     <div class="site-workspace">

@@ -3,6 +3,7 @@
 @section('description', 'Настройки хранения данных SilverPass.')
 @section('tool')
 <div class="reference-grid">
+    <div id="yandex-sync-settings"></div>
     <section class="panel">
         <h2>История откровений</h2>
         <p class="tool-note">Перенесите историю откровений из игры в журнал.</p>
