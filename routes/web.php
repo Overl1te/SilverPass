@@ -1,9 +1,13 @@
 <?php
 
+use App\Http\BannerSource;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\EditorAccessController;
+use App\Http\Controllers\EditorialApiController;
 use App\Http\Controllers\LibraryController;
 use App\Http\Controllers\TrackerBannersController;
 use App\Http\Controllers\TrackerImportController;
+use App\Http\Middleware\AuthenticateEditor;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureAdminAccessToken;
 use App\Http\TimelineEvents;
@@ -15,7 +19,7 @@ Route::get('/sitemap.xml', function () {
     $baseUrl = rtrim(config('app.public_url'), '/');
     $staticRoutes = [
         'home', 'tracker.import', 'characters.index', 'tier-list', 'guides', 'promocodes',
-        'calculator', 'map', 'timeline', 'banner-schedule',
+        'calculator', 'map', 'timeline', 'banner-schedule', 'catalog.motives', 'catalog.agnisias', 'catalog.insights',
     ];
     $urls = collect($staticRoutes)->map(fn (string $name): string => $baseUrl.route($name, [], false));
     $entries = DB::table('content_entries')
@@ -55,8 +59,12 @@ Route::post('/tracker/import-hashes', [TrackerImportController::class, 'hashIden
 Route::post('/tracker/import-page', TrackerImportController::class)->middleware('throttle:1200,1')->name('tracker.import-page');
 Route::get('/tracker/import-script', fn () => response(preg_replace('/^\xEF\xBB\xBF/', '', file_get_contents(base_path('import-history.ps1'))), 200, ['Content-Type' => 'text/plain; charset=UTF-8', 'Cache-Control' => 'no-store']))->name('tracker.import-script');
 Route::get('/tier-list', [LibraryController::class, 'tierList'])->name('tier-list');
-Route::get('/characters', [LibraryController::class, 'characters'])->name('characters.index');
+Route::permanentRedirect('/characters', '/database/characters');
+Route::get('/database/characters', [LibraryController::class, 'characters'])->name('characters.index');
 Route::get('/characters/data', [LibraryController::class, 'characterList'])->name('characters.data');
+Route::get('/database/motives', fn (LibraryController $library) => $library->catalog('motive'))->name('catalog.motives');
+Route::get('/database/agnisias', fn (LibraryController $library) => $library->catalog('agnisia'))->name('catalog.agnisias');
+Route::get('/database/insights', fn (LibraryController $library) => $library->catalog('insight'))->name('catalog.insights');
 
 Route::redirect('/tracker', '/')->name('tracker');
 
@@ -85,7 +93,7 @@ Route::view('/map', 'map')->name('map');
 
 Route::get('/timeline', fn () => view('timeline', ['timelineEvents' => TimelineEvents::all()]))->name('timeline');
 
-Route::view('/banner-schedule', 'banner-schedule')->name('banner-schedule');
+Route::get('/banner-schedule', fn () => view('banner-schedule', ['bannerNames' => BannerSource::all()]))->name('banner-schedule');
 
 Route::get('/timeline/data', function () {
     return response()->json(TimelineEvents::all());
@@ -128,10 +136,27 @@ Route::middleware(['throttle:120,1', EnsureAdminAccessToken::class, 'auth', Ensu
     Route::get('/tier-list', [AdminController::class, 'tierList']);
     Route::put('/tier-list', [AdminController::class, 'saveTierList']);
     Route::get('/entries', [AdminController::class, 'entries']);
+    Route::get('/source-events', [AdminController::class, 'sourceEvents']);
+    Route::get('/source-banners', [AdminController::class, 'sourceBanners']);
+    Route::put('/source-banners/{sourceId}', [AdminController::class, 'saveSourceBanner']);
+    Route::put('/source-events/{sourceId}', [AdminController::class, 'saveSourceEvent']);
     Route::post('/preview', [AdminController::class, 'preview']);
     Route::post('/images', [AdminController::class, 'uploadImage']);
+    Route::get('/media', [AdminController::class, 'media']);
+    Route::post('/media', [AdminController::class, 'uploadMedia']);
     Route::post('/entries', [AdminController::class, 'save']);
     Route::put('/entries/{id}', [AdminController::class, 'save'])->whereNumber('id');
+    Route::post('/entries/{id}/publish', [AdminController::class, 'publishEntry'])->whereNumber('id');
+    Route::post('/revisions/{id}/approve', [AdminController::class, 'approveRevision'])->whereNumber('id');
     Route::get('/translations', [AdminController::class, 'translations']);
     Route::put('/translations/{key}', [AdminController::class, 'saveTranslation']);
+    Route::get('/editor-tokens', [EditorAccessController::class, 'tokens']);
+    Route::post('/editor-tokens', [EditorAccessController::class, 'issue']);
+    Route::delete('/editor-tokens/{id}', [EditorAccessController::class, 'revoke'])->whereNumber('id');
 });
+
+Route::get('/editor-media/{id}', [EditorialApiController::class, 'serveMedia'])->whereNumber('id');
+Route::view('/editor', 'editor')->middleware('throttle:60,1');
+Route::post('/editor/login', [EditorAccessController::class, 'login'])->middleware('throttle:5,1');
+Route::post('/editor/logout', [EditorAccessController::class, 'logout'])->middleware('throttle:60,1');
+Route::prefix('editor/api')->middleware(['throttle:120,1', AuthenticateEditor::class])->group(base_path('routes/editorial.php'));

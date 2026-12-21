@@ -4,9 +4,9 @@
 @section('tool')
 <div class="reference-grid">
     <section class="panel">
-        <h2>История круток</h2>
-        <p class="tool-note">Перенесите историю круток из игры в журнал.</p>
-        <p class="tool-links"><a href="{{ route('tracker.import') }}">Импорт круток</a> <button class="archive-button archive-button--quiet" type="button" data-history-export>Экспорт в JSON</button></p>
+        <h2>История откровений</h2>
+        <p class="tool-note">Перенесите историю откровений из игры в журнал.</p>
+        <p class="tool-links"><a href="{{ route('tracker.import') }}">Импорт откровений</a> <button class="archive-button archive-button--quiet" type="button" data-history-export>Экспорт в JSON</button></p>
         <p class="tool-note" data-history-export-status role="status"></p>
     </section>
     <section class="panel support-card">

@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AdminTest extends TestCase
@@ -25,6 +26,44 @@ class AdminTest extends TestCase
         $this->actingAs(User::factory()->create())->getJson('/admin/entries')->assertForbidden();
     }
 
+    public function test_admin_routes_reject_unencrypted_lan_requests(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $this->actingAs($admin)->withServerVariables(['REMOTE_ADDR' => '192.168.0.20'])->getJson('/admin/entries')->assertNotFound();
+        $this->withServerVariables(['REMOTE_ADDR' => '192.168.0.20'])->get('/admin')->assertNotFound();
+    }
+
+    public function test_admin_can_add_media_to_the_shared_library(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->create(['is_admin' => true]);
+        $file = UploadedFile::fake()->createWithContent('image.png', file_get_contents(public_path('images/red-rose-favicon-bright.png')));
+        $item = $this->actingAs($admin)->postJson('/admin/media', ['file' => $file, 'title' => 'Обложка'])->assertCreated()->json();
+
+        $this->getJson('/admin/media')->assertOk()->assertJsonFragment(['id' => $item['id'], 'title' => 'Обложка']);
+        $this->get($item['url'])->assertOk();
+    }
+
+    public function test_owner_saves_published_changes_as_revision_until_explicit_approval(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $data = ['type' => 'guide', 'slug' => 'revision-guide', 'status' => 'draft', 'verification_status' => 'unverified', 'title' => 'Original', 'body' => 'Public text'];
+        $id = $this->actingAs($admin)->postJson('/admin/entries', $data)->assertOk()->json('id');
+        $this->postJson('/admin/entries/'.$id.'/publish')->assertOk();
+        $data['status'] = 'published';
+        $data['title'] = 'Revised';
+        $revision = $this->putJson('/admin/entries/'.$id, $data)->assertOk()->json('revision_id');
+
+        $this->get('/library/guide/revision-guide')->assertOk()->assertSee('Original')->assertDontSee('Revised');
+        $this->get('/guides')->assertOk()->assertSee('Original')->assertDontSee('Revised');
+        $sitemap = $this->get('/sitemap.xml')->assertOk()->getContent();
+        $this->assertSame(1, substr_count($sitemap, '<loc>https://silverpass.site/library/guide/revision-guide</loc>'));
+        $this->get('/library/guide/revision-guide')->assertSee('rel="canonical" href="https://silverpass.site/library/guide/revision-guide"', false);
+        $this->getJson('/admin/entries')->assertJsonFragment(['revision_id' => $revision]);
+        $this->postJson('/admin/revisions/'.$revision.'/approve')->assertOk();
+        $this->get('/library/guide/revision-guide')->assertOk()->assertSee('Revised');
+    }
+
     public function test_published_content_is_indexable_and_drafts_are_hidden(): void
     {
         $this->seed();
@@ -34,7 +73,8 @@ class AdminTest extends TestCase
         $this->get('/library/guide/test-guide')->assertNotFound();
         $data['status'] = 'published';
         $this->putJson('/admin/entries/'.$id, $data)->assertOk();
-        $this->get('/library/guide/test-guide')->assertOk()->assertSee('Проверка справочника')->assertSee('Предварительно')->assertDontSee('<script>опасный текст</script>', false);
+        $this->assertDatabaseHas('content_entries', ['id' => $id, 'status' => 'published', 'verification_status' => 'preliminary']);
+        $this->get('/library/guide/test-guide')->assertOk()->assertSee('Проверка справочника')->assertDontSee('<script>опасный текст</script>', false);
     }
 
     public function test_non_admin_cannot_sign_in_to_admin(): void
@@ -84,11 +124,13 @@ class AdminTest extends TestCase
         $entry = collect($entries)->firstWhere('id', $id);
         $this->assertSame(config('character_details.detective.bio'), $entry['character_details']['bio']);
         $data = ['type' => 'character', 'slug' => 'detective', 'status' => 'published', 'verification_status' => 'verified', 'title' => 'Hugin', 'character_details' => ['bio' => 'Новая биография', 'combat' => 'Новые навыки', 'basic' => '<script>атака</script>']];
-        $this->putJson('/admin/entries/'.$id, $data)->assertOk();
+        $revision = $this->putJson('/admin/entries/'.$id, $data)->assertOk()->json('revision_id');
+        $this->postJson('/admin/revisions/'.$revision.'/approve')->assertOk();
         $this->get('/library/character/detective')->assertOk()->assertSee('Новая биография')->assertSee('Новые навыки')->assertDontSee(config('character_details.detective.bio'))->assertDontSee('<script>атака</script>', false);
         $this->getJson('/admin/entries')->assertJsonFragment(['bio' => 'Новая биография', 'combat' => 'Новые навыки']);
         $data['character_details'] = ['bio' => '', 'combat' => '', 'basic' => ''];
-        $this->putJson('/admin/entries/'.$id, $data)->assertOk();
+        $revision = $this->putJson('/admin/entries/'.$id, $data)->assertOk()->json('revision_id');
+        $this->postJson('/admin/revisions/'.$revision.'/approve')->assertOk();
         $this->get('/library/character/detective')->assertOk()->assertDontSee('Новая биография')->assertDontSee(config('character_details.detective.bio'));
     }
 

@@ -36,7 +36,8 @@ class GuideCoverImageTest extends TestCase
         $this->putJson('/admin/entries/'.$id, $data)->assertOk();
         $this->assertDatabaseHas('content_entries', ['id' => $id, 'cover_image' => $image]);
         $data['cover_image'] = null;
-        $this->putJson('/admin/entries/'.$id, $data)->assertOk();
+        $revision = $this->putJson('/admin/entries/'.$id, $data)->assertOk()->json('revision_id');
+        $this->postJson('/admin/revisions/'.$revision.'/approve')->assertOk();
         $this->assertDatabaseHas('content_entries', ['id' => $id, 'cover_image' => null]);
         $this->get('/library/guide/cover-test')->assertOk()->assertDontSee('property="og:image"', false);
     }

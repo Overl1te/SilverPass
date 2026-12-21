@@ -21,7 +21,8 @@ class DetectiveCharacterTest extends TestCase
             ->assertSee('images/characters/detective.webp');
         $this->get('/library/character/hugin')->assertStatus(301)->assertRedirect('/library/character/detective');
         $this->get('/library/character/munin')->assertStatus(301)->assertRedirect('/library/character/detective');
-        $this->get('/characters')->assertOk()->assertSee('/library/character/detective');
+        $this->get('/database/characters')->assertOk()->assertSee('/library/character/detective');
+        $this->get('/characters')->assertStatus(301)->assertRedirect('/database/characters');
         $this->get('/sitemap.xml')->assertOk()->assertSee('/library/character/detective')->assertDontSee('/library/character/hugin');
         $this->assertDatabaseHas('content_entries', ['type' => 'character', 'slug' => 'detective']);
         $this->assertDatabaseMissing('content_entries', ['type' => 'character', 'slug' => 'hugin']);

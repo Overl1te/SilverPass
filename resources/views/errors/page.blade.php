@@ -20,7 +20,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>{{ $code }} — {{ $heading }} · SilverPass</title>
-    <link rel="icon" type="image/png" href="{{ asset('images/red-rose-favicon-64.png') }}">
+    <link rel="icon" type="image/png" sizes="64x64" href="{{ asset('images/silverpass-mascot-favicon-64.png') }}">
     <style>
         @font-face { font-family: Cormorant; src: url('{{ asset('fonts/cormorant-garamond.woff2') }}') format('woff2'); font-weight: 300 700; font-display: swap; }
         @font-face { font-family: Manrope; src: url('{{ asset('fonts/manrope.ttf') }}') format('truetype'); font-weight: 200 800; font-display: swap; }

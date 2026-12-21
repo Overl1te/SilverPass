@@ -21,7 +21,7 @@
     <meta property="og:title" content="{{ $pageTitle }} · SilverPass">
     <meta property="og:description" content="{{ $pageDescription }}">
     <meta property="og:url" content="{{ $canonicalUrl }}">
-    <link rel="icon" type="image/png" href="{{ asset('images/red-rose-favicon-64.png') }}">
+    <link rel="icon" type="image/png" sizes="64x64" href="{{ asset('images/silverpass-mascot-favicon-64.png') }}">
     @if($structuredData)
         <script type="application/ld+json">{!! json_encode($structuredData, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
     @endif
@@ -37,7 +37,7 @@
     @include('sidebar')
     <div class="site-workspace">
         <aside class="cookie-notice" aria-label="Информация о cookies" data-cookie-notice hidden>
-            <p><strong>Cookies на SilverPass</strong><br>Сайт использует технические cookies. История круток хранится в вашем браузере.</p>
+            <p><strong>Cookies на SilverPass</strong><br>Сайт использует технические cookies. История откровений хранится в вашем браузере.</p>
             <div><a href="{{ route('legal.cookies') }}">Подробнее</a><button class="archive-button" type="button" data-cookie-dismiss>Понятно</button></div>
         </aside>
         <script>
