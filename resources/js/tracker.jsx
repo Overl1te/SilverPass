@@ -37,8 +37,12 @@ export default function Tracker() {
     const [importing, setImporting] = useState(false);
     const [progress, setProgress] = useState('');
     const [commandCopied, setCommandCopied] = useState(false);
+    const [linuxCommandCopied, setLinuxCommandCopied] = useState(false);
     const [domainCopyStatus, setDomainCopyStatus] = useState('');
     const [androidUrl, setAndroidUrl] = useState('');
+    const linuxLauncherUrl = isImportPage ? `${document.getElementById('tracker').dataset.linuxScriptUrl}.sh` : '';
+    const quotedLinuxLauncherUrl = `'${linuxLauncherUrl.replaceAll("'", "'\\''")}'`;
+    const linuxCommand = String.raw`sh -c 'set -e; f=$(mktemp); trap "rm -f -- \"\$f\"" EXIT; if command -v curl >/dev/null 2>&1; then curl -fsSL "$1" -o "$f"; else wget -q -O "$f" "$1"; fi; sh "$f" "$1" --auto' sh ${quotedLinuxLauncherUrl}`;
 
     useEffect(() => {
         try { setEntries(readEntries()); setAvailable(true); } catch { setMessage(t('storage_error')); }
@@ -253,10 +257,15 @@ export default function Tracker() {
                 <div className="tracker-import-actions">{progress && <p role="status">{progress}</p>}<button className="tracker-button" disabled={!available || importing}>{importing ? 'Загружаем…' : 'Импортировать историю'}</button></div>
             </form>
         </section></React.Fragment> : importMethod === 'linux' ? <section key="linux" className="panel tracker-import-guide" aria-label="Импорт с Linux">
-            <div className="tracker-ios-notice"><strong>Бета-версия</strong><p>Программа ещё не проверена с установленной игрой. Сборка рассчитана на Linux x86-64 с glibc 2.36 или новее. Она ищет локальную сессию Wine или Proton и не меняет файлы игры.</p></div>
+            <div className="tracker-ios-notice"><strong>Linux · Wine и Proton</strong><p>Проверено на Arch Linux с Nadare. Поддерживаются Steam, Lutris, Bottles, Heroic и обычный Wine. При несовместимой автономной сборке используется Python 3.9+ с cryptography.</p></div>
             <div className="tracker-import-step"><span className="tracker-step-number">1</span><div><h2>Подготовьте игру</h2><p>Войдите в игру на нужном сервере.</p></div></div>
-            <div className="tracker-import-step"><span className="tracker-step-number">2</span><div><h2>Скачайте и запустите скрипт</h2><p><a href={document.getElementById('tracker').dataset.linuxScriptUrl} download>Скачать программу для Linux</a>. Откройте терминал в папке с файлом и выполните команды:</p><div className="tracker-import-command"><code>chmod +x import-history-linux<br />./import-history-linux</code></div><p>Если программа найдёт несколько установок игры, выберите нужную. Дождитесь получения ключей.</p><p>Исходный код: <a href="/import-history-linux.py">Python</a> и <a href="/history-unprotect.c">помощник Wine</a>.</p></div></div>
-            <form className="tracker-import-form" onSubmit={importHistory}><div className="tracker-import-step"><span className="tracker-step-number">3</span><div><h2>Вставьте ключи</h2><p>Скопируйте всю строку из терминала. Ключи временно дают доступ к истории, не передавайте их другим.</p><label htmlFor="tracker-linux-keys">Ключи импорта</label><textarea id="tracker-linux-keys" required value={keys} onChange={e => setKeys(e.target.value)} rows={3} /></div></div><div className="tracker-import-actions">{progress && <p role="status">{progress}</p>}<button className="tracker-button" disabled={!available || importing}>{importing ? 'Загружаем…' : 'Импортировать историю'}</button></div></form>
+            <div className="tracker-import-step"><span className="tracker-step-number">2</span><div><h2>Запустите импорт в терминале</h2><p>Скопируйте команду, вставьте её в терминал и нажмите Enter. Актуальная версия запустится автоматически.</p>
+                <div className="tracker-import-command"><div><span>Linux</span><button type="button" onClick={async () => {
+                    try { await navigator.clipboard.writeText(linuxCommand); setLinuxCommandCopied(true); }
+                    catch { setLinuxCommandCopied(false); }
+                }}>{linuxCommandCopied ? 'Скопировано' : 'Скопировать'}</button></div><code>{linuxCommand}</code></div>
+                <p>Скрипт автоматически выберет самую свежую установку и скопирует ключи в буфер обмена. Если буфер недоступен, он сохранит ключи в локальный файл.</p><p><a href={document.getElementById('tracker').dataset.linuxScriptUrl} download>Скачать автономную сборку</a> · Исходный код: <a href="/import-history-linux.sh">запуск</a>, <a href="/import-history-linux.py">Python</a> и <a href="/history-unprotect.c">помощник Wine</a>.</p></div></div>
+            <form className="tracker-import-form" onSubmit={importHistory}><div className="tracker-import-step"><span className="tracker-step-number">3</span><div><h2>Вставьте ключи</h2><p>Нажмите Ctrl+V в поле ниже. Если скрипт сохранил ключи в файл, скопируйте строку из него. Не передавайте ключи другим.</p><label htmlFor="tracker-linux-keys">Ключи импорта</label><textarea id="tracker-linux-keys" required value={keys} onChange={e => setKeys(e.target.value)} rows={3} /></div></div><div className="tracker-import-actions">{progress && <p role="status">{progress}</p>}<button className="tracker-button" disabled={!available || importing}>{importing ? 'Загружаем…' : 'Импортировать историю'}</button></div></form>
         </section> : importMethod === 'ios' ? <section key="ios" className="panel tracker-import-guide tracker-ios" aria-label="Импорт с iOS">
             <div className="tracker-ios-intro">
                 <div><h2>Импорт с iPhone или iPad</h2><p>Сначала запишем открытие истории в Reqable, затем перенесём её в трекер.</p></div>
