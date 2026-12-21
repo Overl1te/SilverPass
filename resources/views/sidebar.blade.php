@@ -14,7 +14,7 @@
 @endphp
 <aside class="site-sidebar" aria-label="Боковая панель">
     <div class="sidebar-top">
-        <a class="wordmark" href="{{ route('home') }}" aria-label="SilverPass — главная"><img class="brand-icon" src="{{ asset('images/palace-logo-compact.webp') }}" alt="" width="160" height="80"><span class="brand-name">Silver<span>Pass</span></span></a>
+        <a class="wordmark" href="{{ route('home') }}" aria-label="SilverPass — главная"><img class="brand-icon" src="{{ asset('images/silverpass.svg') }}" alt="" width="160" height="28"></a>
         <button type="button" class="sidebar-toggle" aria-controls="site-navigation" aria-expanded="false" data-nav-toggle hidden><span aria-hidden="true">☰</span> Меню</button>
     </div>
     <nav id="site-navigation" class="site-nav" aria-label="Основная навигация">

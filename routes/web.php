@@ -7,6 +7,7 @@ use App\Http\Controllers\EditorialApiController;
 use App\Http\Controllers\LibraryController;
 use App\Http\Controllers\TrackerBannersController;
 use App\Http\Controllers\TrackerImportController;
+use App\Http\Controllers\YandexDriveController;
 use App\Http\Middleware\AuthenticateEditor;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureAdminAccessToken;
@@ -54,6 +55,12 @@ Route::get('/tracker/import', function () {
 })->name('tracker.import');
 
 Route::get('/tracker/banner-schedule', TrackerBannersController::class)->name('tracker.banner-schedule');
+Route::get('/auth/yandex', [YandexDriveController::class, 'connect'])->name('yandex.connect');
+Route::get('/auth/yandex/callback', [YandexDriveController::class, 'callback'])->name('yandex.callback');
+Route::get('/tracker/yandex/status', [YandexDriveController::class, 'status'])->name('yandex.status');
+Route::post('/tracker/yandex/disconnect', [YandexDriveController::class, 'disconnect'])->name('yandex.disconnect');
+Route::get('/tracker/yandex/history', [YandexDriveController::class, 'read'])->middleware('throttle:60,1')->name('yandex.read');
+Route::post('/tracker/yandex/history', [YandexDriveController::class, 'write'])->middleware('throttle:60,1')->name('yandex.write');
 Route::post('/tracker/import-url', [TrackerImportController::class, 'exchangeUrl'])->middleware('throttle:1200,1')->name('tracker.import-url');
 Route::post('/tracker/import-hashes', [TrackerImportController::class, 'hashIdentities'])->middleware('throttle:1200,1')->name('tracker.import-hashes');
 Route::post('/tracker/import-page', TrackerImportController::class)->middleware('throttle:1200,1')->name('tracker.import-page');

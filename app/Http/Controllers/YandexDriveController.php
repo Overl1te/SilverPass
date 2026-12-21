@@ -1,0 +1,182 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+
+class YandexDriveController extends Controller
+{
+    private const COOKIE = 'yandex_disk_access';
+
+    private const API = 'https://cloud-api.yandex.net/v1/disk/resources';
+
+    public function connect(Request $request): RedirectResponse
+    {
+        $state = Str::random(64);
+        $verifier = Str::random(96);
+        $request->session()->put('yandex_oauth', ['state' => $state, 'verifier' => $verifier]);
+        $challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
+
+        return redirect()->away('https://oauth.yandex.ru/authorize?'.http_build_query([
+            'response_type' => 'code',
+            'client_id' => config('services.yandex_disk.client_id'),
+            'redirect_uri' => config('services.yandex_disk.redirect_uri'),
+            'scope' => 'cloud_api:disk.app_folder',
+            'state' => $state,
+            'code_challenge' => $challenge,
+            'code_challenge_method' => 'S256',
+        ]));
+    }
+
+    public function callback(Request $request): RedirectResponse
+    {
+        $oauth = $request->session()->pull('yandex_oauth');
+        $state = $request->query('state');
+        $code = $request->query('code');
+        if (! is_array($oauth) || ! is_string($state) || ! hash_equals($oauth['state'], $state) || ! is_string($code) || strlen($code) > 1024) {
+            return redirect()->route('home', ['yandex' => 'error']);
+        }
+
+        try {
+            $response = Http::timeout(15)->asForm()->post('https://oauth.yandex.ru/token', [
+                'grant_type' => 'authorization_code',
+                'code' => $code,
+                'client_id' => config('services.yandex_disk.client_id'),
+                'code_verifier' => $oauth['verifier'],
+            ]);
+            $token = $response->json('access_token');
+            $expires = $response->json('expires_in');
+            if (! $response->successful() || ! is_string($token) || $token === '' || ! is_numeric($expires) || (int) $expires < 60) {
+                return redirect()->route('home', ['yandex' => 'error']);
+            }
+
+            $minutes = min((int) floor((int) $expires / 60), 525600);
+
+            return redirect()->route('home', ['yandex' => 'connected'])->withCookie(cookie(self::COOKIE, $token, $minutes, '/', null, true, true, false, 'lax'));
+        } catch (ConnectionException) {
+            return redirect()->route('home', ['yandex' => 'error']);
+        }
+    }
+
+    public function status(Request $request): JsonResponse
+    {
+        return response()->json(['connected' => $this->token($request) !== null])->header('Cache-Control', 'no-store');
+    }
+
+    public function disconnect(): JsonResponse
+    {
+        return response()->json(['connected' => false])->withCookie(Cookie::forget(self::COOKIE, '/'))->header('Cache-Control', 'no-store');
+    }
+
+    public function read(Request $request): JsonResponse
+    {
+        $token = $this->token($request);
+        if (! $token) {
+            return response()->json(['message' => 'Подключите Яндекс Диск.'], 401);
+        }
+
+        try {
+            $histories = [];
+            $offset = 0;
+            do {
+                $listing = Http::timeout(20)->withToken($token, 'OAuth')->get(self::API, ['path' => 'app:/', 'limit' => 100, 'offset' => $offset]);
+                if (! $listing->successful()) {
+                    return $this->diskError($listing->status());
+                }
+                $items = $listing->json('_embedded.items');
+                if (! is_array($items)) {
+                    return $this->diskError();
+                }
+                foreach ($items as $item) {
+                    $name = $item['name'] ?? '';
+                    if (! is_string($name) || ! preg_match('/^history-[a-f0-9-]{36}\.json$/D', $name) || ($item['type'] ?? null) !== 'file') {
+                        continue;
+                    }
+                    $link = Http::timeout(20)->withToken($token, 'OAuth')->get(self::API.'/download', ['path' => 'app:/'.$name]);
+                    $url = $link->json('href');
+                    if (! $link->successful() || ! $this->isYandexUrl($url)) {
+                        return $this->diskError();
+                    }
+                    $file = Http::timeout(30)->withoutRedirecting()->get($url);
+                    if (! $file->successful() || strlen($file->body()) > 15000000) {
+                        return $this->diskError();
+                    }
+                    $histories[] = $file->body();
+                }
+                $offset += count($items);
+                $total = $listing->json('_embedded.total');
+                if (! is_int($total) || $total > 1000) {
+                    return $this->diskError();
+                }
+            } while (count($items) > 0 && $offset < $total);
+
+            return response()->json(['histories' => $histories])->header('Cache-Control', 'no-store');
+        } catch (ConnectionException) {
+            return $this->diskError();
+        }
+    }
+
+    public function write(Request $request): JsonResponse
+    {
+        $token = $this->token($request);
+        if (! $token) {
+            return response()->json(['message' => 'Подключите Яндекс Диск.'], 401);
+        }
+        $data = $request->validate([
+            'device' => ['required', 'uuid'],
+            'history' => ['required', 'string', 'max:15000000'],
+        ]);
+        $decoded = json_decode($data['history'], true);
+        if (! is_array($decoded) || ($decoded['format'] ?? null) !== 'silver-palace-history' || ($decoded['version'] ?? null) !== 1 || ! is_array($decoded['entries'] ?? null) || count($decoded['entries']) > 100000) {
+            return response()->json(['message' => 'Некорректная история.'], 422);
+        }
+
+        try {
+            $link = Http::timeout(20)->withToken($token, 'OAuth')->get(self::API.'/upload', [
+                'path' => 'app:/history-'.strtolower($data['device']).'.json',
+                'overwrite' => 'true',
+            ]);
+            $url = $link->json('href');
+            if (! $link->successful() || ! $this->isYandexUrl($url)) {
+                return $this->diskError($link->status());
+            }
+            $uploaded = Http::timeout(30)->withoutRedirecting()->withBody($data['history'], 'application/json')->put($url);
+            if (! $uploaded->successful()) {
+                return $this->diskError();
+            }
+
+            return response()->json(['saved' => true])->header('Cache-Control', 'no-store');
+        } catch (ConnectionException) {
+            return $this->diskError();
+        }
+    }
+
+    private function token(Request $request): ?string
+    {
+        $token = $request->cookie(self::COOKIE);
+
+        return is_string($token) && $token !== '' && strlen($token) < 4096 ? $token : null;
+    }
+
+    private function isYandexUrl(mixed $url): bool
+    {
+        if (! is_string($url)) {
+            return false;
+        }
+        $parts = parse_url($url);
+        $host = strtolower($parts['host'] ?? '');
+
+        return ($parts['scheme'] ?? '') === 'https' && ! isset($parts['user']) && ! isset($parts['pass']) && ! isset($parts['port']) && (str_ends_with($host, '.yandex.net') || str_ends_with($host, '.yandex.ru') || str_ends_with($host, '.yandex.com'));
+    }
+
+    private function diskError(int $status = 502): JsonResponse
+    {
+        return response()->json(['message' => $status === 401 ? 'Подключите Яндекс Диск снова.' : 'Не удалось синхронизировать историю с Яндекс Диском.'], $status === 401 ? 401 : 502)->header('Cache-Control', 'no-store');
+    }
+}
