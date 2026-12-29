@@ -12,7 +12,7 @@ class StructuredData
     {
         $siteUrl = rtrim(config('app.public_url'), '/').'/';
         $site = ['@type' => 'WebSite', 'name' => 'SilverPass', 'url' => $siteUrl];
-        $collectionRoutes = ['characters.index', 'tier-list', 'guides', 'promocodes', 'timeline', 'banner-schedule'];
+        $collectionRoutes = ['characters.index', 'tier-list', 'guides', 'promocodes', 'timeline', 'banner-schedule', 'catalog.motives', 'catalog.agnisias', 'catalog.insights'];
         $data = [
             '@context' => 'https://schema.org',
             '@type' => $route === 'home' ? 'WebSite' : (in_array($route, $collectionRoutes, true) ? 'CollectionPage' : 'WebPage'),
@@ -36,9 +36,11 @@ class StructuredData
                 $data['mainEntity']['featureList'] = ['Сундуки и сейфы', 'Материалы и находки', 'Уровни канализации', 'Фильтры меток и прогресс исследования'];
                 $data['mainEntity']['image'] = $siteUrl.'images/map/overview.webp';
             }
-        } elseif (in_array($route, ['characters.index', 'guides', 'promocodes'], true) && $entries !== null && $entries->isNotEmpty()) {
+        } elseif (in_array($route, ['characters.index', 'guides', 'promocodes', 'catalog.motives', 'catalog.agnisias', 'catalog.insights'], true) && $entries !== null && $entries->isNotEmpty()) {
             $type = match ($route) {
-                'characters.index' => 'character', 'guides' => 'guide', default => 'promo'
+                'characters.index' => 'character', 'guides' => 'guide',
+                'catalog.motives' => 'motive', 'catalog.agnisias' => 'agnisia', 'catalog.insights' => 'insight',
+                default => 'promo'
             };
             $items = $entries->map(function (object $item, int $index) use ($type, $siteUrl): array {
                 $name = $type === 'character' ? (config('character_names')[$item->title] ?? $item->title) : $item->title;
@@ -52,6 +54,9 @@ class StructuredData
                         $entity['description'] = implode(' · ', $attributes);
                     }
                     $entity['image'] = $siteUrl.'images/characters/'.$item->slug.'.webp';
+                }
+                if (in_array($type, ['motive', 'agnisia', 'insight'], true) && ! empty($item->cover_image)) {
+                    $entity['image'] = rtrim($siteUrl, '/').$item->cover_image;
                 }
                 if ($type !== 'character' && ! empty($item->summary)) {
                     $entity['description'] = $item->summary;
@@ -148,6 +153,12 @@ class StructuredData
                     $entity['articleBody'] = $body;
                 }
                 if ($entry->cover_image) {
+                    $entity['image'] = rtrim($siteUrl, '/').$entry->cover_image;
+                }
+                $data['mainEntity'] = $entity;
+            } elseif (in_array($entry->type, ['motive', 'agnisia', 'insight'], true)) {
+                $entity = ['@type' => 'Thing', 'name' => $name, 'url' => $url, 'description' => $description];
+                if (! empty($entry->cover_image)) {
                     $entity['image'] = rtrim($siteUrl, '/').$entry->cover_image;
                 }
                 $data['mainEntity'] = $entity;
