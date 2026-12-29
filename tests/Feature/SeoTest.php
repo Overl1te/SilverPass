@@ -313,6 +313,34 @@ class SeoTest extends TestCase
             ->assertSee(route('library.show', ['type' => 'agnisia', 'slug' => 'queens-divine-right']));
     }
 
+    public function test_insight_links_include_only_mentioned_published_books(): void
+    {
+        foreach ([
+            ['cinderella', 'published', 'Золушка'],
+            ['the-last-leaf', 'published', 'Последний лист'],
+            ['bloodline-feud', 'draft', 'Кровная месть'],
+        ] as [$slug, $status, $title]) {
+            $id = DB::table('content_entries')->insertGetId(['type' => 'insight', 'slug' => $slug, 'status' => $status]);
+            DB::table('content_translations')->insert(['content_entry_id' => $id, 'locale' => 'ru', 'title' => $title]);
+        }
+        foreach (['guide', 'character'] as $type) {
+            $id = DB::table('content_entries')->insertGetId(['type' => $type, 'slug' => 'insight-test', 'status' => 'published']);
+            DB::table('content_translations')->insert(['content_entry_id' => $id, 'locale' => 'ru', 'title' => 'Золушка', 'body' => "Персонаж Золушка использует The Last Leaf; Кровная месть."]);
+            $this->get("/library/$type/insight-test")->assertOk()
+                ->assertSee('Озарения из этого материала')
+                ->assertSee(route('library.show', ['type' => 'insight', 'slug' => 'the-last-leaf']))
+                ->assertDontSee(route('library.show', ['type' => 'insight', 'slug' => 'bloodline-feud']))
+                ->assertDontSee(route('library.show', ['type' => 'insight', 'slug' => 'cinderella']));
+            DB::table('content_translations')->where('content_entry_id', $id)->update(['body' => "| Золушка (Cinderella) | Эффект |"]);
+            $this->get("/library/$type/insight-test")->assertOk()
+                ->assertSee(route('library.show', ['type' => 'insight', 'slug' => 'cinderella']));
+        }
+
+        $this->get('/database/insights')->assertOk()->assertSee('<h1>Озарения</h1>', false)
+            ->assertSee(route('library.show', ['type' => 'insight', 'slug' => 'the-last-leaf']));
+        $this->get('/library/insight/the-last-leaf')->assertOk()->assertSee('← Озарения');
+    }
+
     public function test_character_catalog_contains_public_links_in_initial_html(): void
     {
         $published = DB::table('content_entries')->insertGetId(['type' => 'character', 'slug' => 'visible', 'status' => 'published']);
