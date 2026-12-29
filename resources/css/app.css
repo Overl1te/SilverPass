@@ -1475,3 +1475,9 @@ body:has(.tracker-welcome) .tracker-import-arrow {
 .content .promo-official > a.archive-button { max-width: 100%; color: #211b1b; background: #d8bd8b; text-align: center; text-decoration: none; }
 .content .promo-official > a.archive-button:hover, .content .promo-official > a.archive-button:focus-visible { color: #211b1b; background: #ead4aa; text-decoration: none; }
 .content .promo-official > a.archive-button:active { color: #211b1b; background: #bda071; }
+
+/* Motive artwork is landscape: keep the complete in-game illustration visible. */
+.catalog-grid [data-collection-type="motive"] .character-art { aspect-ratio: 2 / 1; background: var(--panel); }
+.catalog-grid [data-collection-type="motive"] .character-art img { object-fit: contain; object-position: center; transform: none; transition: none; }
+.catalog-grid [data-collection-type="motive"]:hover .character-art img { transform: none; }
+.catalog-grid [data-collection-type="motive"] .character-art::after { display: none; }
