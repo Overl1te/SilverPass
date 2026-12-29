@@ -52,17 +52,43 @@ class RelatedContent
 
     public static function motivesMentioned(string $body): Collection
     {
+        return self::equipmentMentioned('motive', $body);
+    }
+
+    public static function agnisiasMentioned(string $body): Collection
+    {
+        return self::equipmentMentioned('agnisia', $body);
+    }
+
+    private static function equipmentMentioned(string $type, string $body): Collection
+    {
         if (trim($body) === '') {
             return collect();
         }
 
         return DB::table('content_entries as e')
             ->join('content_translations as t', 'e.id', '=', 't.content_entry_id')
-            ->where('e.type', 'motive')->where('e.status', 'published')->where('t.locale', 'ru')
+            ->where('e.type', $type)->where('e.status', 'published')->where('t.locale', 'ru')
             ->select('e.type', 'e.slug', 't.title', 't.summary')->get()
             ->filter(fn (object $item) => $item->title !== '' && mb_stripos($body, $item->title) !== false)
             ->sortBy(fn (object $item) => mb_stripos($body, $item->title))
             ->take(8)->values();
+    }
+
+    public static function forAgnisia(object $entry): Collection
+    {
+        $parts = array_map('trim', explode(' · ', (string) $entry->summary));
+        $source = end($parts);
+        if (count($parts) < 3 || $source === '') {
+            return collect();
+        }
+
+        return DB::table('content_entries as e')
+            ->join('content_translations as t', 'e.id', '=', 't.content_entry_id')
+            ->where('e.type', 'agnisia')->where('e.status', 'published')->where('t.locale', 'ru')
+            ->where('e.slug', '!=', $entry->slug)
+            ->where('t.summary', 'like', '% · '.$source)
+            ->select('e.type', 'e.slug', 't.title', 't.summary')->orderBy('t.title')->get();
     }
 
     public static function forMotive(object $entry): Collection
