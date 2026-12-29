@@ -123,6 +123,13 @@ test('applyPreferences writes collection, planner and map progress to localStora
     assert.deepEqual(empty, {collection: null, planner: null, mapFound: []});
 });
 
+test('preferences retain legacy numeric map markers as string IDs', () => {
+    const storage = {getItem: key => key === 'silverpass-map-found' ? '[11112401,"11112401",11112402,-3,1.5]' : null};
+    assert.deepEqual(readLocalPreferences(storage).mapFound, ['11112401', '11112402']);
+    const serialized = serializePreferences({mapFound: [11112401, '11112402']});
+    assert.deepEqual(parsePreferences(serialized).mapFound, ['11112401', '11112402']);
+});
+
 test('historical localized names still identify acquired characters', () => {
     const keys = historyOwnedKeys([{name:'Моргана'}, {name:'Скинк'}, {name:'Капитан Кабум'}]);
     for (const slug of ['morgane','skink','captain-kaboom']) assert.ok(keys.has(slug));

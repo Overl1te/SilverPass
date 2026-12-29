@@ -1,3 +1,5 @@
+import {normalizeStoredFound} from './map-data.js';
+
 export const PREFERENCES_FORMAT = 'silver-palace-preferences';
 export const COLLECTION_KEY = 'silver-palace.collection.v1';
 export const PLANNER_KEY = 'silver-palace.planner.v1';
@@ -36,8 +38,7 @@ function validPlanner(value) {
 }
 
 function validMapFound(value) {
-    if (!Array.isArray(value)) return [];
-    return [...new Set(value.filter(item => typeof item === 'string' && item.length > 0 && item.length <= 100))].slice(0, MAX_MAP_MARKERS);
+    return normalizeStoredFound(value);
 }
 
 export function readLocalPreferences(storage = globalThis.localStorage) {

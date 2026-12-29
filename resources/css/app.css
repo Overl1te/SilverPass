@@ -1358,6 +1358,9 @@ body.archive-site:has(.map-page) > .site-sidebar { display: none; }
 .tracker-welcome-copy { max-width: 37rem; }
 .tracker-welcome-copy h2 { margin: .22em 0; }
 .tracker-welcome-copy > p:not(.section-label) { max-width: 52ch; margin: 0; color: var(--muted); }
+.content #tracker a.tracker-button { max-width: 100%; color: #211b1b; background: #d8bd8b; text-align: center; text-decoration: none; }
+.content #tracker a.tracker-button:hover, .content #tracker a.tracker-button:focus-visible { color: #211b1b; background: #ead4aa; text-decoration: none; }
+.content #tracker a.tracker-button:active { color: #211b1b; background: #bda071; }
 @media (max-width: 760px) {
     .tracker-welcome { grid-template-columns: minmax(0, 1fr); }
     .tracker-welcome-art img { height: clamp(145px, 44vw, 240px); }

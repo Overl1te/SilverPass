@@ -18,9 +18,10 @@
         <p class="map-progress" data-map-progress role="status">Прогресс загружается…</p>
         <div class="map-progress-bar" aria-hidden="true"><span data-map-progress-bar></span></div>
         <div class="map-progress-actions">
-            <button type="button" data-map-export>Экспорт прогресса</button>
-            <label class="map-import-label">Импорт прогресса<input type="file" accept="application/json,.json" data-map-import></label>
-            <button type="button" data-map-clear>Сбросить</button>
+            <button type="button" data-map-export aria-label="Экспорт прогресса" title="Экспорт прогресса">Экспорт</button>
+            <button type="button" data-map-import-trigger aria-label="Импорт прогресса" title="Импорт прогресса">Импорт</button>
+            <button type="button" data-map-clear aria-label="Сбросить прогресс" title="Сбросить прогресс">Сброс</button>
+            <input type="file" accept="application/json,.json" data-map-import hidden>
         </div>
         <p class="map-progress-status" data-map-progress-status role="status"></p>
     </div>
