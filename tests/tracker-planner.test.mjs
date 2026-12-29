@@ -113,3 +113,44 @@ test('buildShareSummary combines luck, exclusive rewards and guarantee data for 
     assert.match(lines, /Награды 5★: экскл\. 1, стандарт\. 1/);
     assert.equal(luckStatistics(rows, 'limited_character', schedule).rarities[5].count, 2);
 });
+
+test('manual guarantee, full pull rounding, budget and projected income use separate counters', () => {
+    const now = new Date(2026, 11, 20, 12);
+    const plan = planGoal({banner: 'limited_character', manualPity: 70, tickets: 5, crystals: 519, dailyIncome: 163, targetDate: '2026-12-25', now});
+    assert.equal(plan.remainingMin, 30);
+    assert.equal(plan.remainingMax, 30);
+    assert.equal(plan.progressMin, 70);
+    assert.equal(plan.available, 8);
+    assert.equal(plan.crystalRemainder, 39);
+    assert.equal(plan.projectedAvailable, 13);
+    assert.equal(plan.projectedRemainder, 54);
+    assert.equal(plan.projectedShortfallMax, 2666);
+    assert.equal(plan.missingPullsMax, 17);
+    assert.equal(plan.sparePulls, 0);
+});
+
+test('manual zero is explicit, auto uncertainty stays uncertain, and hard ceiling is bounded', () => {
+    for (const [banner, limit] of [['limited_character', 100], ['limited_weapon', 80], ['standard', 80], ['standard_weapon', 80], ['beginner', 50]]) {
+        const auto = planGoal({banner});
+        assert.equal(auto.remainingMin, 1);
+        assert.equal(auto.remainingMax, limit);
+        assert.equal(auto.known, false);
+        assert.equal(planGoal({banner, manualPity: 0}).remainingMin, limit);
+        assert.equal(planGoal({banner, manualPity: limit + 100}).remainingMax, 1);
+        assert.equal(planGoal({banner, manualPity: limit - 1, crystals: 159}).missingPullsMax, 1);
+        assert.equal(planGoal({banner, manualPity: limit - 1, crystals: 159}).projectedShortfallMax, 1);
+        assert.equal(planGoal({banner, manualPity: limit - 1, crystals: 320}).sparePulls, 1);
+    }
+    const completed = planGoal({banner: 'beginner', progress: {status: 'complete'}});
+    assert.equal(completed.remainingMax, 0);
+    assert.equal(completed.projectedShortfallMax, 0);
+});
+
+test('manual choice survives existing version 1 goal backup and invalid dates cannot create income', () => {
+    const goal = {banner: 'limited_weapon', manualPity: 0};
+    assert.equal(parsePlanner(serializePlanner(goal)).manualPity, 0);
+    assert.equal(parsePlanner(serializePlanner({...goal, manualPity: 100})).manualPity, 79);
+    const now = new Date(2026, 11, 20, 12);
+    assert.equal(planGoal({banner: 'beginner', targetDate: '2026-02-31', dailyIncome: 1000, now}).daysLeft, null);
+    assert.equal(planGoal({banner: 'beginner', targetDate: '2026-12-19', dailyIncome: 1000, now}).projectedCrystals, 0);
+});

@@ -1,11 +1,11 @@
 export const PLANNER_KEY = 'silver-palace.planner.v1';
 export const PLANNER_FORMAT = 'silver-palace-planner';
 export const PLANNER_BANNERS = [
-    {id: 'limited_character', label: 'Ивентовый персонаж', limit: 100},
-    {id: 'limited_weapon', label: 'Ивентовый мотив', limit: 80},
-    {id: 'standard', label: 'Стандартный персонаж', limit: 80},
-    {id: 'standard_weapon', label: 'Стандартный мотив', limit: 80},
-    {id: 'beginner', label: 'Новичковый баннер', limit: 50},
+    {id: 'limited_character', label: 'Ивентовый персонаж', limit: 100, softPity: 66},
+    {id: 'limited_weapon', label: 'Ивентовый мотив', limit: 80, softPity: 66},
+    {id: 'standard', label: 'Стандартный персонаж', limit: 80, softPity: 66},
+    {id: 'standard_weapon', label: 'Стандартный мотив', limit: 80, softPity: 66},
+    {id: 'beginner', label: 'Новичковый баннер', limit: 50, softPity: null},
 ];
 
 export function plannerLimit(banner) {
@@ -36,19 +36,23 @@ export function resolveTargetDate(schedule = [], banner, now = new Date()) {
     return periods.length ? periods[periods.length - 1].end : null;
 }
 
-export function planGoal({banner, progress = null, crystals = 0, tickets = 0, costPerPull = 160, dailyIncome = 0, targetDate = null, now = new Date()}) {
+export function planGoal({banner, progress = null, manualPity = null, crystals = 0, tickets = 0, costPerPull = 160, dailyIncome = 0, targetDate = null, now = new Date()}) {
     const limit = plannerLimit(banner);
     if (limit === null) return null;
-    const cost = nonNegative(costPerPull, 160);
-    const ownedCrystals = nonNegative(crystals);
-    const ownedTickets = nonNegative(tickets);
-    const income = nonNegative(dailyIncome);
+    const cost = Math.max(1, Math.floor(nonNegative(costPerPull, 160)));
+    const ownedCrystals = Math.floor(nonNegative(crystals));
+    const ownedTickets = Math.floor(nonNegative(tickets));
+    const income = Math.floor(nonNegative(dailyIncome));
     let remainingMin;
     let remainingMax;
     let known = true;
     let note = null;
 
-    if (!progress || progress.status === 'empty') {
+    if (manualPity !== null && manualPity !== '' && Number.isFinite(Number(manualPity))) {
+        const pity = Math.min(limit - 1, Math.floor(nonNegative(manualPity)));
+        remainingMin = remainingMax = limit - pity;
+        note = 'Расчёт по указанному вручную прогрессу гаранта.';
+    } else if (!progress || progress.status === 'empty') {
         remainingMin = 1;
         remainingMax = limit;
         known = false;
@@ -89,15 +93,31 @@ export function planGoal({banner, progress = null, crystals = 0, tickets = 0, co
         const [year, month, day] = targetDate.split('-').map(Number);
         const targetTime = Date.UTC(year, month - 1, day);
         const todayTime = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-        if (Number.isFinite(targetTime)) {
+        if (Number.isFinite(targetTime) && new Date(targetTime).toISOString().slice(0, 10) === targetDate) {
             daysLeft = Math.max(0, Math.round((targetTime - todayTime) / 86400000));
             if (daysLeft > 0) dailyNeededMax = Math.ceil(shortfallMax / daysLeft);
             feasible = daysLeft > 0 ? shortfallMax <= income * daysLeft : shortfallMax === 0;
         }
     }
 
+    const projectedCrystals = ownedCrystals + income * (daysLeft ?? 0);
+    const crystalPulls = Math.floor(ownedCrystals / cost);
+    const projectedCrystalPulls = Math.floor(projectedCrystals / cost);
+    const available = ownedTickets + crystalPulls;
+    const projectedAvailable = ownedTickets + projectedCrystalPulls;
+
     return {
         limit,
+        progressMin: limit - remainingMax,
+        progressMax: limit - remainingMin,
+        ownedTickets, ownedCrystals, cost, crystalPulls, available, projectedCrystals, projectedCrystalPulls, projectedAvailable,
+        crystalRemainder: ownedCrystals % cost,
+        projectedRemainder: projectedCrystals % cost,
+        projectedShortfallMin: Math.max(0, crystalsNeededMin - projectedCrystals),
+        projectedShortfallMax: Math.max(0, crystalsNeededMax - projectedCrystals),
+        missingPullsMin: Math.max(0, remainingMin - projectedAvailable),
+        missingPullsMax: Math.max(0, remainingMax - projectedAvailable),
+        sparePulls: Math.max(0, projectedAvailable - remainingMax),
         remainingMin,
         remainingMax,
         known,
@@ -116,7 +136,7 @@ export function planGoal({banner, progress = null, crystals = 0, tickets = 0, co
 
 export function quickCost({pulls = 0, tickets = 0, crystals = 0, costPerPull = 160}) {
     const planned = nonNegative(pulls);
-    const cost = nonNegative(costPerPull, 160);
+    const cost = Math.max(1, Math.floor(nonNegative(costPerPull, 160)));
     const total = Math.max(0, planned - nonNegative(tickets)) * cost;
     return {total, needed: Math.max(0, total - nonNegative(crystals))};
 }
@@ -134,6 +154,9 @@ export function validatePlannerGoal(value) {
         dailyIncome: Math.floor(nonNegative(value.dailyIncome)),
         targetDate: typeof value.targetDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.targetDate) ? value.targetDate : null,
     };
+    if (value.manualPity !== null && value.manualPity !== undefined && value.manualPity !== '' && Number.isFinite(Number(value.manualPity))) {
+        goal.manualPity = Math.min(plannerLimit(goal.banner) - 1, Math.floor(nonNegative(value.manualPity)));
+    }
     return goal;
 }
 
