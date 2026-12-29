@@ -5,7 +5,9 @@ import Tracker from './tracker';
 import TrackerYandexSync from './tracker-yandex-sync';
 import { initializeArchive } from './archive';
 import { initializeTools } from './tools';
+import { initializePlanner } from './tracker-planner';
 import { initializeNavigation } from './navigation';
+import '../css/tracker-planner.css';
 import { loadPageData, prefetchPageData } from './page-data';
 
 const resonanceIcons = {
@@ -153,6 +155,7 @@ function initializePage() {
     const signal = pageController.signal;
     initializeArchive(signal);
     initializeTools(signal);
+    initializePlanner(signal);
     const enhanceArticleImages = initializeImageViewer(signal);
     const bannerCards = document.querySelectorAll('[data-banner-countdown]');
     if (bannerCards.length) {

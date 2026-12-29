@@ -150,3 +150,24 @@ export function luckStatistics(entries, banner, schedule = [], aliases = {}) {
     }
     return {limited, rarities: result};
 }
+
+export function featuredRecord(entries, banner, schedule = [], aliases = {}) {
+    const limited = banner === 'limited_character' || banner === 'limited_weapon';
+    const record = {supported: limited, wins: 0, losses: 0, unknown: 0, total: 0, nextGuaranteed: null, last: null};
+    if (!limited) return record;
+    const fives = entries.filter(item => item.banner === banner && item.rarity === 5).sort((a, b) => a.date.localeCompare(b.date));
+    for (const item of fives) {
+        const reset = resetType(item, banner, schedule, aliases);
+        const outcome = reset === 'reset' ? 'featured' : reset === 'none' ? 'standard' : 'unknown';
+        if (outcome === 'featured') record.wins++;
+        else if (outcome === 'standard') record.losses++;
+        else record.unknown++;
+        record.total++;
+        record.last = {name: item.name, date: item.date, outcome};
+    }
+    if (record.last) {
+        if (record.last.outcome === 'standard') record.nextGuaranteed = true;
+        else if (record.last.outcome === 'featured') record.nextGuaranteed = false;
+    }
+    return record;
+}
