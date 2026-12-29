@@ -233,6 +233,33 @@ class SeoTest extends TestCase
             ->assertSee('property="og:title"', false);
     }
 
+    public function test_motive_catalog_and_entry_expose_indexable_entities_and_correct_navigation(): void
+    {
+        $id = DB::table('content_entries')->insertGetId([
+            'type' => 'motive', 'slug' => 'test-motive', 'status' => 'published',
+            'cover_image' => '/images/articles/example.webp',
+        ]);
+        DB::table('content_translations')->insert([
+            'content_entry_id' => $id, 'locale' => 'ru', 'title' => 'Тестовый мотив',
+            'summary' => '5★ · Герой', 'body' => "## Эффект\n\nОписание",
+            'seo_description' => 'Описание мотива',
+        ]);
+        $path = '/library/motive/test-motive';
+        $catalog = $this->get('/database/motives')->assertOk()->assertSee(route('library.show', ['type' => 'motive', 'slug' => 'test-motive']));
+        $this->assertSame(1, preg_match('~<script type="application/ld\\+json">(.*?)</script>~s', $catalog->getContent(), $matches));
+        $data = json_decode($matches[1], true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('CollectionPage', $data['@type']);
+        $this->assertSame('https://silverpass.site'.$path, $data['mainEntity']['itemListElement'][0]['item']['url']);
+        $page = $this->get($path)->assertOk()->assertSee('← Мотивы')->assertSee(route('catalog.motives'))->assertDontSee('noindex');
+        $this->assertSame(1, preg_match('~<script type="application/ld\\+json">(.*?)</script>~s', $page->getContent(), $matches));
+        $data = json_decode($matches[1], true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('Thing', $data['mainEntity']['@type']);
+        $this->assertSame('Тестовый мотив', $data['mainEntity']['name']);
+        $this->assertSame('https://silverpass.site/images/articles/example.webp', $data['mainEntity']['image']);
+        $this->assertSame('https://silverpass.site/database/motives', $data['breadcrumb']['itemListElement'][1]['item']);
+        $this->get('/sitemap.xml')->assertOk()->assertSee('https://silverpass.site'.$path);
+    }
+
     public function test_character_catalog_contains_public_links_in_initial_html(): void
     {
         $published = DB::table('content_entries')->insertGetId(['type' => 'character', 'slug' => 'visible', 'status' => 'published']);
