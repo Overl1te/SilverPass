@@ -276,14 +276,26 @@ button { cursor: pointer; }
 .site-footer nav a:hover, .site-footer nav button:hover, .site-footer section p a:hover { color: var(--ink); text-decoration-color: var(--gold); }
 .timeline-content + .site-footer { flex: none; padding-block: 10px; }
 .timeline-content + .site-footer > div { display: none; }
-.cookie-notice { position: fixed; z-index: 4; right: max(14px, 3vw); bottom: max(14px, env(safe-area-inset-bottom)); width: min(calc(100% - 28px), 390px); padding: 13px 17px; background: #141d27; border: 1px solid #9f8a65; box-shadow: 0 8px 35px #0008; font-size: 12px; }
-.cookie-notice p strong { color: var(--ink); }
-.cookie-notice p { color: var(--muted); }
-.cookie-notice > div, .cookie-dialog form { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 11px; }
-.cookie-notice .archive-button { min-height: 36px; margin-left: auto; }
+.cookie-notice { position: fixed; z-index: 18; right: max(14px, 2vw); bottom: max(14px, env(safe-area-inset-bottom)); width: min(calc(100% - 28px), 448px); max-height: calc(100dvh - 28px); overflow: auto; padding: 20px; background: #201e25; border: 1px solid #9c835e; border-radius: 6px; box-shadow: 0 8px 32px #0007; font-size: 13px; }
+.cookie-notice h2, .cookie-dialog.cookie-preferences h2 { margin: 0 0 8px; color: var(--gold); font: 600 30px/1.1 var(--display); }
+.cookie-notice p, .cookie-preferences p { margin: 0; color: var(--muted); line-height: 1.55; }
+.cookie-policy-link { display: inline-flex; align-items: center; gap: 5px; width: fit-content; min-height: 28px; margin-top: 5px; font-size: 12px; font-weight: 700; }
+.cookie-policy-link span { font-size: 13px; }
+.cookie-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.cookie-choice { min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid #a68c65; border-radius: 4px; background: #2b272f; color: #eee1cb; font: 700 13px/1.3 var(--body); text-align: center; overflow-wrap: anywhere; transition: background .15s, border-color .15s; }
+.cookie-choice:hover { background: #38313a; border-color: #dac297; }
+.cookie-choice:focus-visible { outline-offset: 3px; }
+.cookie-dialog form { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 11px; }
 .cookie-dialog { max-width: min(calc(100% - 28px), 480px); max-height: calc(100% - 28px); margin: auto; padding: 22px; border: 1px solid #9f8a65; color: var(--ink); background: var(--panel); }
 .cookie-dialog p { margin-top: 10px; }
 .cookie-dialog::backdrop { background: #080d15bb; }
+.cookie-dialog.cookie-preferences { width: min(calc(100% - 28px), 480px); padding: 20px; overflow: auto; border-radius: 6px; color: var(--ink); background: #201e25; font-size: 13px; }
+.cookie-preferences .cookie-status { margin-top: 10px; }
+.cookie-preferences [data-analytics-status] { color: var(--ink); font-weight: 700; }
+.cookie-preferences form { display: grid; gap: 10px; margin-top: 0; }
+.cookie-preferences-close { justify-self: end; min-height: 44px; padding: 0 8px; color: var(--muted); font: 700 13px/1.3 var(--body); }
+.cookie-preferences-close:hover { color: var(--gold); }
+@media (max-width: 460px) { .cookie-choices { grid-template-columns: minmax(0, 1fr); } }
 
 @media (max-width: 850px) {
     .character-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
@@ -311,7 +323,7 @@ button { cursor: pointer; }
     .tracker-stats span { font-size: 11px; }
     .tracker-intro { padding: 14px; grid-template-columns: 1fr; gap: 10px; }
     .tracker-intro > img { height: 108px; mask-image: linear-gradient(180deg, #000 50%, transparent); object-position: center 22%; }
-    .cookie-notice { position: static; width: 100%; border-inline: 0; border-top: 0; box-shadow: none; }
+    .cookie-notice { position: static; width: auto; max-height: none; margin: 12px var(--gutter) 0; padding: 16px; box-shadow: none; }
 }
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
@@ -1457,3 +1469,6 @@ body:has(.tracker-welcome) .tracker-import-arrow {
 .promo-card--expired .promo-status { color: #d3a899; }
 .promo-card .promo-source { font-size: 11px; }
 .promo-official { margin: 0 0 18px; }
+.content .promo-official > a.archive-button { max-width: 100%; color: #211b1b; background: #d8bd8b; text-align: center; text-decoration: none; }
+.content .promo-official > a.archive-button:hover, .content .promo-official > a.archive-button:focus-visible { color: #211b1b; background: #ead4aa; text-decoration: none; }
+.content .promo-official > a.archive-button:active { color: #211b1b; background: #bda071; }

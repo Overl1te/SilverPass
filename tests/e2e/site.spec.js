@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, chromium } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 test.describe('SilverPass smoke', () => {
@@ -99,6 +99,16 @@ test('analytics consent is explicit, persistent and can be refused in settings',
     const key = 'silverpass-analytics-consent-v1';
     const notice = page.locator('[data-cookie-notice]');
     await expect(notice).toBeVisible();
+    await expect(notice.getByRole('heading', { name: 'Cookies и аналитика' })).toBeVisible();
+    await expect(notice.getByRole('link', { name: 'Политика cookies' })).toHaveAttribute('href', /\/cookies$/);
+    const necessary = notice.getByRole('button', { name: 'Только необходимые' });
+    const accept = notice.getByRole('button', { name: 'Разрешить аналитику' });
+    const [left, right] = await Promise.all([necessary.boundingBox(), accept.boundingBox()]);
+    expect(left.y).toBeCloseTo(right.y, 0);
+    expect(left.width).toBeCloseTo(right.width, 0);
+    expect(left.height).toBeGreaterThanOrEqual(44);
+    await expect(necessary).toHaveCSS('background-image', 'none');
+    await expect(accept).toHaveCSS('background-color', await necessary.evaluate(button => getComputedStyle(button).backgroundColor));
     expect(await page.evaluate(key => localStorage.getItem(key), key)).toBeNull();
     await notice.getByRole('button', {name:'Только необходимые'}).click();
     await expect(notice).toBeHidden();
@@ -108,6 +118,10 @@ test('analytics consent is explicit, persistent and can be refused in settings',
     await page.locator('main [data-cookie-open]').click();
     const dialog = page.locator('[data-cookie-dialog]');
     await expect(dialog).toBeVisible();
+    await expect(dialog.locator('[data-analytics-status]')).toHaveText('Аналитика выключена.');
+    await dialog.getByRole('button', { name: 'Закрыть' }).click();
+    expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe('declined');
+    await page.locator('main [data-cookie-open]').click();
     await dialog.getByRole('button', {name:'Разрешить аналитику'}).click();
     expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe('accepted');
     await page.locator('main [data-cookie-open]').click();
@@ -133,4 +147,101 @@ test('timeline version entries render without the removed synthetic city backdro
     await expect.poll(() => event.evaluate(element => getComputedStyle(element, '::before').backgroundImage)).toBe('none');
     await event.click();
     await expect(page.locator('.timeline-dialog[open] h2')).toBeVisible();
+});
+
+
+test('Metrika tag is absent until explicit consent and stays off after revocation', async ({}, testInfo) => {
+    // Use the real local Laravel application through a loopback-only browser alias.
+    // This exercises the production-host guard, while the Metrika endpoint is mocked.
+    const local = new URL(testInfo.project.use.baseURL);
+    expect(['127.0.0.1', 'localhost']).toContain(local.hostname);
+    const origin = new URL(local);
+    origin.hostname = 'silverpass.site';
+    const browser = await chromium.launch({ args: ['--host-resolver-rules=MAP silverpass.site 127.0.0.1', '--no-proxy-server'] });
+    const context = await browser.newContext({ serviceWorkers: 'block' });
+    let tagRequests = 0;
+    await context.route('https://mc.yandex.ru/**', async route => {
+        if (new URL(route.request().url()).pathname === '/metrika/tag.js') {
+            tagRequests++;
+        }
+        await route.fulfill({ status: 200, contentType: 'application/javascript', body: '/* mocked Metrika; no network events */' });
+    });
+    const page = await context.newPage();
+    const consent = 'silverpass-analytics-consent-v1';
+    const notice = page.locator('[data-cookie-notice]');
+    const tag = page.locator('script[src*="mc.yandex.ru/metrika/tag.js"]');
+    try {
+        await page.goto(new URL('/', origin).href);
+        await expect(page.locator('h1')).toHaveText('История откровений');
+        await expect(notice).toBeVisible();
+        await page.waitForLoadState('networkidle');
+        expect(tagRequests).toBe(0);
+        await expect(tag).toHaveCount(0);
+        expect(await page.evaluate(() => typeof window.ym)).toBe('undefined');
+
+        await notice.getByRole('button', { name: 'Только необходимые' }).click();
+        await page.goto(new URL('/guides', origin).href);
+        await page.waitForLoadState('networkidle');
+        await expect(notice).toBeHidden();
+        expect(tagRequests).toBe(0);
+        await expect(tag).toHaveCount(0);
+
+        await page.evaluate(key => localStorage.removeItem(key), consent);
+        await page.goto(new URL('/', origin).href);
+        await expect(notice).toBeVisible();
+        await page.waitForLoadState('networkidle');
+        expect(tagRequests).toBe(0);
+        await notice.getByRole('button', { name: 'Разрешить аналитику' }).click();
+        await expect.poll(() => tagRequests).toBe(1);
+        await expect(tag).toHaveCount(1);
+        expect(await page.evaluate(key => localStorage.getItem(key), consent)).toBe('accepted');
+        expect(await page.evaluate(() => window.ym.a.map(call => call[1]))).toEqual(['init', 'hit']);
+
+        await page.goto(new URL('/guides', origin).href);
+        await expect(notice).toBeHidden();
+        await expect.poll(() => tagRequests).toBe(2);
+        expect(await page.evaluate(() => window.ym.a.map(call => call[1]))).toEqual(['init', 'hit', 'reachGoal']);
+
+        await page.locator('.site-nav a', { hasText: 'Настройки' }).click();
+        await expect(page).toHaveURL(/\/settings$/);
+        await page.locator('main [data-cookie-open]').click();
+        await page.locator('[data-cookie-dialog]').getByRole('button', { name: 'Только необходимые' }).click();
+        await expect.poll(() => page.evaluate(key => localStorage.getItem(key), consent)).toBe('declined');
+        await page.goto(new URL('/guides', origin).href);
+        await page.waitForLoadState('networkidle');
+        expect(tagRequests).toBe(2);
+        await expect(tag).toHaveCount(0);
+        expect(await page.evaluate(() => typeof window.ym)).toBe('undefined');
+    } finally {
+        await browser.close();
+    }
+});
+
+
+test('official activation link has readable contrast in normal, hover and keyboard-focus states', async ({ page }) => {
+    await page.goto('/promocodes');
+    const activation = page.getByRole('link', { name: 'Официальная активация кода ↗' });
+    await expect(activation).toBeVisible();
+    const contrast = () => activation.evaluate(element => {
+        const style = getComputedStyle(element);
+        const luminance = value => {
+            const channels = value.match(/[\d.]+/g).slice(0, 3).map(Number).map(channel => {
+                const srgb = channel / 255;
+                return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+        };
+        const [text, background] = [luminance(style.color), luminance(style.backgroundColor)];
+        return (Math.max(text, background) + 0.05) / (Math.min(text, background) + 0.05);
+    });
+    await expect(activation).toHaveCSS('background-image', 'none');
+    expect(await contrast()).toBeGreaterThanOrEqual(4.5);
+    await activation.hover();
+    await expect(activation).toHaveCSS('background-color', 'rgb(234, 212, 170)');
+    expect(await contrast()).toBeGreaterThanOrEqual(4.5);
+    await page.mouse.move(0, 0);
+    await page.keyboard.press('Tab');
+    await activation.focus();
+    await expect.poll(() => activation.evaluate(element => element.matches(':focus-visible'))).toBe(true);
+    expect(await contrast()).toBeGreaterThanOrEqual(4.5);
 });
