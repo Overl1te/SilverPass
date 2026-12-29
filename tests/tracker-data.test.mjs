@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mergeEntries, mergeImportedEntries, guaranteeProgress, describeHistory, luckStatistics, parseBackup, serializeBackup } from '../resources/js/tracker-data.js';
+import { mergeEntries, mergeImportedEntries, initialHistoryBanner, isHistoryDate, guaranteeProgress, describeHistory, luckStatistics, parseBackup, serializeBackup } from '../resources/js/tracker-data.js';
 
 const first = {id:'record-1', name:'Hugin', account:'main', banner:'standard', rarity:5, date:'2026-12-12T12:30'};
 const second = {id:'record-2', name:'Motive', account:'second', banner:'limited_weapon', rarity:4, date:'2026-12-12T13:30'};
@@ -157,4 +157,17 @@ test('reimport restores seconds without duplicating existing records', () => {
     const merged = mergeImportedEntries([original], [precise]);
     assert.deepEqual(merged, [precise]);
     assert.deepEqual(parseBackup(serializeBackup(merged)), [precise]);
+});
+
+test('backup validation rejects impossible dates instead of silently shifting them', () => {
+    for (const date of ['2026-02-30T12:00', '2026-12-25T24:00', '2026-12-25T12:00:60']) {
+        assert.throws(() => parseBackup(serializeBackup([{...first, date}])));
+    }
+    assert.equal(isHistoryDate('2028-02-29T12:00:00'), true);
+});
+
+test('first view opens the populated banner belonging to the selected account', () => {
+    assert.equal(initialHistoryBanner([first, second], 'main'), 'standard');
+    assert.equal(initialHistoryBanner([first, second], 'second'), 'limited_weapon');
+    assert.equal(initialHistoryBanner([first, second], 'missing'), 'limited_character');
 });

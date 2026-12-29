@@ -710,6 +710,9 @@ button { cursor: pointer; }
 .tracker-import-form textarea { width: 100%; padding: 10px 12px; background: #17171d; color: var(--ink); border: 1px solid #a78c6580; resize: vertical; }
 .tracker-import-actions { display: flex; justify-content: end; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 24px; }
 .tracker-import-actions p { color: var(--muted); font-size: 13px; }
+.tracker-import-outcome { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; padding: 14px; border: 1px solid var(--line); }
+.tracker-import-outcome p { flex: 1 1 240px; color: var(--ink); font-size: 14px; line-height: 1.6; }
+.tracker-welcome-copy .tracker-button { display: inline-flex; margin-top: 18px; }
 @media (max-width: 600px) { .tracker-import-step { grid-template-columns: 30px minmax(0, 1fr); gap: 10px; }.tracker-step-number { width: 28px; height: 28px; }.tracker-import-actions .tracker-button { width: 100%; } }
 
 .tracker-history-count { color: var(--muted); font-size: 12px; }

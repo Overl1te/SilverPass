@@ -1,12 +1,24 @@
 export const STORAGE_KEY = 'silver-palace.history.v1';
 export const BANNERS = ['limited_character', 'limited_weapon', 'standard', 'standard_weapon', 'beginner', 'other'];
 
+export function isHistoryDate(value) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/.test(value)) return false;
+    const precise = value.length === 16 ? value + ':00' : value;
+    const parsed = new Date(precise + 'Z');
+    return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 19) === precise;
+}
+
+export function initialHistoryBanner(entries, account) {
+    const populated = new Set(entries.filter(entry => entry.account === account).map(entry => entry.banner));
+    return BANNERS.find(banner => populated.has(banner)) ?? BANNERS[0];
+}
+
 function isValidEntry(entry) {
     return entry && typeof entry === 'object' && typeof entry.id === 'string' && entry.id.length > 0 && entry.id.length <= 100
         && typeof entry.name === 'string' && entry.name.trim().length > 0 && entry.name.length <= 150
         && typeof entry.account === 'string' && entry.account.trim().length > 0 && entry.account.length <= 100
         && BANNERS.includes(entry.banner) && [3, 4, 5].includes(entry.rarity)
-        && typeof entry.date === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/.test(entry.date) && !Number.isNaN(Date.parse(entry.date));
+        && isHistoryDate(entry.date);
 }
 
 export function validateBackup(value) {
