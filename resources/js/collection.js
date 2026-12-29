@@ -1,6 +1,6 @@
 import localizedNames from './tracker-names.json';
 import {parseBackup} from './tracker-data.js';
-import {COLLECTION_KEY, collectionStats, historyOwnedKeys, isItemOwned, readCollection, saveCollection, toggleManualItem} from './collection-data.js';
+import {COLLECTION_KEY, collectionItemHidden, collectionStats, historyOwnedKeys, isItemOwned, readCollection, saveCollection, toggleManualItem} from './collection-data.js';
 import '../css/collection.css';
 
 const HISTORY_KEY = 'silver-palace.history.v1';
@@ -121,7 +121,7 @@ export function initializeCollection(signal) {
             badge.textContent = status.owned ? (status.auto && !status.manual ? 'Есть · по истории' : 'Есть') : '';
             badge.hidden = !status.owned;
             element.classList.toggle('collection-owned', status.owned);
-            element.classList.toggle('collection-hidden', filterMissing && !status.owned);
+            element.classList.toggle('collection-hidden', collectionItemHidden(status.owned, filterMissing));
         }
         document.querySelectorAll('[data-collection-entry]').forEach(renderEntry);
         renderToolbar(items);
