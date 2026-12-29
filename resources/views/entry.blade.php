@@ -72,6 +72,17 @@
 @endif
 @if($entry->summary && ! $profile)<p class="entry-summary">{{ $entry->summary }}</p>@endif
 @if($entry->body)<div class="entry-body">@if($entryContents)<div class="entry-inline-toc">{!! $entryContents !!}</div>@endif{!! $entryHtml !!}</div>@endif
+@if($entry->type === 'motive' && ($relatedEntries ?? collect())->isNotEmpty())
+<nav class="related-links" aria-label="Другие мотивы класса">
+    <strong>Другие мотивы этого класса</strong>
+    <ul>
+        @foreach($relatedEntries as $related)
+            <li><a href="{{ route('library.show', ['type' => 'motive', 'slug' => $related->slug]) }}">{{ $related->title }}</a></li>
+        @endforeach
+        <li><a href="{{ route('catalog.motives') }}">Сравнить все мотивы</a></li>
+    </ul>
+</nav>
+@endif
 @if(in_array($entry->type, ['guide', 'character'], true))
     @include('related-links', ['relatedEntries' => $relatedEntries ?? [], 'relatedTools' => $entry->type === 'character' || str_ends_with($entry->slug, '-bild-gayd') ? ['catalog.motives' => 'Мотивы Silver Palace', 'catalog.agnisias' => 'Агнисии', 'catalog.insights' => 'Озарения', 'tier-list' => 'Тир-лист персонажей'] : ['map' => 'Интерактивная карта Сильвернии', 'promocodes' => 'Промокоды Silver Palace', 'calculator' => 'Калькулятор откровений', 'tracker.import' => 'Импорт истории откровений']])
 @endif
