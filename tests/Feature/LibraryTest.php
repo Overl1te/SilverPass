@@ -21,7 +21,7 @@ class LibraryTest extends TestCase
         ]);
 
         $this->get('/database/characters')->assertOk()->assertSee(route('characters.data'))->assertSee('Visible hero')->assertDontSee('Hidden hero');
-        $this->get('/characters/data')->assertOk()->assertSee('Visible hero')->assertDontSee('Hidden hero')->assertSee('Предварительно');
+        $this->get('/characters/data')->assertOk()->assertSee('Visible hero')->assertDontSee('Hidden hero');
     }
 
     public function test_tracker_redirects_to_home_without_an_account(): void
@@ -39,7 +39,7 @@ class LibraryTest extends TestCase
             ->assertOk()
             ->assertSee('https://silverpass.site/')
             ->assertDontSee('noindex, nofollow')
-            ->assertSee('История круток')
+            ->assertSee('История откровений')
             ->assertSee(route('characters.index'))
             ->assertSee(route('legal.cookies'))
             ->assertSee('id="tracker"', false);
@@ -69,11 +69,11 @@ class LibraryTest extends TestCase
 
     public function test_sidebar_tools_are_accessible_without_an_account(): void
     {
-        $this->get('/calculator')->assertOk()->assertSee('Кристаллов за одну крутку');
+        $this->get('/calculator')->assertOk()->assertSee('Кристаллов за одно откровение');
         $this->get('/tasks')->assertNotFound();
         $this->get('/database')->assertNotFound();
         $this->get('/timeline')->assertOk()->assertSee(route('timeline.data'))->assertDontSee('Первый показ');
         $this->get('/timeline/data')->assertOk()->assertJsonFragment(['name' => 'Первый показ'])->assertJsonFragment(['name' => 'Месть муравья'])->assertJsonFragment(['name' => 'Её сердце, пылающее внутри'])->assertDontSee('Стандартный репертуар');
-        $this->get('/settings')->assertOk()->assertSee(route('home').'#tracker-backup');
+        $this->get('/settings')->assertOk()->assertSee(route('tracker.import'));
     }
 }

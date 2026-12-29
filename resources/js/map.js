@@ -1,3 +1,6 @@
+import {buildMapUrl, mergeFound, parseFound, parseMapParams, parseProgress, progressStats, serializeProgress} from './map-data.js';
+import '../css/map-enhancements.css';
+
 export function initializeMap() {
 const root = document.querySelector('#interactive-map');
 if (root && !root.dataset.initialized) {
@@ -36,8 +39,49 @@ if (root && !root.dataset.initialized) {
     stage.insertBefore(districtLayer, markers);
     let selectedFloor = 0;
     let selectedSubfloor = 1;
-    let found; try { found = new Set(JSON.parse(localStorage.getItem('silverpass-map-found') || '[]')); } catch { found = new Set(); }
+    let found; try { found = new Set(parseFound(localStorage.getItem('silverpass-map-found') || '[]')); } catch { found = new Set(); }
+    let knownIds = new Set();
+    let currentMarker = null;
     let active = new Set([5, 22, 26, 27, 28, 29]), data, scale = 1, x = 0, y = 0, drag;
+    function persistFound(notify = true) {
+        try { localStorage.setItem('silverpass-map-found', JSON.stringify([...found])); } catch {}
+        if (notify) window.dispatchEvent(new Event('silverpass-preferences-changed'));
+    }
+    function reloadFoundFromStorage() {
+        try { found = new Set(parseFound(localStorage.getItem('silverpass-map-found') || '[]')); } catch { found = new Set(); }
+    }
+    function setProgressStatus(text) {
+        const node = el('progress-status');
+        if (node) node.textContent = text;
+    }
+    function updateProgress() {
+        const stats = progressStats(found, knownIds);
+        const progress = el('progress');
+        if (progress) progress.textContent = stats.total ? `Найдено ${stats.found} из ${stats.total} (${stats.percent}%)` : 'Прогресс пока недоступен';
+        const bar = el('progress-bar');
+        if (bar) bar.style.width = `${stats.percent}%`;
+        return stats;
+    }
+    function updateUrl({level = selectedFloor, floor = selectedFloor === 1 ? selectedSubfloor : null, marker = currentMarker} = {}) {
+        try { history.replaceState(null, '', buildMapUrl(location.href, {level, floor, marker})); } catch {}
+    }
+    function hideDetail() {
+        detail.hidden = true;
+        if (currentMarker !== null) {
+            currentMarker = null;
+            updateUrl({level: selectedFloor, floor: selectedFloor === 1 ? selectedSubfloor : null, marker: null});
+        }
+    }
+    async function copyText(text) {
+        try { await navigator.clipboard.writeText(text); return true; } catch {}
+        const area = document.createElement('textarea');
+        area.value = text; area.readOnly = true; area.style.position = 'fixed'; area.style.opacity = '0';
+        document.body.append(area); area.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch {}
+        area.remove();
+        return ok;
+    }
     el('base').src = `${assets}/overview.webp`;
     let viewportWidth = viewport.clientWidth;
     const resizeObserver = new ResizeObserver(() => {
@@ -80,8 +124,16 @@ if (root && !root.dataset.initialized) {
         detail.replaceChildren();
         const heading = document.createElement('div'); heading.className = 'map-detail-heading';
         const category = document.createElement('span'); category.textContent = points.length === 1 ? names[points[0][1]] : `Метки рядом · ${points.length}`;
-        const close = document.createElement('button'); close.type = 'button'; close.className = 'map-detail-close'; close.textContent = '×'; close.setAttribute('aria-label', 'Закрыть'); close.onclick = () => { detail.hidden = true; };
-        heading.append(category, close); detail.append(heading);
+        const actions = document.createElement('div'); actions.className = 'map-detail-heading-actions';
+        const copy = document.createElement('button'); copy.type = 'button'; copy.className = 'map-detail-copy'; copy.textContent = 'Ссылка'; copy.setAttribute('aria-label', 'Скопировать ссылку на метку');
+        copy.onclick = async () => {
+            const ok = await copyText(location.href);
+            copy.textContent = ok ? 'Скопировано' : 'Не удалось';
+            setTimeout(() => { copy.textContent = 'Ссылка'; }, 2000);
+        };
+        const close = document.createElement('button'); close.type = 'button'; close.className = 'map-detail-close'; close.textContent = '×'; close.setAttribute('aria-label', 'Закрыть'); close.onclick = () => { hideDetail(); };
+        actions.append(copy, close);
+        heading.append(category, actions); detail.append(heading);
         const list = document.createElement('div'); list.className = 'map-detail-list';
         for (const [id, type, px, py, title] of points) {
             const item = document.createElement('div'); item.className = 'map-detail-item';
@@ -90,7 +142,7 @@ if (root && !root.dataset.initialized) {
             const text = document.createElement('div'); const label = document.createElement('strong'); label.textContent = title || names[type];
             const status = document.createElement('small'); status.textContent = found.has(id) ? 'Найдено' : 'Не найдено'; text.append(label, status); identity.append(icon, text);
             const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'map-detail-action'; toggle.textContent = found.has(id) ? 'Вернуть на карту' : 'Отметить найденным';
-            toggle.onclick = () => { found.has(id) ? found.delete(id) : found.add(id); try { localStorage.setItem('silverpass-map-found', JSON.stringify([...found])); } catch {} detail.hidden = true; render(); };
+            toggle.onclick = () => { found.has(id) ? found.delete(id) : found.add(id); persistFound(); hideDetail(); render(); };
             item.append(identity, toggle);
             if (selectedFloor === 1) { const note = document.createElement('small'); note.className = 'map-floor-note'; note.textContent = 'Этаж этой метки не указан'; item.append(note); }
             if (points.length === 1 && type !== 22) {
@@ -103,10 +155,14 @@ if (root && !root.dataset.initialized) {
             list.append(item);
         }
         detail.append(list);
-        const bounds = viewport.getBoundingClientRect(), point = button.getBoundingClientRect();
-        const left = Math.max(8, Math.min(bounds.width - detail.offsetWidth - 8, point.left - bounds.left + point.width + 10));
-        const top = Math.max(8, Math.min(bounds.height - detail.offsetHeight - 8, point.top - bounds.top));
-        detail.style.left = `${left}px`; detail.style.top = `${top}px`;
+        if (button) {
+            const bounds = viewport.getBoundingClientRect(), point = button.getBoundingClientRect();
+            const left = Math.max(8, Math.min(bounds.width - detail.offsetWidth - 8, point.left - bounds.left + point.width + 10));
+            const top = Math.max(8, Math.min(bounds.height - detail.offsetHeight - 8, point.top - bounds.top));
+            detail.style.left = `${left}px`; detail.style.top = `${top}px`;
+        } else {
+            detail.style.left = '12px'; detail.style.top = '12px';
+        }
     }
     let expandedGroupKey = null;
     function render() {
@@ -152,13 +208,13 @@ if (root && !root.dataset.initialized) {
                 button.addEventListener('click', () => {
                     if (group.points.length <= 12) {
                         expandedGroupKey = groupKey(group);
-                        detail.hidden = true;
+                        hideDetail();
                         render();
                         return;
                     }
                     expandedGroupKey = null;
                     const rect = viewport.getBoundingClientRect(), next = Math.min(maxScale, scale * 2);
-                    x = rect.width / 2 - group.x * next; y = rect.height / 2 - group.y * next; scale = next; detail.hidden = true; transform(); render();
+                    x = rect.width / 2 - group.x * next; y = rect.height / 2 - group.y * next; scale = next; hideDetail(); transform(); render();
                 });
             } else {
                 const image = document.createElement('img'); image.src = `${assets}/icons/${keys[category]}.webp`; image.alt = ''; image.draggable = false; button.append(image);
@@ -169,13 +225,16 @@ if (root && !root.dataset.initialized) {
                         selectFloor(undergroundFloors.get(id));
                         return;
                     }
+                    currentMarker = String(id);
+                    updateUrl({level: selectedFloor, floor: selectedFloor === 1 ? selectedSubfloor : null, marker: currentMarker});
                     openMenu(button, group.points);
                 });
             }
             fragment.append(button);
         }
         markers.replaceChildren(fragment);
-        el('count').textContent = `Показано: ${visible.length} · найдено: ${found.size}`;
+        const progress = updateProgress();
+        el('count').textContent = `Показано: ${visible.length} · найдено: ${progress.found} из ${progress.total} (${progress.percent}%)`;
     }
     const categoryGroups = [
         { name: 'Места', categories: [22, 23, 24, 25, 26] },
@@ -192,7 +251,7 @@ if (root && !root.dataset.initialized) {
         el('all').textContent = active.size ? 'Скрыть все' : 'Показать все';
         el('filter-total').textContent = `${active.size} / ${names.length}`;
     }
-    function updateFilters() { syncFilters(); detail.hidden = true; render(); }
+    function updateFilters() { syncFilters(); hideDetail(); render(); }
     function createFilters() {
         for (const group of categoryGroups) {
             const section = document.createElement('section'); section.className = 'map-category-group';
@@ -238,12 +297,20 @@ if (root && !root.dataset.initialized) {
             }
         }
         mapData.floors[0] = surface.filter(point => !matchedSurfaceIds.has(point[0]));
-        try { localStorage.setItem('silverpass-map-found', JSON.stringify([...found])); } catch {}
+        persistFound(false);
         return mapData;
     }
-    fetch(`${assets}/city.json`).then(response => { if (!response.ok) throw new Error(); return response.json(); }).then(json => { data = reconcileUndergroundDuplicates(json); createFilters(); reset(true); }).catch(() => { el('count').textContent = 'Не удалось загрузить данные карты'; });
+    fetch(`${assets}/city.json`).then(response => { if (!response.ok) throw new Error(); return response.json(); }).then(json => {
+        data = reconcileUndergroundDuplicates(json);
+        knownIds = new Set(data.floors.flat().map(point => point[0]));
+        found = new Set([...found].filter(id => knownIds.has(id)));
+        createFilters();
+        reset(true);
+        applyDeepLink();
+        updateProgress();
+    }).catch(() => { el('count').textContent = 'Не удалось загрузить данные карты'; });
     const levelMenu = el('level-menu');
-    function selectFloor(floor) {
+    function selectFloor(floor, {updateLink = true} = {}) {
         expandedGroupKey = null;
         selectedFloor = floor;
         el('floor-controls').hidden = floor !== 1;
@@ -252,21 +319,115 @@ if (root && !root.dataset.initialized) {
         options.forEach(option => option.setAttribute('aria-pressed', String(option === selected)));
         el('level-name').textContent = selected.textContent;
         levelMenu.open = false;
-        detail.hidden = true;
+        hideDetail();
         if (data) render();
+        if (updateLink) updateUrl({level: floor, floor: floor === 1 ? selectedSubfloor : null, marker: null});
     }
     for (const button of root.querySelectorAll('[data-map-level]')) {
         button.addEventListener('click', () => selectFloor(Number(button.dataset.mapLevel)));
     }
+    function findPoint(id) {
+        if (!data) return null;
+        for (let floor = 0; floor < data.floors.length; floor++) {
+            const point = data.floors[floor].find(item => String(item[0]) === String(id));
+            if (point) return {point, floor};
+        }
+        return null;
+    }
+    function centerOnPoint(px, py) {
+        const rect = viewport.getBoundingClientRect();
+        x = rect.width / 2 - px * 6144 * scale;
+        y = rect.height / 2 - py * 4096 * scale;
+        transform();
+    }
+    function openMarkerById(id) {
+        const match = findPoint(id);
+        if (!match) return false;
+        if (selectedFloor !== match.floor) selectFloor(match.floor, {updateLink: false});
+        centerOnPoint(match.point[2], match.point[3]);
+        currentMarker = String(match.point[0]);
+        render();
+        updateUrl({level: selectedFloor, floor: selectedFloor === 1 ? selectedSubfloor : null, marker: currentMarker});
+        openMenu(null, [match.point]);
+        return true;
+    }
+    function applyDeepLink() {
+        const params = parseMapParams(location.search);
+        if (params.level !== null && data && params.level < data.floors.length) {
+            selectFloor(params.level, {updateLink: false});
+            if (params.level === 1 && params.floor !== null) {
+                selectedSubfloor = params.floor;
+                root.querySelectorAll('[data-map-subfloor]').forEach(option => option.setAttribute('aria-pressed', String(Number(option.dataset.mapSubfloor) === selectedSubfloor)));
+                render();
+            }
+        }
+        if (params.marker) openMarkerById(params.marker);
+        else updateUrl({level: selectedFloor, floor: selectedFloor === 1 ? selectedSubfloor : null, marker: null});
+    }
+    function zoomBy(factor) {
+        const rect = viewport.getBoundingClientRect();
+        const cx = rect.width / 2, cy = rect.height / 2;
+        const minScale = Math.min(viewport.clientWidth / 6144, viewport.clientHeight / 4096);
+        const next = Math.max(minScale, Math.min(maxScale, scale * factor));
+        x = cx - (cx - x) * next / scale;
+        y = cy - (cy - y) * next / scale;
+        scale = next;
+        hideDetail();
+        transform(); render();
+    }
     root.querySelectorAll('[data-map-subfloor]').forEach(button => button.addEventListener('click', () => {
         selectedSubfloor = Number(button.dataset.mapSubfloor);
         root.querySelectorAll('[data-map-subfloor]').forEach(option => option.setAttribute('aria-pressed', String(option === button)));
-        detail.hidden = true;
+        hideDetail();
         render();
+        updateUrl({level: selectedFloor, floor: selectedSubfloor, marker: null});
     }));
     root.addEventListener('pointerdown', event => { if (!levelMenu.contains(event.target)) levelMenu.open = false; });
     levelMenu.addEventListener('keydown', event => { if (event.key === 'Escape') { levelMenu.open = false; levelMenu.querySelector('summary').focus(); } });
-    el('hide-found').onchange = () => { detail.hidden = true; render(); }; el('reset').onclick = () => reset();
+    el('hide-found').onchange = () => { hideDetail(); render(); }; el('reset').onclick = () => { hideDetail(); reset(); };
+    root.querySelectorAll('[data-map-zoom]').forEach(button => button.addEventListener('click', () => zoomBy(button.dataset.mapZoom === 'in' ? 1.25 : 0.8)));
+    root.querySelector('[data-map-export]')?.addEventListener('click', () => {
+        const blob = new Blob([serializeProgress([...found])], {type: 'application/json'});
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url; link.download = 'silverpass-map-progress.json';
+        document.body.append(link); link.click(); link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setProgressStatus(`Экспортировано меток: ${found.size}.`);
+    });
+    const importInput = root.querySelector('[data-map-import]');
+    importInput?.addEventListener('change', async () => {
+        const file = importInput.files?.[0];
+        importInput.value = '';
+        if (!file) return;
+        if (file.size > 250000) { setProgressStatus('Файл слишком большой для импорта прогресса.'); return; }
+        let text = '';
+        try { text = await file.text(); } catch { setProgressStatus('Не удалось прочитать файл прогресса.'); return; }
+        const parsed = parseProgress(text, knownIds);
+        if (!parsed.ok) { setProgressStatus('Не удалось прочитать файл прогресса. Выберите JSON, экспортированный из SilverPass.'); return; }
+        const merged = mergeFound([...found], parsed.found);
+        const added = merged.length - found.size;
+        found = new Set(merged);
+        persistFound();
+        hideDetail();
+        render();
+        updateProgress();
+        setProgressStatus(`Импорт завершён: добавлено меток — ${added}${parsed.ignored ? `, пропущено — ${parsed.ignored}` : ''}.`);
+    });
+    root.querySelector('[data-map-clear]')?.addEventListener('click', () => {
+        if (!found.size) { setProgressStatus('Отмеченных меток пока нет.'); return; }
+        if (!window.confirm('Сбросить все отметки найденных меток?')) return;
+        found = new Set();
+        persistFound();
+        hideDetail();
+        render();
+        updateProgress();
+        setProgressStatus('Отметки найденных меток сброшены.');
+    });
+    window.addEventListener('silverpass-preferences-synced', () => { reloadFoundFromStorage(); hideDetail(); render(); updateProgress(); });
+    window.addEventListener('storage', event => {
+        if (event.key === 'silverpass-map-found' || event.key === null) { reloadFoundFromStorage(); hideDetail(); render(); updateProgress(); }
+    });
     el('search').oninput = e => {
         const query = e.target.value.trim().toLocaleLowerCase('ru');
         for (const section of el('categories').children) {
@@ -276,14 +437,14 @@ if (root && !root.dataset.initialized) {
         }
     };
     el('all').onclick = () => { active = new Set(active.size ? [] : names.map((_, i) => i)); updateFilters(); };
-    viewport.addEventListener('wheel', e => { e.preventDefault(); expandedGroupKey = null; el('detail').hidden = true; const rect = viewport.getBoundingClientRect(), px = e.clientX - rect.left, py = e.clientY - rect.top, next = Math.max(Math.min(viewport.clientWidth / 6144, viewport.clientHeight / 4096), Math.min(maxScale, scale * (e.deltaY < 0 ? 1.2 : 1 / 1.2))); x = px - (px - x) * next / scale; y = py - (py - y) * next / scale; scale = next; transform(); render(); }, {passive:false});
+    viewport.addEventListener('wheel', e => { e.preventDefault(); expandedGroupKey = null; hideDetail(); const rect = viewport.getBoundingClientRect(), px = e.clientX - rect.left, py = e.clientY - rect.top, next = Math.max(Math.min(viewport.clientWidth / 6144, viewport.clientHeight / 4096), Math.min(maxScale, scale * (e.deltaY < 0 ? 1.2 : 1 / 1.2))); x = px - (px - x) * next / scale; y = py - (py - y) * next / scale; scale = next; transform(); render(); }, {passive:false});
     let pinch = null;
     viewport.addEventListener('touchstart', event => {
         if (event.touches.length !== 2) return;
         const [a, b] = event.touches, rect = viewport.getBoundingClientRect();
         pinch = { distance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), scale, x, y, cx: (a.clientX + b.clientX) / 2 - rect.left, cy: (a.clientY + b.clientY) / 2 - rect.top };
         drag = null;
-        detail.hidden = true;
+        hideDetail();
     }, { passive: true });
     viewport.addEventListener('touchmove', event => {
         if (!pinch || event.touches.length !== 2) return;
@@ -319,7 +480,7 @@ if (root && !root.dataset.initialized) {
         if (!drag.moved && Math.hypot(dx, dy) < 5) return;
         if (!drag.moved) {
             drag.moved = true;
-            detail.hidden = true;
+            hideDetail();
             viewport.setPointerCapture(event.pointerId);
         }
         x = drag.x + dx; y = drag.y + dy; transform();

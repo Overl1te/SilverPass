@@ -8,7 +8,9 @@ import { parseHistoryHar } from './tracker-har';
 import TrackerImageImport from './tracker-image-import';
 const PHOTO_IMPORT_ENABLED = false;
 import { addImageRows } from './tracker-image-data';
-import { BANNERS, STORAGE_KEY, mergeEntries, mergeImportedEntries, guaranteeProgress, describeHistory, luckStatistics, parseBackup, serializeBackup } from './tracker-data';
+import { BANNERS, STORAGE_KEY, mergeEntries, mergeImportedEntries, guaranteeProgress, describeHistory, luckStatistics, featuredRecord, parseBackup, serializeBackup } from './tracker-data';
+import { readPlanner } from './planner-data';
+import { buildShareSummary, shareOrDownloadCard } from './tracker-share';
 
 const bannerLabels = {limited_character: 'Ивентовый баннер', limited_weapon: 'Ивентовый мотив', standard: 'Стандартный баннер', standard_weapon: 'Стандартный мотив', beginner: 'Новичковый', other: 'Другие'};
 const t = (key) => bannerLabels[key] ?? window.trackerText[`tracker.${key}`] ?? key;
@@ -53,6 +55,9 @@ export default function Tracker() {
     const allImportBannersSelected = importBanners.length === importBannerOptions.length;
     const includesImportBanner = (banner) => importBanners.includes(banner) || (banner === 'other' && allImportBannersSelected);
     const [progress, setProgress] = useState('');
+    const [shareStatus, setShareStatus] = useState('');
+    const [sharing, setSharing] = useState(false);
+    const [plannerGoal, setPlannerGoal] = useState(() => { try { return readPlanner(); } catch { return null; } });
     const [commandCopied, setCommandCopied] = useState(false);
     const [linuxCommandCopied, setLinuxCommandCopied] = useState(false);
     const [domainCopyStatus, setDomainCopyStatus] = useState('');
@@ -74,6 +79,13 @@ export default function Tracker() {
         const onSynced = () => { try { setEntries(readEntries()); } catch { setMessage(t('storage_error')); } };
         window.addEventListener('tracker-history-synced', onSynced);
         return () => { window.removeEventListener('storage', onStorage); window.removeEventListener('tracker-history-synced', onSynced); };
+    }, []);
+
+    useEffect(() => {
+        const refreshPlanner = () => { try { setPlannerGoal(readPlanner()); } catch { setPlannerGoal(null); } };
+        window.addEventListener('silverpass-preferences-synced', refreshPlanner);
+        window.addEventListener('storage', refreshPlanner);
+        return () => { window.removeEventListener('silverpass-preferences-synced', refreshPlanner); window.removeEventListener('storage', refreshPlanner); };
     }, []);
 
     useEffect(() => {
@@ -257,7 +269,7 @@ export default function Tracker() {
             </form>
         </section> : importMethod === 'android' ? <React.Fragment key="android"><section className="panel tracker-import-guide tracker-manual-entry" aria-label="Видеоинструкция для Android">
             <h2>Видеоинструкция</h2>
-            <video className="tracker-import-video" controls playsInline preload="auto" aria-label="Видеоинструкция по импорту истории на Android">
+            <video className="tracker-import-video" controls playsInline preload="metadata" poster="/images/android-import-guide-poster.jpg" aria-label="Видеоинструкция по импорту истории на Android">
                 <source src="/android-import-guide.mp4" type="video/mp4" />
                 Ваш браузер не поддерживает воспроизведение видео.
             </video>
@@ -370,6 +382,30 @@ export default function Tracker() {
     const activePage = Math.min(page, pageCount);
     const pageEntries = displayed.slice((activePage - 1) * 20, activePage * 20);
     const luck = luckStatistics(visible, selectedBanner, bannerSchedule, localizedNames);
+    const selectedProgress = guaranteeProgress(accountEntries, selectedBanner, bannerSchedule, localizedNames);
+    const featured = featuredRecord(accountEntries, selectedBanner, bannerSchedule, localizedNames);
+    const selectedProgressText = selectedProgress?.status === 'complete' ? 'Гарант получен'
+        : selectedProgress?.status === 'unknown' ? 'Гарант неизвестен'
+        : selectedProgress?.status === 'lower-bound' ? `от ${selectedProgress.min}/${selectedProgress.limit}`
+        : selectedProgress?.status === 'range' ? `${selectedProgress.min === selectedProgress.max ? selectedProgress.min : `${selectedProgress.min}–${selectedProgress.max}`}/${selectedProgress.limit}`
+        : 'Нет данных';
+    const featuredStatus = !featured.supported ? 'Не применяется'
+        : featured.nextGuaranteed === true ? 'Гарантированный целевой'
+        : featured.nextGuaranteed === false ? 'До гарантии ещё есть откровения'
+        : 'Недостаточно данных';
+    async function shareStats() {
+        setSharing(true); setShareStatus('');
+        try {
+            const summary = buildShareSummary({entries: accountEntries, banner: selectedBanner, schedule: bannerSchedule, aliases: localizedNames});
+            const outcome = await shareOrDownloadCard(summary);
+            if (outcome === 'downloaded') setShareStatus('Карточка статистики сохранена в загрузки.');
+            else if (outcome === 'shared') setShareStatus('Карточка статистики отправлена.');
+        } catch {
+            setShareStatus('Не удалось создать карточку статистики. Попробуйте ещё раз.');
+        } finally {
+            setSharing(false);
+        }
+    }
     const bannerArtwork = {
         limited_character: {image: 'limited-character-card'},
         limited_weapon: {image: 'limited-motive-card'},
@@ -402,12 +438,12 @@ export default function Tracker() {
         bannerDrag.current = null;
         event.currentTarget.classList.remove('is-dragging');
     }
-    const portrait = (name) => `/images/characters/${name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.webp`;
+    const portrait = (name) => `/images/characters/thumbs/${name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.webp`;
     if (!available || entries.length === 0) {
         return <div className="tracker-workspace">
             {message && <p className="tracker-message" role="status">{message}</p>}
             {available && <section className="tracker-welcome" aria-labelledby="tracker-welcome-title">
-                <div className="tracker-welcome-art" aria-hidden="true"><img src="/images/mascot.png" alt="" decoding="async" /></div>
+                <div className="tracker-welcome-art" aria-hidden="true"><img src="/images/mascot.webp" alt="" decoding="async" width="900" height="822" /></div>
                 <div className="tracker-welcome-copy">
                     <p className="section-label">Архив откровений</p>
                     <h2 id="tracker-welcome-title">История пока пуста</h2>
@@ -447,6 +483,22 @@ export default function Tracker() {
             </section>
             <TrackerLuckPanel luck={luck} total={visible.length} bannerKey={activeAccount + ':' + selectedBanner} />
         </div>
+        <section className="panel tracker-guarantee" aria-label="Гарант и эксклюзивные награды">
+            <div className="tracker-guarantee-head">
+                <div><p className="section-label">Гарант и эксклюзивные награды</p><h2>{t(selectedBanner)}</h2></div>
+                <div className="tracker-guarantee-actions">
+                    <button type="button" className="archive-button archive-button--quiet" onClick={shareStats} disabled={sharing}>{sharing ? 'Готовим карточку…' : 'Поделиться статистикой'}</button>
+                    <a className="archive-button archive-button--quiet" href={`/calculator?banner=${encodeURIComponent(selectedBanner)}`}>Планировщик накоплений</a>
+                </div>
+            </div>
+            <div className="tracker-guarantee-grid">
+                <div className="tracker-guarantee-item"><span>Прогресс гаранта</span><strong>{selectedProgressText}</strong><small title="Прогресс по сохранённой истории; при неполной истории показана оценка">По сохранённой истории выбранного аккаунта</small></div>
+                <div className="tracker-guarantee-item"><span>Следующее откровение</span><strong>{featuredStatus}</strong><small>{featured.supported ? (featured.nextGuaranteed === true ? 'Достигнут предел цикла эксклюзивной награды.' : featured.nextGuaranteed === false ? 'Стандартный 5★ не сбрасывает счётчик эксклюзивной гарантии и не гарантирует следующий 5★.' : 'Истории недостаточно, чтобы определить оставшийся прогресс точно.') : 'Отдельный счётчик эксклюзивной награды действует на временных баннерах.'}</small></div>
+                <div className="tracker-guarantee-item"><span>Награды 5★ по истории</span><strong>{featured.supported ? `${featured.wins} экскл. · ${featured.losses} стандарт.` : '—'}</strong><small>{featured.supported ? `${featured.unknown ? `Не определено: ${featured.unknown}. ` : ''}Счётчик переносится между временными баннерами одного типа.` : 'Для стандартных и новичковых баннеров не рассчитывается.'}</small></div>
+            </div>
+            {plannerGoal && plannerGoal.banner === selectedBanner && <p className="tracker-guarantee-goal">Цель планировщика: {plannerGoal.name || t(selectedBanner)} · кристаллов {plannerGoal.crystals.toLocaleString('ru-RU')} · билетов {plannerGoal.tickets.toLocaleString('ru-RU')} <a href={`/calculator?banner=${encodeURIComponent(selectedBanner)}`}>изменить</a></p>}
+            {shareStatus && <p className="tracker-guarantee-status" role="status">{shareStatus}</p>}
+        </section>
         <section className="panel tracker-recent"><div className="section-header"><h2>Последние 5★</h2></div>{rare5.length ? <div className="tracker-recent-list">{rare5.map(item => <div className="tracker-recent-item" key={item.id}><div className="tracker-portrait">{(isCharacter(item.name) || motiveImages[item.name]) ? <img src={isCharacter(item.name) ? portrait(item.name) : motiveImages[item.name]} alt="" onError={e => { e.currentTarget.hidden = true; }}/> : <b>{itemType(item.name) === 'Мотив' ? 'М' : '•'}</b>}<span>5★</span></div><strong>{displayName(item.name)}</strong><time>{item.date.slice(0, 10)}</time></div>)}</div> : <p className="tracker-empty">Здесь появятся ваши выпадения 5★.</p>}</section>
         <section className="panel tracker-history"><div className="section-header tracker-history-heading"><div><h2>{t('history')}</h2></div><div className="tracker-history-sort"><label>Сортировка<select value={sort} onChange={e => {setSort(e.target.value); setPage(1);}}><option value="newest">Сначала новые</option><option value="oldest">Сначала старые</option><option value="rarity">По редкости</option><option value="name">По названию</option></select></label><div className="tracker-rarity-filter" aria-label="Показывать редкость">{[5, 4, 3].map(value => <button type="button" key={value} aria-pressed={rarities.includes(value)} onClick={() => {setRarities(current => current.includes(value) ? current.filter(item => item !== value) : [...current, value]); setPage(1);}}>{value}★</button>)}</div></div></div>
             <div className="tracker-history-controls"><span className="tracker-history-count">{displayed.length ? `${(activePage - 1) * 20 + 1}–${Math.min(activePage * 20, displayed.length)} из ${displayed.length}` : '0 записей'}</span></div>

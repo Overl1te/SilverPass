@@ -46,7 +46,7 @@ export function mergeImportedEntries(current, incoming) {
 
 const LIMITED_REWARDS = {
     limited_character: {
-        standard: ['Cynthia II', 'Синтия II', 'Gratia', 'Грация', 'Rex', 'Рекс', 'Tinsley', 'Тинсли', 'Morgane', 'Моргана'],
+        standard: ['Cynthia II', 'Синтия II', 'Gratia', 'Грация', 'Rex', 'Рекс', 'Tinsley', 'Тинсли', 'Morgane', 'Моргана', 'Моргейн'],
     },
     limited_weapon: {
         standard: ['The Daydream Mystery', 'Тайна сновидения', 'The Ordinance Mystery', 'Тайна закона', 'The Chivalry Mystery', 'Тайна рыцарства', 'The Unrecognised Gear Mystery', 'Тайна скрытой шестерни', 'The Love and Death Mystery', 'Тайна любви и смерти'],
@@ -149,4 +149,30 @@ export function luckStatistics(entries, banner, schedule = [], aliases = {}) {
         result[rarity] = stats;
     }
     return {limited, rarities: result};
+}
+
+export function featuredRecord(entries, banner, schedule = [], aliases = {}) {
+    const limited = banner === 'limited_character' || banner === 'limited_weapon';
+    const record = {supported: limited, wins: 0, losses: 0, unknown: 0, total: 0, nextGuaranteed: null, last: null};
+    if (!limited) return record;
+    const fives = entries.filter(item => item.banner === banner && item.rarity === 5).sort((a, b) => a.date.localeCompare(b.date));
+    for (const item of fives) {
+        const reset = resetType(item, banner, schedule, aliases);
+        const outcome = reset === 'reset' ? 'featured' : reset === 'none' ? 'standard' : 'unknown';
+        if (outcome === 'featured') record.wins++;
+        else if (outcome === 'standard') record.losses++;
+        else record.unknown++;
+        record.total++;
+        record.last = {name: item.name, date: item.date, outcome};
+    }
+    // The exclusive reward is guaranteed within the banner's cycle; a standard
+    // 5-star does not guarantee the next 5-star or reset the exclusive pity.
+    const progress = guaranteeProgress(entries, banner, schedule, aliases);
+    if (progress?.status === 'range') {
+        if (progress.min >= progress.limit - 1) record.nextGuaranteed = true;
+        else if (progress.max < progress.limit - 1) record.nextGuaranteed = false;
+    } else if (progress?.status === 'lower-bound' && progress.min >= progress.limit - 1) {
+        record.nextGuaranteed = true;
+    }
+    return record;
 }

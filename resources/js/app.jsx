@@ -1,19 +1,24 @@
-import { initializeMap } from './map';
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import Tracker from './tracker';
-import TrackerYandexSync from './tracker-yandex-sync';
 import { initializeArchive } from './archive';
 import { initializeTools } from './tools';
+import { buildStatCards, hasPotentialBreak } from './character-level-stats';
+import { initializePlanner } from './tracker-planner';
+import { initializeCollection } from './collection';
+import { initializeGlobalSearch } from './global-search';
+import { initializeGuidesFilter } from './guides-filter';
 import { initializeNavigation } from './navigation';
+import '../css/tracker-planner.css';
+import { initializeErrorReporter } from './error-reporter';
 import { loadPageData, prefetchPageData } from './page-data';
+import '../css/banner-calendar.css';
 
 const resonanceIcons = {
     'Альба': 'alba',
-    'Гляциес': 'glacies',
+    'Гляцио': 'glacies',
     'Гравитас': 'gravitas',
     'Игнис': 'ignis',
-    'Радиатио': 'radiatio',
+    'Радиацио': 'radiatio',
     'Ферруго': 'ferrugo',
     'Фульмен': 'fulmen',
 };
@@ -47,17 +52,50 @@ function CharacterSearch({ label, empty }) {
 }
 
 function CharacterStatsBoard({ data, characterName }) {
-    const levels = [1, 10, 20, 30, 40, 50, 60, 70, 80];
+    const tickLevels = [1, 10, 20, 30, 40, 50, 60, 70, 80];
     const [level, setLevel] = useState(10);
-    const labels = { health: 'Здоровье', attack: 'Атака', defense: 'Защита', critRate: 'Шанс крит. удара', critDamage: 'Крит. урон' };
-    const levelProgress = (level - 1) / 79;
-    const stats = Object.entries(data).map(([key, range]) => ({ key, value: Math.round(range.min + (range.max - range.min) * levelProgress), min: range.min, max: range.max, suffix: key.includes('Rate') || key.includes('Damage') ? '%' : '' }));
+    const [afterBreak, setAfterBreak] = useState(false);
+    const breakAvailable = hasPotentialBreak(data.rows, level);
+    const stats = buildStatCards(data, level, breakAvailable && afterBreak);
+    const labels = {
+        health: 'Здоровье', attack: 'Атака', defense: 'Защита',
+        critRate: 'Шанс крит. удара', critDamage: 'Крит. урон',
+        resonanceCritRate: 'Шанс крит. удара резонанса', resonanceCritDamage: 'Крит. урон резонанса',
+        ultimateChargeEfficiency: 'Эфф. заряда сверхспособности',
+    };
+    const icons = { health: 'health', attack: 'attack', defense: 'defense', critRate: 'crit-rate', critDamage: 'crit-damage', resonanceCritRate: 'crit-rate', resonanceCritDamage: 'crit-damage' };
+    const changeLevel = (event) => {
+        setLevel(Number(event.target.value));
+        setAfterBreak(false);
+    };
+    const format = (value) => value.toLocaleString('ru-RU');
 
     return <section className="character-stats-board__inner" aria-labelledby="character-stats-heading">
-        <div className="character-stats-board__topline"><div><p className="section-label">Боевой профиль</p><h2 id="character-stats-heading">Характеристики {characterName}</h2></div><output className="character-level-value" htmlFor="character-level"><span>Уровень</span><strong>{level}</strong></output></div>
-        <label className="character-level-control" htmlFor="character-level"><span className="sr-only">Уровень персонажа</span><input id="character-level" type="range" min="0" max={levels.length - 1} step="1" value={levels.indexOf(level)} aria-valuetext={`${level} уровень`} onChange={(event) => setLevel(levels[Number(event.target.value)])} /><span className="character-level-ticks" aria-hidden="true">{levels.map((value) => <i key={value}>{value}</i>)}</span></label>
-        <div className="character-stats-grid">{stats.map(({ key, value, min, max, suffix }) => <div className="character-stat" key={key}><div className="character-stat__heading"><img className="character-stat__icon" src={`/images/character-stats/${key === 'critRate' ? 'crit-rate' : key === 'critDamage' ? 'crit-damage' : key}.svg`} alt="" /><span>{labels[key]}</span><strong>{value.toLocaleString('ru-RU')}{suffix}</strong></div><div className="character-stat__bar" role="progressbar" aria-label={`${labels[key]} на уровне ${level}`} aria-valuemin={min} aria-valuemax={max} aria-valuenow={value}><span style={{ width: `${max === min ? 100 : Math.min(100, (value / max) * 100)}%` }} /></div><small>Уровень 1 · {min.toLocaleString('ru-RU')}{suffix} <span aria-hidden="true">→</span> уровень 80 · {max.toLocaleString('ru-RU')}{suffix}</small></div>)}</div>
-        <p className="character-stats-board__note">Промежуточные значения рассчитаны приблизительно.</p>
+        <div className="character-stats-board__topline">
+            <div><p className="section-label">Боевой профиль</p><h2 id="character-stats-heading">Характеристики {characterName}</h2></div>
+            <output className="character-level-value" htmlFor="character-level"><span>Уровень</span><strong>{level}</strong></output>
+        </div>
+        {data.status === 'pre-release' && <p className="character-stats-board__note" role="status">Предрелизные данные: характеристики могут измениться после выхода персонажа.</p>}
+        <label className="character-level-control" htmlFor="character-level">
+            <span className="sr-only">Уровень персонажа</span>
+            <input id="character-level" type="range" min="1" max="80" step="1" value={level} aria-valuetext={level + ' уровень'} onChange={changeLevel} />
+            <span className="character-level-ticks" aria-hidden="true">{tickLevels.map((value) => <i key={value}>{value}</i>)}</span>
+        </label>
+        {breakAvailable && <div className="character-potential-control" role="group" aria-label="Повышение потенциала">
+            <button type="button" aria-pressed={!afterBreak} onClick={() => setAfterBreak(false)}>До повышения</button>
+            <button type="button" aria-pressed={afterBreak} onClick={() => setAfterBreak(true)}>После повышения</button>
+        </div>}
+        {stats.length ? <div className="character-stats-grid" aria-live="polite">{stats.map(({ key, value, min, max, suffix, fixed }) =>
+            <div className="character-stat" key={key} data-stat={key}>
+                <div className="character-stat__heading">
+                    {icons[key] && <img className="character-stat__icon" src={'/images/character-stats/' + icons[key] + '.svg'} alt="" />}
+                    <span>{labels[key]}</span><strong>{format(value)}{suffix}</strong>
+                </div>
+                {!fixed && <div className="character-stat__bar" role="progressbar" aria-label={labels[key] + ' на уровне ' + level} aria-valuemin={min} aria-valuemax={max} aria-valuenow={value}><span style={{ width: (max === min ? 100 : Math.min(100, value / max * 100)) + '%' }} /></div>}
+                <small>{fixed ? 'Базовое значение' : <>Уровень 1 · {format(min)} <span aria-hidden="true">→</span> уровень 80 · {format(max)}</>}</small>
+            </div>
+        )}</div> : <p role="status">Подтверждённое значение для этой ступени пока недоступно.</p>}
+        <p className="character-stats-board__note">Базовые характеристики без мотивов, снаряжения, прообразов и узлов методов. Значения получены из игровой таблицы, без приблизительной интерполяции.{data.verifiedOn && ' Данные от ' + data.verifiedOn + '.'}</p>
     </section>;
 }
 
@@ -145,14 +183,20 @@ function initializeImageViewer(signal) {
 let pageController;
 let roots = [];
 function initializePage() {
-    initializeMap();
     pageController?.abort();
     roots.forEach((root) => root.unmount());
     roots = [];
     pageController = new AbortController();
     const signal = pageController.signal;
+    if (document.querySelector('#interactive-map')) {
+        import('./map').then(({ initializeMap }) => { if (!signal.aborted) initializeMap(); }).catch(() => {});
+    }
     initializeArchive(signal);
     initializeTools(signal);
+    initializePlanner(signal);
+    initializeCollection(signal);
+    initializeGlobalSearch(signal);
+    initializeGuidesFilter(signal);
     const enhanceArticleImages = initializeImageViewer(signal);
     const bannerCards = document.querySelectorAll('[data-banner-countdown]');
     if (bannerCards.length) {
@@ -261,10 +305,23 @@ function initializePage() {
     }
     const tracker = document.getElementById('tracker');
     const yandexSync = document.getElementById('tracker-yandex-sync');
-    if (yandexSync) mount(yandexSync, <TrackerYandexSync />);
+    if (yandexSync) {
+        const loadSync = () => {
+            if (signal.aborted) return;
+            import('./tracker-yandex-sync').then(({ default: TrackerYandexSync }) => {
+                if (!signal.aborted) mount(yandexSync, <TrackerYandexSync />);
+            }).catch(() => {});
+        };
+        if ('requestIdleCallback' in window) requestIdleCallback(loadSync, { timeout: 2500 });
+        else setTimeout(loadSync, 300);
+    }
     if (tracker) {
         window.trackerText = JSON.parse(tracker.dataset.text);
-        mount(tracker, <Tracker />);
+        import('./tracker').then(({ default: Tracker }) => {
+            if (!signal.aborted) mount(tracker, <Tracker />);
+        }).catch(() => {
+            if (!signal.aborted) tracker.textContent = 'Не удалось загрузить трекер. Обновите страницу.';
+        });
     }
     const statsBoard = document.getElementById('character-stats-board');
     if (statsBoard) mountStatsBoard(statsBoard);
@@ -284,6 +341,7 @@ function initializePage() {
         loadTimeline();
     }
 }
+initializeErrorReporter();
 initializePage();
 initializeNavigation(initializePage);
 if ('requestIdleCallback' in window) requestIdleCallback(prefetchPageData, { timeout: 1500 });

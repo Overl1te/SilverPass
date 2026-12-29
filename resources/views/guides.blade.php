@@ -5,9 +5,14 @@
 @section('seo_description', 'Гайды по Silver Palace: руководства по игровым механикам, персонажам и полезным инструментам для игроков.')
 @section('tool')
 <section class="panel tool-panel guides-panel" aria-label="Список гайдов">
+    <div class="guides-toolbar" data-guides-filter>
+        <label class="guides-search">Поиск по гайдам<input type="search" placeholder="Название или описание" data-guides-query></label>
+        <label class="guides-sort">Сортировка<select data-guides-sort><option value="new">Сначала новые</option><option value="title">По алфавиту</option></select></label>
+        <p class="guides-count" data-guides-count role="status"></p>
+    </div>
     <div class="guides-list">
         @forelse($entries as $entry)
-            <article class="guide-card">
+            <article class="guide-card" data-guide-card data-guide-title="{{ $entry->title }}" data-guide-summary="{{ $entry->summary }}" data-guide-order="{{ $loop->index }}">
                 @if($entry->cover_image)
                     <a class="guide-card-image" href="{{ route('library.show', ['type' => 'guide', 'slug' => $entry->slug]) }}" tabindex="-1" aria-hidden="true"><img src="{{ $entry->cover_image }}" alt="" loading="lazy"></a>
                 @endif
@@ -18,5 +23,6 @@
             <p class="tool-note">Гайды пока не опубликованы.</p>
         @endforelse
     </div>
+    <p class="guides-empty" data-guides-empty hidden>Гайды не найдены. Попробуйте изменить запрос.</p>
 </section>
 @endsection

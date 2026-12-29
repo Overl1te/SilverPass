@@ -22,7 +22,18 @@
     <meta property="og:title" content="{{ $pageTitle }} · SilverPass">
     <meta property="og:description" content="{{ $pageDescription }}">
     <meta property="og:url" content="{{ $canonicalUrl }}">
+    @hasSection('og_image')
+        @yield('og_image')
+    @elseif(!request()->routeIs('library.show'))
+        <meta property="og:image" content="{{ rtrim(config('app.public_url'), '/') }}/images/og-default.jpg">
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:image" content="{{ rtrim(config('app.public_url'), '/') }}/images/og-default.jpg">
+    @endif
     <link rel="icon" type="image/png" sizes="64x64" href="{{ asset('images/silverpass-mascot-favicon-64.png') }}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/icons/icon-192.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/icons/apple-touch-icon.png') }}">
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <meta name="theme-color" content="#0c1219">
     @if($structuredData)
         <script type="application/ld+json">{!! json_encode($structuredData, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
     @endif
@@ -75,6 +86,11 @@
             <button class="archive-button" autofocus>Закрыть</button>
         </form>
     </dialog>
+    <script>
+        if ('serviceWorker' in navigator && location.protocol === 'https:' && !['localhost', '127.0.0.1'].includes(location.hostname)) {
+            window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });
+        }
+    </script>
 </body>
 </html>
 

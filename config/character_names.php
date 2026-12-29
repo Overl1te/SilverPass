@@ -20,7 +20,7 @@ return [
     'Cordelia' => 'Корделия',
     'Feys' => 'Фэй',
     'Susan' => 'Сьюзен',
-    'Skink' => 'Скинк',
+    'Skink' => 'Сцинк',
     'Tinsley' => 'Тинсли',
     'Morgane' => 'Моргейн',
 ];

@@ -18,6 +18,6 @@ class ExampleTest extends TestCase
         $response = $this->get('/');
 
         $response->assertStatus(200);
-        $response->assertSee('Справочник и инструменты для игроков Silver Palace.');
+        $response->assertSee('Трекер SilverPass: история откровений');
     }
 }
