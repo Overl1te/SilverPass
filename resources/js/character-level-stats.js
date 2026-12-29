@@ -1,3 +1,5 @@
+export const CHARACTER_LEVEL_CHECKPOINTS = Object.freeze([1, 10, 20, 30, 40, 50, 60, 70, 80]);
+
 // Rows are supplied by the database in level, break-state, HP, ATK, DEF order.
 export function findStatRow(rows, level, afterBreak = false) {
     return rows.find(row => row[0] === level && Boolean(row[1]) === afterBreak) ?? null;

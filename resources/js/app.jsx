@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { initializeArchive } from './archive';
 import { initializeTools } from './tools';
-import { buildStatCards, hasPotentialBreak } from './character-level-stats';
+import { buildStatCards, hasPotentialBreak, CHARACTER_LEVEL_CHECKPOINTS } from './character-level-stats';
 import { initializePlanner } from './tracker-planner';
 import { initializeCollection } from './collection';
 import { initializeGlobalSearch } from './global-search';
@@ -52,8 +52,9 @@ function CharacterSearch({ label, empty }) {
 }
 
 function CharacterStatsBoard({ data, characterName }) {
-    const tickLevels = [1, 10, 20, 30, 40, 50, 60, 70, 80];
-    const [level, setLevel] = useState(10);
+    const tickLevels = CHARACTER_LEVEL_CHECKPOINTS;
+    const [levelIndex, setLevelIndex] = useState(1);
+    const level = tickLevels[levelIndex];
     const [afterBreak, setAfterBreak] = useState(false);
     const breakAvailable = hasPotentialBreak(data.rows, level);
     const stats = buildStatCards(data, level, breakAvailable && afterBreak);
@@ -65,7 +66,7 @@ function CharacterStatsBoard({ data, characterName }) {
     };
     const icons = { health: 'health', attack: 'attack', defense: 'defense', critRate: 'crit-rate', critDamage: 'crit-damage', resonanceCritRate: 'crit-rate', resonanceCritDamage: 'crit-damage' };
     const changeLevel = (event) => {
-        setLevel(Number(event.target.value));
+        setLevelIndex(Number(event.target.value));
         setAfterBreak(false);
     };
     const format = (value) => value.toLocaleString('ru-RU');
@@ -78,7 +79,7 @@ function CharacterStatsBoard({ data, characterName }) {
         {data.status === 'pre-release' && <p className="character-stats-board__note" role="status">Предрелизные данные: характеристики могут измениться после выхода персонажа.</p>}
         <label className="character-level-control" htmlFor="character-level">
             <span className="sr-only">Уровень персонажа</span>
-            <input id="character-level" type="range" min="1" max="80" step="1" value={level} aria-valuetext={level + ' уровень'} onChange={changeLevel} />
+            <input id="character-level" type="range" min="0" max={tickLevels.length - 1} step="1" value={levelIndex} aria-valuetext={level + ' уровень'} onChange={changeLevel} />
             <span className="character-level-ticks" aria-hidden="true">{tickLevels.map((value) => <i key={value}>{value}</i>)}</span>
         </label>
         {breakAvailable && <div className="character-potential-control" role="group" aria-label="Повышение потенциала">
