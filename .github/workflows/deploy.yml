@@ -35,10 +35,12 @@ jobs:
       - name: Package application
         run: |
           set -eu
-          mkdir -p staging/resources staging/docs
+          mkdir -p staging/resources
           cp -a app bootstrap config database public routes vendor staging/
           cp -a resources/views staging/resources/
-          cp docs/{banners,characters,events,gacha_rules}.json staging/docs/
+          for source in banners characters events gacha_rules; do
+            test -f "staging/database/seeders/data/$source.json"
+          done
           cp artisan composer.json composer.lock .env.example import-history.ps1 staging/
           tar -czf site.tar.gz -C staging .
       - uses: actions/upload-artifact@v4

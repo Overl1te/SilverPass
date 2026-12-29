@@ -13,7 +13,7 @@ class ResearchCharactersSeeder extends Seeder
      */
     public function run(): void
     {
-        $file = base_path('docs/characters.json');
+        $file = database_path('seeders/data/characters.json');
         if (! is_file($file)) {
             return;
         }

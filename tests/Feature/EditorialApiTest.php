@@ -109,6 +109,83 @@ class EditorialApiTest extends TestCase
         $this->withToken($token)->postJson('/api/v1/preview', ['body' => '<script>alert(1)</script> [x](javascript:alert(1))'])->assertOk()->assertDontSee('<script>', false)->assertDontSee('href="javascript:', false);
     }
 
+    public function test_only_editors_with_delete_and_media_scopes_can_remove_unused_media(): void
+    {
+        Storage::fake('local');
+        $token = $this->token();
+        $file = UploadedFile::fake()->createWithContent('image.png', file_get_contents(public_path('images/icons/icon-192.png')));
+        $media = $this->withToken($token)->postJson('/api/v1/media', ['file' => $file])->assertCreated()->json();
+        $id = $media['id'];
+        $path = DB::table('editor_media')->where('id', $id)->value('path');
+        $this->withToken($token)->deleteJson('/api/v1/media/'.$id)->assertForbidden();
+        DB::table('editor_tokens')->update(['scopes' => json_encode(['read', 'write', 'delete'])]);
+        $this->withToken($token)->deleteJson('/api/v1/media/'.$id)->assertForbidden();
+        Storage::disk('local')->assertExists($path);
+        $this->assertDatabaseHas('editor_media', ['id' => $id]);
+        $this->assertDatabaseMissing('editor_audit', ['action' => 'delete', 'resource' => 'media', 'resource_id' => $id]);
+
+        DB::table('editor_tokens')->update(['scopes' => json_encode(['read', 'write', 'media', 'delete'])]);
+        $otherReference = $this->entry();
+        $otherReference['body'] = '![Other](/editor-media/'.$id.'0) [Other](https://silverpass.site/editor-media/'.$id.'%30)';
+        $this->withToken($token)->postJson('/api/v1/entries', $otherReference)->assertCreated();
+        $this->withToken($token)->deleteJson('/api/v1/media/'.$id)->assertOk()->assertJson(['ok' => true]);
+        $this->assertDatabaseMissing('editor_media', ['id' => $id]);
+        $this->assertDatabaseHas('editor_audit', ['action' => 'delete', 'resource' => 'media', 'resource_id' => $id]);
+        Storage::disk('local')->assertMissing($path);
+        $this->get($media['url'])->assertNotFound();
+        $this->withToken($token)->deleteJson('/api/v1/media/'.$id)->assertNotFound();
+
+        $unsafeId = DB::table('editor_media')->insertGetId(['path' => '../not-an-editor-file.png', 'mime' => 'image/png', 'size' => 1, 'title' => '', 'alt' => '']);
+        $this->withToken($token)->deleteJson('/api/v1/media/'.$unsafeId)->assertConflict();
+        $this->assertDatabaseHas('editor_media', ['id' => $unsafeId]);
+    }
+
+    public function test_media_delete_refuses_cover_body_metadata_and_pending_revision_references(): void
+    {
+        Storage::fake('local');
+        $token = $this->token(['read', 'write', 'media', 'publish', 'delete']);
+        $file = UploadedFile::fake()->createWithContent('image.png', file_get_contents(public_path('images/icons/icon-192.png')));
+        $media = $this->withToken($token)->postJson('/api/v1/media', ['file' => $file])->assertCreated()->json();
+        $id = $media['id'];
+        $path = DB::table('editor_media')->where('id', $id)->value('path');
+        $entry = $this->withToken($token)->postJson('/api/v1/entries', $this->entry() + ['cover_media_id' => $id])->assertCreated()->json('id');
+        $this->withToken($token)->deleteJson('/api/v1/media/'.$id)->assertConflict();
+        DB::table('content_entries')->where('id', $entry)->update(['cover_image' => null]);
+
+        $translation = DB::table('content_translations')->where('content_entry_id', $entry);
+        foreach (['![Relative](/editor-media/'.$id.')', '<img src="https://silverpass.site/editor-media/'.$id.'?v=1">', '[Encoded](/editor-media%2F'.$id.')'] as $body) {
+            $translation->update(['body' => $body]);
+            $this->withToken($token)->deleteJson('/api/v1/media/'.$id)->assertConflict();
+        }
+        $translation->update(['body' => 'Body', 'character_details' => json_encode(['bio' => '![Profile](https://silverpass.site/editor-media/'.$id.')'])]);
+        $this->withToken($token)->deleteJson('/api/v1/media/'.$id)->assertConflict();
+        $translation->update(['character_details' => null]);
+        DB::table('translations')->insert(['locale' => 'ru', 'key' => 'media.test', 'value' => '/editor-media/'.$id]);
+        $this->withToken($token)->deleteJson('/api/v1/media/'.$id)->assertConflict();
+        DB::table('translations')->where('key', 'media.test')->delete();
+
+        $this->withToken($token)->postJson('/api/v1/entries/'.$entry.'/publish')->assertOk();
+        $revision = $this->withToken($token)->putJson('/api/v1/entries/'.$entry, $this->entry() + ['cover_media_id' => $id])->assertCreated()->json('revision_id');
+        $this->withToken($token)->deleteJson('/api/v1/media/'.$id)->assertConflict();
+        DB::table('editor_revisions')->where('id', $revision)->delete();
+        $payload = $this->entry();
+        $payload['body'] = '![Revision](https://silverpass.site/editor-media/'.$id.')';
+        $revision = $this->withToken($token)->putJson('/api/v1/entries/'.$entry, $payload)->assertCreated()->json('revision_id');
+        $this->withToken($token)->deleteJson('/api/v1/media/'.$id)->assertConflict();
+        $this->assertDatabaseHas('editor_media', ['id' => $id]);
+        $this->assertDatabaseMissing('editor_audit', ['action' => 'delete', 'resource' => 'media', 'resource_id' => $id]);
+        Storage::disk('local')->assertExists($path);
+        $this->get($media['url'])->assertOk();
+
+        DB::table('editor_revisions')->where('id', $revision)->update(['payload' => json_encode(['cover_image' => '/editor-media/'.$id])]);
+        $this->withToken($token)->deleteJson('/api/v1/media/'.$id)->assertConflict();
+        DB::table('editor_revisions')->where('id', $revision)->update(['payload' => 'null']);
+        $this->withToken($token)->deleteJson('/api/v1/media/'.$id)->assertConflict();
+        DB::table('editor_revisions')->where('id', $revision)->delete();
+        $this->withToken($token)->deleteJson('/api/v1/media/'.$id)->assertOk();
+        Storage::disk('local')->assertMissing($path);
+    }
+
     public function test_owner_issues_and_browser_session_expires_on_revocation(): void
     {
         config(['services.admin.access_token' => 'admin-test']);

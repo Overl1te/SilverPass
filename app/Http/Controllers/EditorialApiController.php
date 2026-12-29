@@ -7,6 +7,7 @@ use App\Http\EditorialContent;
 use App\Http\EditorialMedia;
 use App\Http\InterfaceTranslations;
 use App\Http\TierList;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -261,6 +262,30 @@ class EditorialApiController extends Controller
         abort_unless(DB::table('editor_media')->where('id', $id)->exists(), 404);
         DB::table('editor_media')->where('id', $id)->update(['title' => $data['title'], 'alt' => $data['alt'] ?? '', 'updated_at' => now()]);
         $this->audit($request, 'update', 'media', $id);
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function deleteMedia(Request $request, EditorialMedia $media, int $id): JsonResponse
+    {
+        $this->permit($request, 'media');
+        $this->permit($request, 'delete');
+
+        $path = DB::transaction(function () use ($request, $media, $id): string {
+            $item = DB::table('editor_media')->where('id', $id)->lockForUpdate()->first();
+            abort_unless($item, 404);
+            abort_unless(preg_match('~^editor-media/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.(?:jpg|jpeg|png|gif|webp|mp4|webm|txt)$~i', $item->path), 409, 'Media storage path cannot be safely removed.');
+            abort_if(is_link(Storage::disk('local')->path($item->path)), 409, 'Media storage path cannot be safely removed.');
+            $media->assertUnused($id);
+            abort_unless(DB::table('editor_media')->where('id', $id)->delete() === 1, 409);
+            $this->audit($request, 'delete', 'media', $id);
+
+            return $item->path;
+        });
+
+        // Only remove the file after the record and audit have been committed.
+        // If storage fails, the removed record still makes the URL inaccessible.
+        abort_unless(Storage::disk('local')->delete($path), 500, 'Media record removed; storage cleanup failed.');
 
         return response()->json(['ok' => true]);
     }

@@ -9,7 +9,7 @@ class TimelineEvents
 {
     public static function all(): Collection
     {
-        $banners = collect(File::json(base_path('docs/banners.json'))['data'])
+        $banners = collect(File::json(database_path('seeders/data/banners.json'))['data'])
             ->filter(fn (array $banner): bool => in_array($banner['type'], ['limited_character', 'limited_motive'], true))
             ->map(function (array $banner): array {
                 $isMotive = $banner['type'] === 'limited_motive';

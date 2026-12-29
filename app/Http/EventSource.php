@@ -16,7 +16,7 @@ class EventSource
 
     public static function originals(): Collection
     {
-        return collect(File::json(base_path('docs/events.json'))['data']);
+        return collect(File::json(database_path('seeders/data/events.json'))['data']);
     }
 
     public static function rules(): array
