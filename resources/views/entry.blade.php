@@ -39,6 +39,9 @@
 @php($entryHtml = substr($entryHtml, strlen($entryContents)))
 <div class="entry-layout{{ $entryContents ? ' entry-layout--with-contents' : '' }}">
 <article class="entry-panel"><div class="entry-heading {{ $isNewCharacter ? 'entry-heading--artwork' : '' }}">@if($profile)<img class="entry-portrait" src="{{ asset('images/characters/'.$entry->slug.'.webp') }}" alt="">@elseif($entry->type === 'character')<span class="character-monogram large" aria-hidden="true">{{ mb_substr($displayName, 0, 1) }}</span>@endif<div>@if($profile && $profile['rarity'])<p class="character-stars character-stars--{{ $profile['rarity'] }}">{{ str_repeat('★', $profile['rarity']) }}</p>@endif<h1>{{ $displayName }}</h1>@if($profile)<p class="entry-attributes">@include('resonance', ['element' => $profile['element'] ?? null])@if(! empty($profile['element']) && ! empty($profile['role'])) · @endif{{ $profile['role'] ?? '' }}</p>@endif</div></div>
+@if(in_array($entry->type, ['character', 'motive'], true))
+<div class="collection-entry" data-collection-entry data-collection-type="{{ $entry->type }}" data-collection-slug="{{ $entry->slug }}" data-collection-title="{{ $displayName }}"></div>
+@endif
 @if($characterStats)
 <div id="character-stats-board" class="character-stats-board" data-stats='@json($characterStats)' data-character-name="{{ $displayName }}"></div>
 @endif
