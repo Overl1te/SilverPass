@@ -5,6 +5,8 @@ import Tracker from './tracker';
 import TrackerYandexSync from './tracker-yandex-sync';
 import { initializeArchive } from './archive';
 import { initializeTools } from './tools';
+import { initializeGlobalSearch } from './global-search';
+import { initializeGuidesFilter } from './guides-filter';
 import { initializeNavigation } from './navigation';
 import { loadPageData, prefetchPageData } from './page-data';
 
@@ -153,6 +155,8 @@ function initializePage() {
     const signal = pageController.signal;
     initializeArchive(signal);
     initializeTools(signal);
+    initializeGlobalSearch(signal);
+    initializeGuidesFilter(signal);
     const enhanceArticleImages = initializeImageViewer(signal);
     const bannerCards = document.querySelectorAll('[data-banner-countdown]');
     if (bannerCards.length) {

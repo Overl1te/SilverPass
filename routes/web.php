@@ -5,6 +5,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\EditorAccessController;
 use App\Http\Controllers\EditorialApiController;
 use App\Http\Controllers\LibraryController;
+use App\Http\Controllers\SearchIndexController;
 use App\Http\Controllers\TrackerBannersController;
 use App\Http\Controllers\TrackerImportController;
 use App\Http\Controllers\YandexDriveController;
@@ -105,6 +106,8 @@ Route::get('/banner-schedule', fn () => view('banner-schedule', ['bannerNames' =
 Route::get('/timeline/data', function () {
     return response()->json(TimelineEvents::all());
 })->name('timeline.data');
+
+Route::get('/search-index.json', SearchIndexController::class)->name('search.index');
 
 Route::view('/settings', 'settings')->name('settings');
 
