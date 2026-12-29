@@ -61,6 +61,11 @@ class RelatedContent
         return self::equipmentMentioned('agnisia', $body);
     }
 
+    public static function insightsMentioned(string $body): Collection
+    {
+        return self::equipmentMentioned('insight', $body);
+    }
+
     private static function equipmentMentioned(string $type, string $body): Collection
     {
         if (trim($body) === '') {
@@ -69,7 +74,11 @@ class RelatedContent
 
         // Existing Russian guides often retain the English item name in their builds.
         $normalized = ' '.Str::slug(str_replace(["'", '’'], '', $body), ' ').' ';
-        $position = function (object $item) use ($body, $normalized) {
+        $position = function (object $item) use ($body, $normalized, $type) {
+            // Cinderella is also a character; require an explicit item table cell or quoted item name.
+            if ($type === 'insight' && $item->slug === 'cinderella') {
+                return preg_match('~(?:\|\s*\**(?:Золушка\s*\(Cinderella\)|Cinderella\s*\(Золушка\)|Cinderella)\**\s*\||озарение\s+«Золушка»)~iu', $body, $match, PREG_OFFSET_CAPTURE) ? $match[0][1] : false;
+            }
             $russian = $item->title !== '' ? mb_stripos($body, $item->title) : false;
             if ($russian !== false) {
                 return $russian;
