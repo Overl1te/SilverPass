@@ -6,6 +6,8 @@ let initialized = false;
 let lastPage = '';
 let script;
 let optedOut = false;
+const PAGE_GOALS = { '/tracker/import': 'visit_import', '/map': 'visit_map', '/guides': 'visit_guides', '/database/characters': 'visit_characters', '/promocodes': 'visit_promocodes', '/calculator': 'visit_calculator', '/tier-list': 'visit_tier_list' };
+const EVENT_GOALS = new Set(['import_start', 'import_success', 'import_error', 'import_empty', 'read_guide', 'view_character', ...Object.values(PAGE_GOALS)]);
 
 export function readAnalyticsConsent() {
     try { return localStorage.getItem(CONSENT_KEY); } catch { return null; }
@@ -54,12 +56,14 @@ export function trackPage() {
         }
         window.ym(COUNTER_ID, 'hit', url, {referrer: lastPage || safeUrl(document.referrer, true), title: document.title});
         lastPage = url;
+        const goal = PAGE_GOALS[location.pathname] || (location.pathname.startsWith('/library/guide/') ? 'read_guide' : location.pathname.startsWith('/library/character/') ? 'view_character' : '');
+        if (goal) trackGoal(goal);
     } catch {}
 }
 
-export function trackImportSuccess() {
-    if (!allowed() || !initialized || typeof window.ym !== 'function') return;
-    try { window.ym(COUNTER_ID, 'reachGoal', 'import_success'); } catch {}
+export function trackGoal(goal) {
+    if (!EVENT_GOALS.has(goal) || !allowed() || !initialized || typeof window.ym !== 'function') return;
+    try { window.ym(COUNTER_ID, 'reachGoal', goal); } catch {}
 }
 
 export function stopAnalytics() {
