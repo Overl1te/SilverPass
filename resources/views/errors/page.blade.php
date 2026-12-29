@@ -23,7 +23,7 @@
     <link rel="icon" type="image/png" sizes="64x64" href="{{ asset('images/silverpass-mascot-favicon-64.png') }}">
     <style>
         @font-face { font-family: Cormorant; src: url('{{ asset('fonts/cormorant-garamond.woff2') }}') format('woff2'); font-weight: 300 700; font-display: swap; }
-        @font-face { font-family: Manrope; src: url('{{ asset('fonts/manrope.ttf') }}') format('truetype'); font-weight: 200 800; font-display: swap; }
+        @font-face { font-family: Manrope; src: url('{{ asset('fonts/manrope.woff2') }}') format('woff2'), url('{{ asset('fonts/manrope.ttf') }}') format('truetype'); font-weight: 200 800; font-display: swap; }
         * { box-sizing: border-box; }
         body { margin: 0; min-height: 100vh; color: #f2e9d7; background: #0c1219; font: 500 15px/1.65 Manrope, sans-serif; }
         a { color: inherit; }

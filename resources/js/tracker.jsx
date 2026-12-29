@@ -257,7 +257,7 @@ export default function Tracker() {
             </form>
         </section> : importMethod === 'android' ? <React.Fragment key="android"><section className="panel tracker-import-guide tracker-manual-entry" aria-label="Видеоинструкция для Android">
             <h2>Видеоинструкция</h2>
-            <video className="tracker-import-video" controls playsInline preload="auto" aria-label="Видеоинструкция по импорту истории на Android">
+            <video className="tracker-import-video" controls playsInline preload="metadata" poster="/images/android-import-guide-poster.jpg" aria-label="Видеоинструкция по импорту истории на Android">
                 <source src="/android-import-guide.mp4" type="video/mp4" />
                 Ваш браузер не поддерживает воспроизведение видео.
             </video>
@@ -402,12 +402,12 @@ export default function Tracker() {
         bannerDrag.current = null;
         event.currentTarget.classList.remove('is-dragging');
     }
-    const portrait = (name) => `/images/characters/${name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.webp`;
+    const portrait = (name) => `/images/characters/thumbs/${name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.webp`;
     if (!available || entries.length === 0) {
         return <div className="tracker-workspace">
             {message && <p className="tracker-message" role="status">{message}</p>}
             {available && <section className="tracker-welcome" aria-labelledby="tracker-welcome-title">
-                <div className="tracker-welcome-art" aria-hidden="true"><img src="/images/mascot.png" alt="" decoding="async" /></div>
+                <div className="tracker-welcome-art" aria-hidden="true"><img src="/images/mascot.webp" alt="" decoding="async" width="900" height="822" /></div>
                 <div className="tracker-welcome-copy">
                     <p className="section-label">Архив откровений</p>
                     <h2 id="tracker-welcome-title">История пока пуста</h2>

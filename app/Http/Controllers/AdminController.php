@@ -7,6 +7,7 @@ use App\Http\BannerSource;
 use App\Http\EditorialContent;
 use App\Http\EditorialMedia;
 use App\Http\EventSource;
+use App\Http\ImageOptimizer;
 use App\Http\InterfaceTranslations;
 use App\Http\TierList;
 use Illuminate\Http\Request;
@@ -95,8 +96,15 @@ class AdminController extends Controller
         if (! is_dir($directory)) {
             mkdir($directory, 0755, true);
         }
-        $name = Str::uuid().'.'.$data['image']->extension();
-        $data['image']->move($directory, $name);
+        $id = Str::uuid();
+        $webp = in_array($data['image']->getMimeType(), ['image/jpeg', 'image/png', 'image/webp'], true) ? ImageOptimizer::fromUploadedFile($data['image'], 1600, 82) : null;
+        if ($webp !== null) {
+            $name = $id.'.webp';
+            file_put_contents($directory.'/'.$name, $webp);
+        } else {
+            $name = $id.'.'.$data['image']->extension();
+            $data['image']->move($directory, $name);
+        }
 
         return response()->json(['url' => '/images/articles/'.$name]);
     }

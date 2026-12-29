@@ -18,7 +18,7 @@
             <a class="archive-button support-card__button" href="https://pay.cloudtips.ru/p/dd59ffe1" target="_blank" rel="noopener noreferrer">Поддержать <span aria-hidden="true">↗</span></a>
         </div>
         <div class="support-card__art" aria-hidden="true">
-            <img src="{{ asset('images/support-princess.png') }}" alt="" loading="lazy">
+            <img src="{{ asset('images/support-princess.webp') }}" alt="" loading="lazy">
         </div>
     </section>
     <section class="panel">

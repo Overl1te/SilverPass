@@ -1,8 +1,5 @@
-import { initializeMap } from './map';
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import Tracker from './tracker';
-import TrackerYandexSync from './tracker-yandex-sync';
 import { initializeArchive } from './archive';
 import { initializeTools } from './tools';
 import { initializeNavigation } from './navigation';
@@ -145,12 +142,14 @@ function initializeImageViewer(signal) {
 let pageController;
 let roots = [];
 function initializePage() {
-    initializeMap();
     pageController?.abort();
     roots.forEach((root) => root.unmount());
     roots = [];
     pageController = new AbortController();
     const signal = pageController.signal;
+    if (document.querySelector('#interactive-map')) {
+        import('./map').then(({ initializeMap }) => { if (!signal.aborted) initializeMap(); }).catch(() => {});
+    }
     initializeArchive(signal);
     initializeTools(signal);
     const enhanceArticleImages = initializeImageViewer(signal);
@@ -261,10 +260,23 @@ function initializePage() {
     }
     const tracker = document.getElementById('tracker');
     const yandexSync = document.getElementById('tracker-yandex-sync');
-    if (yandexSync) mount(yandexSync, <TrackerYandexSync />);
+    if (yandexSync) {
+        const loadSync = () => {
+            if (signal.aborted) return;
+            import('./tracker-yandex-sync').then(({ default: TrackerYandexSync }) => {
+                if (!signal.aborted) mount(yandexSync, <TrackerYandexSync />);
+            }).catch(() => {});
+        };
+        if ('requestIdleCallback' in window) requestIdleCallback(loadSync, { timeout: 2500 });
+        else setTimeout(loadSync, 300);
+    }
     if (tracker) {
         window.trackerText = JSON.parse(tracker.dataset.text);
-        mount(tracker, <Tracker />);
+        import('./tracker').then(({ default: Tracker }) => {
+            if (!signal.aborted) mount(tracker, <Tracker />);
+        }).catch(() => {
+            if (!signal.aborted) tracker.textContent = 'Не удалось загрузить трекер. Обновите страницу.';
+        });
     }
     const statsBoard = document.getElementById('character-stats-board');
     if (statsBoard) mountStatsBoard(statsBoard);
