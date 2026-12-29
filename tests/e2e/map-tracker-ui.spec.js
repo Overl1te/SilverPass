@@ -85,7 +85,8 @@ test('empty tracker import CTA has dark text on gold in every state and opens im
 });
 
 test.describe('map and tracker on touch viewports', () => {
-    test.use({ ...devices['Pixel 7'] });
+    const {defaultBrowserType, ...mobileDevice} = devices['Pixel 7'];
+    test.use(mobileDevice);
 
     test('map progress buttons stay in one even row at 320px and 390px', async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 740 });
