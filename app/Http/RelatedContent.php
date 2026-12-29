@@ -50,7 +50,7 @@ class RelatedContent
         return collect($slugs)->map(fn (string $slug) => $entries->get($slug))->filter()->values();
     }
 
-    public static function forEntry(string $type, string $slug): Collection
+    public static function forEntry(string $type, string $slug, string $body = ''): Collection
     {
         $character = $type === 'character' ? $slug : array_search($slug, self::CHARACTER_GUIDES, true);
         $general = [
@@ -58,27 +58,36 @@ class RelatedContent
             'snaryazhenie-silver-palace-motivy-insignii-ozareniya',
             'rezonans-stihii-silver-palace',
         ];
+        // Character links in a reviewed build point to relevant teammates.
+        preg_match_all('~/library/character/([a-z0-9-]+)(?=[^a-z0-9-]|$)~', $body, $matches);
+        $partnerGuides = collect($matches[1] ?? [])->unique()->reject(fn ($partner) => $partner === $character)
+            ->map(fn ($partner) => self::CHARACTER_GUIDES[$partner] ?? null)->filter()->take(3)->values()->all();
         if ($type === 'character') {
             $guide = self::CHARACTER_GUIDES[$character] ?? null;
 
-            return self::guides($guide ? [$guide, ...$general] : $general);
+            return self::guides($guide ? [$guide, ...$partnerGuides, ...$general] : $general);
         }
         if ($type !== 'guide') {
             return collect();
         }
         if ($character !== false) {
-            return self::entries('character', [$character])->concat(self::guides($general));
+            return self::entries('character', [$character])->concat(self::guides([...$partnerGuides, ...$general]));
         }
 
         $groups = [
-            ['vse-kody-ot-seyfov-v-silver-palace', 'reputaciya-uroven-ugrozy-silver-palace', 'puls-goroda-silver-palace', 'alyy-gambit-silver-palace', 'doverie-i-podarki-silver-palace'],
+            ['gayd-dlya-novichkov-silver-palace-pervye-dni', 'besplatnye-personazhi-silver-palace', 'prokachka-personazhey-silver-palace', 'ezhednevnye-zadaniya-zapas-sil-silver-palace', 'otkroveniya-garant-shansy-silver-palace'],
+            ['boevaya-sistema-silver-palace-parirovanie-uklonenie-oglushenie', 'rezonans-stihii-silver-palace', 'snaryazhenie-silver-palace-motivy-insignii-ozareniya', 'prokachka-personazhey-silver-palace'],
+            ['kraft-sozdanie-preobrazovanie-razbor-predmetov-silver-palace', 'prokachka-personazhey-silver-palace', 'ezhednevnye-zadaniya-zapas-sil-silver-palace', 'snaryazhenie-silver-palace-motivy-insignii-ozareniya'],
+            ['issledovanie-goroda-silver-palace-vse-kvartaly-sunduki-posylki', 'golovolomki-silver-palace-vse-vidy-i-resheniya', 'vse-kody-ot-seyfov-v-silver-palace', 'rassledovaniya-i-doska-ulik-silver-palace', 'reputaciya-uroven-ugrozy-silver-palace'],
+            ['pegasy-i-verhovaya-ezda-silver-palace', 'korolevskiy-turnir-po-konnomu-sportu-silver-palace', 'issledovanie-goroda-silver-palace-vse-kvartaly-sunduki-posylki', 'puls-goroda-silver-palace'],
+            ['chastnaya-nedvizhimost-doma-mebel-dvoretskie-silver-palace', 'puls-goroda-silver-palace', 'kofeynya-silver-palace-recepty-i-nagrady', 'alyy-gambit-silver-palace', 'doverie-i-podarki-silver-palace'],
             ['kak-aktivirovat-promokody', 'nagrady-izvineniya-silver-palace', 'besplatnye-personazhi-silver-palace', 'otkroveniya-garant-shansy-silver-palace'],
-            ['myslennyi-eksperiment-silver-palace', 'otel-u-gilberta-silver-palace', 'ezhednevnye-zadaniya-zapas-sil-silver-palace', ...$general],
+            ['myslennyi-eksperiment-silver-palace', 'otel-u-gilberta-silver-palace', 'reputaciya-uroven-ugrozy-silver-palace', 'ezhednevnye-zadaniya-zapas-sil-silver-palace', 'boevaya-sistema-silver-palace-parirovanie-uklonenie-oglushenie'],
         ];
-        foreach ($groups as $group) {
-            if (in_array($slug, $group, true)) {
-                return self::guides(array_values(array_diff($group, [$slug])))->take(4);
-            }
+        $matches = collect($groups)->filter(fn ($group) => in_array($slug, $group, true))
+            ->flatten()->unique()->reject(fn ($item) => $item === $slug)->values()->all();
+        if ($matches !== []) {
+            return self::guides($matches)->take(6);
         }
 
         return self::guides(array_values(array_diff($general, [$slug])))->take(3);

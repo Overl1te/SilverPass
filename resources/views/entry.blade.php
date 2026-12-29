@@ -53,8 +53,15 @@
 @if($entry->type === 'guide' && $entry->cover_image)
 <img class="guide-cover" src="{{ $entry->cover_image }}" alt="{{ $displayName }}">
 @endif
-@if($entry->type === 'guide' && ($modifiedAt = \App\Http\StructuredData::entryModifiedAt($entry)))
-<p class="section-label"><time datetime="{{ $modifiedAt }}">Обновлено: {{ (new \DateTimeImmutable($modifiedAt))->format('d.m.Y') }}</time></p>
+@if($entry->type === 'guide')
+<p class="section-label">Редакция SilverPass
+    @if(! empty($entry->published_at))
+    · <time datetime="{{ (new \DateTimeImmutable($entry->published_at, new \DateTimeZone('UTC')))->format(DATE_ATOM) }}">Опубликовано: {{ (new \DateTimeImmutable($entry->published_at))->format('d.m.Y') }}</time>
+    @endif
+    @if($modifiedAt = \App\Http\StructuredData::entryModifiedAt($entry))
+    · <time datetime="{{ $modifiedAt }}">Обновлено: {{ (new \DateTimeImmutable($modifiedAt))->format('d.m.Y') }}</time>
+    @endif
+</p>
 @endif
 @if($entry->summary && ! $profile)<p class="entry-summary">{{ $entry->summary }}</p>@endif
 @if($entry->body)<div class="entry-body">@if($entryContents)<div class="entry-inline-toc">{!! $entryContents !!}</div>@endif{!! $entryHtml !!}</div>@endif

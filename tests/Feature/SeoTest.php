@@ -170,6 +170,52 @@ class SeoTest extends TestCase
         $this->assertSame('https://silverpass.site/guides', $data['breadcrumb']['itemListElement'][1]['item']);
     }
 
+    public function test_guide_shows_recorded_publication_date_and_editorial_author(): void
+    {
+        $id = DB::table('content_entries')->insertGetId([
+            'type' => 'guide', 'slug' => 'recorded-publication', 'status' => 'published',
+            'created_at' => '2040-01-01 10:00:00', 'updated_at' => '2040-01-03 14:00:00',
+        ]);
+        DB::table('content_translations')->insert(['content_entry_id' => $id, 'locale' => 'ru', 'title' => 'Гайд']);
+        $token = DB::table('editor_tokens')->insertGetId([
+            'name' => 'test', 'token_hash' => hash('sha256', 'test-seo-token'),
+            'scopes' => json_encode(['publish']), 'expires_at' => '2041-01-01 00:00:00',
+            'created_at' => '2040-01-01 10:00:00', 'updated_at' => '2040-01-01 10:00:00',
+        ]);
+        DB::table('editor_audit')->insert(['editor_token_id' => $token, 'action' => 'publish', 'resource' => 'entry', 'resource_id' => $id, 'created_at' => '2040-01-02 12:00:00']);
+        $response = $this->get('/library/guide/recorded-publication')->assertOk()
+            ->assertSee('Редакция SilverPass')->assertSee('Опубликовано: 02.01.2040')
+            ->assertSee('property="article:published_time" content="2040-01-02T12:00:00+00:00"', false);
+        $this->assertSame(1, preg_match('~<script type="application/ld\\+json">(.*?)</script>~s', $response->getContent(), $matches));
+        $article = json_decode($matches[1], true, 512, JSON_THROW_ON_ERROR)['mainEntity'];
+        $this->assertSame('SilverPass', $article['author']['name']);
+        $this->assertSame('2040-01-02T12:00:00+00:00', $article['datePublished']);
+        $this->assertSame('2040-01-01T10:00:00+00:00', $article['dateCreated']);
+        $this->assertSame('2040-01-03T14:00:00+00:00', $article['dateModified']);
+    }
+
+    public function test_related_guides_cover_new_topics_and_link_to_published_teammate_builds(): void
+    {
+        $fixtures = [
+            ['guide', 'prokachka-personazhey-silver-palace', 'published', 'Прокачка', 'Прогресс'],
+            ['guide', 'gayd-dlya-novichkov-silver-palace-pervye-dni', 'published', 'Новичкам', 'Начало'],
+            ['guide', 'kraft-sozdanie-preobrazovanie-razbor-predmetov-silver-palace', 'published', 'Крафт', 'Рецепты'],
+            ['guide', 'zolushka-bild-gayd', 'published', 'Золушка', '[Грация](/library/character/gratia) [Рекс](/library/character/rex)'],
+            ['guide', 'gratsiya-bild-gayd', 'published', 'Грация', 'Билд'],
+            ['guide', 'reks-bild-gayd', 'draft', 'Рекс', 'Черновик'],
+        ];
+        foreach ($fixtures as [$type, $slug, $status, $title, $body]) {
+            $id = DB::table('content_entries')->insertGetId(compact('type', 'slug', 'status'));
+            DB::table('content_translations')->insert(['content_entry_id' => $id, 'locale' => 'ru', 'title' => $title, 'body' => $body]);
+        }
+        $this->get('/library/guide/prokachka-personazhey-silver-palace')->assertOk()
+            ->assertSee(route('library.show', ['type' => 'guide', 'slug' => 'gayd-dlya-novichkov-silver-palace-pervye-dni']))
+            ->assertSee(route('library.show', ['type' => 'guide', 'slug' => 'kraft-sozdanie-preobrazovanie-razbor-predmetov-silver-palace']));
+        $this->get('/library/guide/zolushka-bild-gayd')->assertOk()
+            ->assertSee(route('library.show', ['type' => 'guide', 'slug' => 'gratsiya-bild-gayd']))
+            ->assertDontSee(route('library.show', ['type' => 'guide', 'slug' => 'reks-bild-gayd']));
+    }
+
     public function test_article_metadata_uses_editorial_values_and_escapes_html(): void
     {
         $id = DB::table('content_entries')->insertGetId(['type' => 'guide', 'slug' => 'seo-guide', 'status' => 'published']);

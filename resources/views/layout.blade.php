@@ -21,6 +21,9 @@
     @if(request()->routeIs('library.show') && ($entry->type ?? null) === 'guide' && ($modifiedAt = \App\Http\StructuredData::entryModifiedAt($entry)))
         <meta property="article:modified_time" content="{{ $modifiedAt }}">
     @endif
+    @if(request()->routeIs('library.show') && ($entry->type ?? null) === 'guide' && ! empty($entry->published_at))
+        <meta property="article:published_time" content="{{ (new \DateTimeImmutable($entry->published_at, new \DateTimeZone('UTC')))->format(DATE_ATOM) }}">
+    @endif
     <meta property="og:site_name" content="SilverPass">
     <meta property="og:title" content="{{ $pageTitle }} · SilverPass">
     <meta property="og:description" content="{{ $pageDescription }}">
