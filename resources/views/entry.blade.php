@@ -57,6 +57,9 @@
     </section>
 </div>
 @endif
+@if($entry->type === 'insight' && $entry->cover_image)
+<img src="{{ $entry->cover_image }}" width="128" height="144" style="object-fit: contain; max-width: 100%;" alt="{{ $displayName }} — игровая иконка озарения">
+@endif
 @if($entry->type === 'guide' && $entry->cover_image)
 <img class="guide-cover" src="{{ $entry->cover_image }}" alt="{{ $displayName }}">
 @endif
