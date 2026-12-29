@@ -106,7 +106,7 @@ class StructuredData
                 'character' => ['Персонажи', 'characters.index'],
                 'guide' => ['Гайды', 'guides'],
                 'motive' => ['Мотивы', 'catalog.motives'],
-                'agnisia' => ['Агнисии', 'catalog.agnisias'],
+                'agnisia' => ['Инсигнии', 'catalog.agnisias'],
                 'insight' => ['Озарения', 'catalog.insights'],
                 default => null,
             };
