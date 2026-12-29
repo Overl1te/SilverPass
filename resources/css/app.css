@@ -1469,3 +1469,6 @@ body:has(.tracker-welcome) .tracker-import-arrow {
 .promo-card--expired .promo-status { color: #d3a899; }
 .promo-card .promo-source { font-size: 11px; }
 .promo-official { margin: 0 0 18px; }
+.content .promo-official > a.archive-button { max-width: 100%; color: #211b1b; background: #d8bd8b; text-align: center; text-decoration: none; }
+.content .promo-official > a.archive-button:hover, .content .promo-official > a.archive-button:focus-visible { color: #211b1b; background: #ead4aa; text-decoration: none; }
+.content .promo-official > a.archive-button:active { color: #211b1b; background: #bda071; }

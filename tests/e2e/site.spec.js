@@ -216,3 +216,32 @@ test('Metrika tag is absent until explicit consent and stays off after revocatio
         await browser.close();
     }
 });
+
+
+test('official activation link has readable contrast in normal, hover and keyboard-focus states', async ({ page }) => {
+    await page.goto('/promocodes');
+    const activation = page.getByRole('link', { name: 'Официальная активация кода ↗' });
+    await expect(activation).toBeVisible();
+    const contrast = () => activation.evaluate(element => {
+        const style = getComputedStyle(element);
+        const luminance = value => {
+            const channels = value.match(/[\d.]+/g).slice(0, 3).map(Number).map(channel => {
+                const srgb = channel / 255;
+                return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+        };
+        const [text, background] = [luminance(style.color), luminance(style.backgroundColor)];
+        return (Math.max(text, background) + 0.05) / (Math.min(text, background) + 0.05);
+    });
+    await expect(activation).toHaveCSS('background-image', 'none');
+    expect(await contrast()).toBeGreaterThanOrEqual(4.5);
+    await activation.hover();
+    await expect(activation).toHaveCSS('background-color', 'rgb(234, 212, 170)');
+    expect(await contrast()).toBeGreaterThanOrEqual(4.5);
+    await page.mouse.move(0, 0);
+    await page.keyboard.press('Tab');
+    await activation.focus();
+    await expect.poll(() => activation.evaluate(element => element.matches(':focus-visible'))).toBe(true);
+    expect(await contrast()).toBeGreaterThanOrEqual(4.5);
+});

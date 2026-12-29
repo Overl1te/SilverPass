@@ -78,6 +78,19 @@ test.describe('Mobile SilverPass', () => {
         expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe('accepted');
     });
 
+    test('official activation link remains dark on gold and fits a 320px touch viewport', async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 740 });
+        await page.goto('/promocodes');
+        const activation = page.getByRole('link', { name: 'Официальная активация кода ↗' });
+        await activation.scrollIntoViewIfNeeded();
+        await expect(activation).toBeVisible();
+        await expect(activation).toHaveCSS('color', 'rgb(33, 27, 27)');
+        await expect(activation).toHaveCSS('background-color', 'rgb(216, 189, 139)');
+        const bounds = await activation.boundingBox();
+        expect(bounds.x).toBeGreaterThanOrEqual(0);
+        expect(bounds.x + bounds.width).toBeLessThanOrEqual(320);
+    });
+
     test('PWA metadata and offline fallback work under mobile Chromium', async ({ page, context, request }) => {
         await page.goto('/');
         await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', /manifest\.webmanifest$/);
