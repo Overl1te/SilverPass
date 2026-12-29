@@ -174,6 +174,7 @@ Route::get('/library/{type}/{slug}', function (string $type, string $slug) {
             default => RelatedContent::forEntry($type, $slug, $entry->body ?? ''),
         },
         'mentionedMotives' => in_array($type, ['guide', 'character'], true) ? RelatedContent::motivesMentioned($entry->body ?? '') : collect(),
+        'mentionedInsights' => in_array($type, ['guide', 'character'], true) ? RelatedContent::insightsMentioned($entry->body ?? '') : collect(),
         'mentionedAgnisias' => in_array($type, ['guide', 'character'], true) ? RelatedContent::agnisiasMentioned($entry->body ?? '') : collect(),
     ]);
 })->where(['type' => '[a-z]+', 'slug' => '[a-z0-9-]+'])->name('library.show');
