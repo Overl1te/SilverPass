@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { findStatRow, hasPotentialBreak, buildStatCards } from '../resources/js/character-level-stats.js';
+import { findStatRow, hasPotentialBreak, buildStatCards, CHARACTER_LEVEL_CHECKPOINTS } from '../resources/js/character-level-stats.js';
 
 const dataset = JSON.parse(fs.readFileSync(new URL('../database/seeders/data/character-level-stats.json', import.meta.url), 'utf8'));
 const hugin = { rows: dataset.characters.hugin.rows, fixedStats: dataset.fixed_stats };
@@ -32,4 +32,11 @@ test('verified maximum-level checkpoints and fixed stats', () => {
     const expected = { hugin: [5145, 535, 765], feys: [5670, 262, 692], cinderella: [4830, 566, 811], firtho: [5512, 275, 714] };
     for (const [slug, stats] of Object.entries(expected)) assert.deepEqual(findStatRow(dataset.characters[slug].rows, 80).slice(2), stats);
     assert.deepEqual(buildStatCards(hugin, 80).filter(card => card.fixed).map(card => card.value), [5, 50, 5, 50, 100]);
+});
+
+test('the slider exposes only start and ten-level checkpoints with exact rows', () => {
+    assert.deepEqual(CHARACTER_LEVEL_CHECKPOINTS, [1, 10, 20, 30, 40, 50, 60, 70, 80]);
+    for (const character of Object.values(dataset.characters).filter(character => character.rows.length)) {
+        for (const level of CHARACTER_LEVEL_CHECKPOINTS) assert.ok(findStatRow(character.rows, level));
+    }
 });
