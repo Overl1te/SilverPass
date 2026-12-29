@@ -2,6 +2,7 @@
 
 use App\Http\BannerSource;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\ClientErrorController;
 use App\Http\Controllers\EditorAccessController;
 use App\Http\Controllers\EditorialApiController;
 use App\Http\Controllers\LibraryController;
@@ -65,6 +66,7 @@ Route::post('/tracker/import-url', [TrackerImportController::class, 'exchangeUrl
 Route::post('/tracker/import-hashes', [TrackerImportController::class, 'hashIdentities'])->middleware('throttle:1200,1')->name('tracker.import-hashes');
 Route::post('/tracker/import-page', TrackerImportController::class)->middleware('throttle:1200,1')->name('tracker.import-page');
 Route::get('/tracker/import-script', fn () => response(preg_replace('/^\xEF\xBB\xBF/', '', file_get_contents(base_path('import-history.ps1'))), 200, ['Content-Type' => 'text/plain; charset=UTF-8', 'Cache-Control' => 'no-store']))->name('tracker.import-script');
+Route::post('/client-errors', ClientErrorController::class)->middleware('throttle:30,1')->name('client-errors');
 Route::get('/tier-list', [LibraryController::class, 'tierList'])->name('tier-list');
 Route::permanentRedirect('/characters', '/database/characters');
 Route::get('/database/characters', [LibraryController::class, 'characters'])->name('characters.index');

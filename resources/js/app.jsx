@@ -6,6 +6,7 @@ import TrackerYandexSync from './tracker-yandex-sync';
 import { initializeArchive } from './archive';
 import { initializeTools } from './tools';
 import { initializeNavigation } from './navigation';
+import { initializeErrorReporter } from './error-reporter';
 import { loadPageData, prefetchPageData } from './page-data';
 
 const resonanceIcons = {
@@ -284,6 +285,7 @@ function initializePage() {
         loadTimeline();
     }
 }
+initializeErrorReporter();
 initializePage();
 initializeNavigation(initializePage);
 if ('requestIdleCallback' in window) requestIdleCallback(prefetchPageData, { timeout: 1500 });
