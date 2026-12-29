@@ -1,6 +1,6 @@
 import TrackerLuckPanel from './tracker-luck-panel';
 import TrackerRarityChart from './tracker-rarity-chart';
-import { createHistoryPageFetcher } from './tracker-request';
+import { createHistoryPageFetcher, validateHistoryPage } from './tracker-request';
 import React, { useEffect, useRef, useState } from 'react';
 import localizedNames from './tracker-names.json';
 import motiveImages from './tracker-motives.json';
@@ -8,7 +8,7 @@ import { parseHistoryHar } from './tracker-har';
 import TrackerImageImport from './tracker-image-import';
 const PHOTO_IMPORT_ENABLED = false;
 import { addImageRows } from './tracker-image-data';
-import { BANNERS, STORAGE_KEY, mergeEntries, mergeImportedEntries, guaranteeProgress, describeHistory, luckStatistics, featuredRecord, parseBackup, serializeBackup } from './tracker-data';
+import { BANNERS, STORAGE_KEY, initialHistoryBanner, mergeEntries, mergeImportedEntries, guaranteeProgress, describeHistory, luckStatistics, featuredRecord, parseBackup, serializeBackup } from './tracker-data';
 import { readPlanner } from './planner-data';
 import { buildShareSummary, shareOrDownloadCard } from './tracker-share';
 
@@ -31,11 +31,12 @@ export default function Tracker() {
     const [entries, setEntries] = useState([]);
     const [bannerSchedule, setBannerSchedule] = useState([]);
     const [account, setAccount] = useState('');
-    const [selectedBanner, setSelectedBanner] = useState('limited_character');
+    const [chosenBanner, setSelectedBanner] = useState(null);
     const [rarities, setRarities] = useState([5, 4, 3]);
     const [sort, setSort] = useState('newest');
     const [page, setPage] = useState(1);
     const [message, setMessage] = useState('');
+    const [importResult, setImportResult] = useState(null);
     const [available, setAvailable] = useState(false);
     const [form, setForm] = useState(emptyForm);
     const [importMethod, setImportMethod] = useState(() => {
@@ -113,6 +114,7 @@ export default function Tracker() {
 
     function addManualEntry(event) {
         event.preventDefault();
+        setImportResult(null);
         if (!form.name.trim() || !form.account.trim() || !form.date) {
             setMessage(t('required'));
             return;
@@ -132,18 +134,21 @@ export default function Tracker() {
         if (update((current) => [...current, item])) {
             setAccount(item.account);
             setForm({...emptyForm, account: item.account});
+            setImportResult(true);
             setMessage('Запись добавлена.');
         }
-    }    async function importHistory(event, importKeys = keys) {
+    }
+
+    async function importHistory(event, importKeys = keys) {
         event?.preventDefault();
         const parts = importKeys.trim().split('|');
         const [role, world, ...tokens] = parts;
         const banners = {'2001':'limited_character', '1001':'standard', '3001':'limited_weapon', '1002':'standard_weapon', '4001':'beginner'};
-        const levels = {'0':3, '1':4, '2':4, '3':5, '4':5};
+        setImportResult(null);
         if (!/^\d{1,30}$/.test(role) || !['976','977','978','979'].includes(world) || !tokens.length || tokens.length > 5) {
             setMessage('Не удалось распознать ключи. Скопируйте всю строку из скрипта.'); return;
         }
-        const pools = tokens.map(value => { const separator = value.indexOf(':'); return [value.slice(0, separator), value.slice(separator + 1)]; });
+        const pools = tokens.map(value => { const separator = value.indexOf(':'); return separator > 0 ? [value.slice(0, separator), value.slice(separator + 1)] : ['', '']; });
         if (pools.some(([pool, token]) => !banners[pool] || !/^[A-Za-z0-9._~-]{1,4096}$/.test(token)) || new Set(pools.map(([pool]) => pool)).size !== pools.length) {
             setMessage('Не удалось распознать ключи баннеров. Запустите скрипт ещё раз.'); return;
         }
@@ -158,26 +163,22 @@ export default function Tracker() {
             const config = document.getElementById('tracker').dataset;
             let loadError = null;
             try {
-            for (const [pool, token] of selectedPools) {
-                let cursor = ''; const cursors = new Set();
-                do {
-                    setProgress(`Загружаем историю: ${entries.length} записей`);
-                    const data = await fetchHistoryPage(config.importUrl, {method:'POST', headers:{'Content-Type':'application/json', 'Accept':'application/json', 'X-CSRF-TOKEN':config.csrf}, body:JSON.stringify({world, token, cursor})}, {onRetry: () => setProgress(`Связь прервалась, повторяем запрос. Загружено: ${entries.length} записей`)});
-                    if (!Array.isArray(data.records)) throw new Error('Игра вернула неожиданный ответ.');
-                    for (const row of data.records) {
-                        const level = String(row.level);
-                        if (!(level in levels) || typeof row.item_name !== 'string' || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(row.date)) throw new Error('Не удалось распознать запись истории.');
-                        const identity = `${world}|${role}|${pool}|${row.date}|${row.item_name}|${level}`;
-                        const count = (occurrences.get(identity) || 0) + 1; occurrences.set(identity, count);
-                        identities.push(`${identity}|${count}`);
-                        entries.push({id:'', name:row.item_name, account:`${role} (${world})`, banner:banners[pool], rarity:levels[level], date:row.date.replace(' ', 'T')});
-                        if (entries.length > 100000) throw new Error('История слишком большая для импорта.');
-                    }
-                    cursor = String(data.next_cursor || '');
-                    if (cursor && (!/^\d+$/.test(cursor) || cursors.has(cursor))) throw new Error('Не удалось перейти к следующей странице истории.');
-                    if (cursor) cursors.add(cursor);
-                } while (cursor);
-            }
+                for (const [pool, token] of selectedPools) {
+                    let cursor = ''; const cursors = new Set();
+                    do {
+                        setProgress(`Загружаем историю: ${entries.length} записей`);
+                        const data = await fetchHistoryPage(config.importUrl, {method:'POST', headers:{'Content-Type':'application/json', 'Accept':'application/json', 'X-CSRF-TOKEN':config.csrf}, body:JSON.stringify({world, token, cursor})}, {onRetry: () => setProgress(`Связь прервалась, повторяем запрос. Загружено: ${entries.length} записей`)});
+                        const validated = validateHistoryPage(data, cursors, entries.length);
+                        for (const row of validated.rows) {
+                            const identity = `${world}|${role}|${pool}|${row.rawDate}|${row.name}|${row.level}`;
+                            const count = (occurrences.get(identity) || 0) + 1; occurrences.set(identity, count);
+                            identities.push(`${identity}|${count}`);
+                            entries.push({id:'', name:row.name, account:`${role} (${world})`, banner:banners[pool], rarity:row.rarity, date:row.date});
+                        }
+                        cursor = validated.cursor;
+                        if (cursor) cursors.add(cursor);
+                    } while (cursor);
+                }
             } catch (error) {
                 if (!entries.length || entries.length > 100000) throw error;
                 loadError = error;
@@ -198,36 +199,45 @@ export default function Tracker() {
                 if (!Array.isArray(hashes) || hashes.length !== batch.length || hashes.some(hash => !/^[a-f0-9]{64}$/.test(hash))) throw new Error('Не удалось подготовить историю к сохранению.');
                 hashes.forEach((hash, index) => { entries[start + index].id = `game-${hash}`; });
             }
-            if (update(current => mergeImportedEntries(current, entries))) {
+            let added = 0;
+            if (update(current => {
+                const merged = mergeImportedEntries(current, entries);
+                added = merged.length - current.length;
+                return merged;
+            })) {
                 setAccount(`${role} (${world})`);
+                setImportResult(true);
                 if (loadError) {
-                    setMessage(`Импорт прерван: ${loadError.message || 'ошибка загрузки'}. Сохранено записей: ${entries.length}. Повторите импорт, чтобы загрузить остальное.`);
+                    setMessage(`Импорт прерван: ${loadError.message || 'ошибка загрузки'}. Новых записей: ${added}; уже были: ${entries.length - added}. Повторите импорт, чтобы загрузить остальное.`);
                 } else {
-                    setKeys(''); setMessage(`История импортирована: ${entries.length} записей обработано.`);
+                    setKeys('');
+                    setMessage(entries.length === 0 ? 'Выбранные баннеры не содержат записей. Проверьте историю в игре.' : `Импорт завершён. Новых записей: ${added}; уже были: ${entries.length - added}.`);
                 }
             }
         } catch (error) { setMessage(error.message || 'Не удалось импортировать историю. Попробуйте ещё раз.'); }
         finally { setImporting(false); setProgress(''); }
     }
+    const importResultLink = importResult && entries.length > 0 && <a className="tracker-button" href={document.getElementById('tracker').dataset.homeUrl}>Посмотреть историю</a>;
+    const importOutcome = message && <div className="tracker-import-outcome" role="status"><p>{message}</p>{importResultLink}</div>;
     const importSettings = <details className="tracker-import-settings">
             <summary>Настройки импорта</summary>
             <div className="tracker-import-settings-options">
-                <label><input type="checkbox" checked={allImportBannersSelected} onChange={e => setImportBanners(e.target.checked ? importBannerOptions.map(([value]) => value) : [])} /> Выбрать все</label>
-                {importBannerOptions.map(([value, label]) => <label key={value}><input type="checkbox" checked={importBanners.includes(value)} onChange={e => { const checked = e.target.checked; setImportBanners(current => checked ? [...current, value] : current.filter(item => item !== value)); }} /> {label}</label>)}
+                <label><input type="checkbox" disabled={importing} checked={allImportBannersSelected} onChange={e => setImportBanners(e.target.checked ? importBannerOptions.map(([value]) => value) : [])} /> Выбрать все</label>
+                {importBannerOptions.map(([value, label]) => <label key={value}><input type="checkbox" disabled={importing} checked={importBanners.includes(value)} onChange={e => { const checked = e.target.checked; setImportBanners(current => checked ? [...current, value] : current.filter(item => item !== value)); }} /> {label}</label>)}
             </div>
         </details>;
     if (isImportPage) return <div className="tracker-import-page">
-        {message && <p className="tracker-message" role="status">{message}</p>}
+        {!available && message && <p className="tracker-message" role="status">{message}</p>}
         <nav className="tracker-import-methods" aria-label="Способ добавления истории">
-            <button type="button" className="tracker-import-method" aria-pressed={importMethod === 'windows'} onClick={() => setImportMethod('windows')}>
+            <button type="button" className="tracker-import-method" aria-pressed={importMethod === 'windows'} disabled={importing} onClick={() => { setMessage(''); setImportResult(null); setImportMethod('windows'); }}>
                 Windows
             </button>
-            <button type="button" className="tracker-import-method" aria-pressed={importMethod === 'linux'} onClick={() => setImportMethod('linux')}>Linux <span className="tracker-import-beta">Бета</span></button>
-            <button type="button" className="tracker-import-method" aria-pressed={importMethod === 'android'} onClick={() => setImportMethod('android')}>Android <span className="tracker-import-beta tracker-import-new">Новый</span></button>
-            <button type="button" className="tracker-import-method" aria-pressed={importMethod === 'ios'} onClick={() => setImportMethod('ios')}>iOS</button>
-            <button type="button" className="tracker-import-method" aria-pressed={importMethod === 'json'} onClick={() => { setMessage(''); setImportMethod('json'); }}>JSON</button>
-            {PHOTO_IMPORT_ENABLED && <button type="button" className="tracker-import-method" aria-pressed={importMethod === 'photo'} onClick={() => { setMessage(''); setImportMethod('photo'); }}>Фото и скриншоты</button>}
-            <button type="button" className="tracker-import-method" aria-pressed={importMethod === 'manual'} onClick={() => setImportMethod('manual')}>
+            <button type="button" className="tracker-import-method" aria-pressed={importMethod === 'linux'} disabled={importing} onClick={() => { setMessage(''); setImportResult(null); setImportMethod('linux'); }}>Linux <span className="tracker-import-beta">Бета</span></button>
+            <button type="button" className="tracker-import-method" aria-pressed={importMethod === 'android'} disabled={importing} onClick={() => { setMessage(''); setImportResult(null); setImportMethod('android'); }}>Android <span className="tracker-import-beta tracker-import-new">Новый</span></button>
+            <button type="button" className="tracker-import-method" aria-pressed={importMethod === 'ios'} disabled={importing} onClick={() => { setMessage(''); setImportResult(null); setImportMethod('ios'); }}>iOS</button>
+            <button type="button" className="tracker-import-method" aria-pressed={importMethod === 'json'} disabled={importing} onClick={() => { setMessage(''); setImportResult(null); setImportMethod('json'); }}>JSON</button>
+            {PHOTO_IMPORT_ENABLED && <button type="button" className="tracker-import-method" aria-pressed={importMethod === 'photo'} disabled={importing} onClick={() => { setMessage(''); setImportResult(null); setImportMethod('photo'); }}>Фото и скриншоты</button>}
+            <button type="button" className="tracker-import-method" aria-pressed={importMethod === 'manual'} disabled={importing} onClick={() => { setMessage(''); setImportResult(null); setImportMethod('manual'); }}>
                 Ручное добавление
             </button>
         </nav>
@@ -248,14 +258,16 @@ export default function Tracker() {
             <div className="tracker-ios-upload"><label className={`tracker-button tracker-ios-file ${!available ? 'tracker-ios-file--disabled' : ''}`} htmlFor="tracker-json-file">Выбрать JSON-файл</label><input id="tracker-json-file" type="file" accept=".json,application/json" disabled={!available} onChange={async e => {
                 const file = e.target.files?.[0]; e.target.value = '';
                 if (!file) return;
+                setImportResult(null);
                 try {
                     const incoming = parseBackup(await file.text()).filter(item => includesImportBanner(item.banner));
                     let added = 0;
                     if (update(current => { const merged = mergeEntries(current, incoming); added = merged.length - current.length; return merged; })) {
+                        setImportResult(true);
                         setMessage(`Импорт завершён: добавлено записей — ${added}.`);
                     }
                 } catch { setMessage('Не удалось прочитать файл. Выберите JSON, экспортированный из SilverPass.'); }
-            }} /></div>
+            }} /></div>{importOutcome}
         </section> : importMethod === 'manual' ? <section key="manual" className="panel tracker-manual-entry">
             <h2>Добавить запись вручную</h2>
             <form className="tracker-form" onSubmit={addManualEntry}>
@@ -265,7 +277,7 @@ export default function Tracker() {
                 <label>{t('rarity')}<select value={form.rarity} onChange={e => setForm({...form, rarity: e.target.value})}>{[5, 4, 3].map(value => <option key={value} value={value}>{value}★</option>)}</select></label>
                 <label>{t('date')}<input required type="datetime-local" value={form.date} onChange={e => setForm({...form, date: e.target.value})}/></label>
                 {importSettings}
-                <button className="tracker-button" disabled={!available}>Добавить запись</button>
+                <button className="tracker-button" disabled={!available}>Добавить запись</button>{importOutcome}
             </form>
         </section> : importMethod === 'android' ? <React.Fragment key="android"><section className="panel tracker-import-guide tracker-manual-entry" aria-label="Видеоинструкция для Android">
             <h2>Видеоинструкция</h2>
@@ -276,7 +288,7 @@ export default function Tracker() {
         </section><section className="panel tracker-import-guide" aria-label="Инструкция для Android">
             <div className="tracker-import-step"><span className="tracker-step-number">1</span><div><h2>Установите Rethink</h2><p>Скачайте приложение <a href="https://play.google.com/store/apps/details?id=com.celzero.bravedns" target="_blank" rel="noreferrer">Rethink в Google Play</a>.</p></div></div>
             <div className="tracker-import-step"><span className="tracker-step-number">2</span><div><h2>Откройте правила доменов</h2><p>В Rethink откройте <strong>Настройка → Брандмауэр → Правила IP и портов → Правила доменов</strong>.</p></div></div>
-            <div className="tracker-import-step"><span className="tracker-step-number">3</span><div><h2>Добавьте домен</h2><p>Нажмите «+» и добавьте домен своего региона:</p><div className="tracker-import-domains">{[['Европа', 'pd-release-eu-gacha.silverpalacegame.com'], ['Азия', 'pd-release-asia-gacha.silverpalacegame.com']].map(([region, domain]) => <div key={domain}><span>{region}: </span><button type="button" title="Скопировать домен" aria-label={`Скопировать домен: ${region}`} onClick={async () => {
+            <div className="tracker-import-step"><span className="tracker-step-number">3</span><div><h2>Добавьте домен</h2><p>Нажмите «+» и добавьте домен своего региона:</p><div className="tracker-import-domains">{[['Европа', 'pd-release-eu-gacha.silverpalacegame.com'], ['Азия', 'pd-release-asia-gacha.silverpalacegame.com'], ['Гонконг, Макао и Тайвань', 'pd-release-hmt-gacha.silverpalacegame.com'], ['Северная Америка', 'pd-release-na-gacha.silverpalacegame.com']].map(([region, domain]) => <div key={domain}><span>{region}: </span><button type="button" title="Скопировать домен" aria-label={`Скопировать домен: ${region}`} onClick={async () => {
                 try {
                     if (navigator.clipboard?.writeText && window.isSecureContext) {
                         await navigator.clipboard.writeText(domain);
@@ -294,14 +306,14 @@ export default function Tracker() {
             <div className="tracker-import-step"><span className="tracker-step-number">4</span><div><h2>Заблокируйте домен</h2><p>Выберите <strong>Блокировать</strong>.</p></div></div>
             <div className="tracker-import-step"><span className="tracker-step-number">5</span><div><h2>Запустите Rethink</h2><p>Вернитесь на главный экран Rethink, нажмите <strong>Старт</strong> и подтвердите запуск VPN.</p></div></div>
             <div className="tracker-import-step"><span className="tracker-step-number">6</span><div><h2>Откройте историю в игре</h2><p>Полностью закройте Silver Palace, откройте игру заново и зайдите в историю откровений.</p></div></div>
-            <div className="tracker-import-step"><span className="tracker-step-number">7</span><div><h2>Скопируйте ссылки</h2><p>По очереди копируйте ссылки из игры и сразу вставляйте их в форму ниже. Повторите для каждого баннера.</p></div></div>
+            <div className="tracker-import-step"><span className="tracker-step-number">7</span><div><h2>Скопируйте ссылки</h2><p>По очереди копируйте ссылки из игры и сразу вставляйте их в форму ниже. Повторите для каждого баннера. После получения ссылок остановите Rethink и отмените правило блокировки, чтобы история в игре снова открывалась.</p></div></div>
         </section>
         <section className="panel tracker-import-guide tracker-manual-entry" aria-label="Импорт истории с Android">
             <h2>Импорт истории</h2>
             <p className="tracker-import-lead">Ссылка даёт временный доступ к истории одного баннера. Не передавайте её другим.</p>
             <form className="tracker-import-form" onSubmit={async e => {
                 e.preventDefault();
-                setImporting(true); setMessage('');
+                setImportResult(null); setImporting(true); setMessage('');
                 try {
                     const config = document.getElementById('tracker').dataset;
                     const response = await fetch(config.androidUrl, {method:'POST', headers:{'Content-Type':'application/json', 'Accept':'application/json', 'X-CSRF-TOKEN':config.csrf}, body:JSON.stringify({url:androidUrl.trim()})});
@@ -314,18 +326,18 @@ export default function Tracker() {
             }}>
                 <label htmlFor="tracker-android-url">Ссылка на историю</label><textarea id="tracker-android-url" required rows={3} autoComplete="off" spellCheck={false} value={androidUrl} onChange={e => setAndroidUrl(e.target.value)} placeholder="Вставьте полную ссылку" />
                 {importSettings}
-                <div className="tracker-import-actions">{progress && <p role="status">{progress}</p>}<button className="tracker-button" disabled={!available || importing}>{importing ? 'Загружаем…' : 'Импортировать историю'}</button></div>
+                <div className="tracker-import-actions">{progress && <p role="status">{progress}</p>}<button className="tracker-button" disabled={!available || importing}>{importing ? 'Загружаем…' : 'Импортировать историю'}</button></div>{importOutcome}
             </form>
         </section></React.Fragment> : importMethod === 'linux' ? <section key="linux" className="panel tracker-import-guide" aria-label="Импорт с Linux">
             <div className="tracker-ios-notice"><strong>Проверено на Arch Linux</strong><p>Импорт успешно протестирован на Arch Linux с Nadare. Поддерживаются Steam, Lutris, Bottles, Heroic и обычный Wine. При несовместимой автономной сборке используется Python 3.9+ с cryptography.</p><p>Пользуетесь другим дистрибутивом или лаунчером? Напишите нам на <a href="mailto:help@silverpass.site">help@silverpass.site</a>. Ваш опыт поможет протестировать импорт и сделать SilverPass лучше.</p></div>
-            <div className="tracker-import-step"><span className="tracker-step-number">1</span><div><h2>Подготовьте игру</h2><p>Войдите в игру на нужном сервере.</p></div></div>
+            <div className="tracker-import-step"><span className="tracker-step-number">1</span><div><h2>Подготовьте игру</h2><p>Войдите в игру на нужном сервере, откройте историю откровений и дождитесь её загрузки. Откройте нужные баннеры.</p></div></div>
             <div className="tracker-import-step"><span className="tracker-step-number">2</span><div><h2>Запустите импорт в терминале</h2><p>Скопируйте команду, вставьте её в терминал и нажмите Enter. Актуальная версия запустится автоматически.</p>
                 <div className="tracker-import-command"><div><span>Linux</span><button type="button" onClick={async () => {
                     try { await navigator.clipboard.writeText(linuxCommand); setLinuxCommandCopied(true); }
-                    catch { setLinuxCommandCopied(false); }
+                    catch { setLinuxCommandCopied(false); setMessage('Не удалось скопировать команду. Выделите её и скопируйте вручную.'); }
                 }}>{linuxCommandCopied ? 'Скопировано' : 'Скопировать'}</button></div><code>{linuxCommand}</code></div>
                 <p>Скрипт автоматически выберет самую свежую установку и скопирует ключи в буфер обмена. Если буфер недоступен, он сохранит ключи в локальный файл.</p><p><a href={document.getElementById('tracker').dataset.linuxScriptUrl} download>Скачать автономную сборку</a> · Исходный код: <a href="/import-history-linux.sh">запуск</a>, <a href="/import-history-linux.py">Python</a> и <a href="/history-unprotect.c">помощник Wine</a>.</p></div></div>
-            <form className="tracker-import-form" onSubmit={importHistory}><div className="tracker-import-step"><span className="tracker-step-number">3</span><div><h2>Вставьте ключи</h2><p>Нажмите Ctrl+V в поле ниже. Если скрипт сохранил ключи в файл, скопируйте строку из него. Не передавайте ключи другим.</p><label htmlFor="tracker-linux-keys">Ключи импорта</label><textarea id="tracker-linux-keys" required value={keys} onChange={e => setKeys(e.target.value)} rows={3} /></div></div>{importSettings}<div className="tracker-import-actions">{progress && <p role="status">{progress}</p>}<button className="tracker-button" disabled={!available || importing}>{importing ? 'Загружаем…' : 'Импортировать историю'}</button></div></form>
+            <form className="tracker-import-form" onSubmit={importHistory}><div className="tracker-import-step"><span className="tracker-step-number">3</span><div><h2>Вставьте ключи</h2><p>Нажмите Ctrl+V в поле ниже. Если скрипт сохранил ключи в файл, скопируйте строку из него. Не передавайте ключи другим.</p><label htmlFor="tracker-linux-keys">Ключи импорта</label><textarea id="tracker-linux-keys" required value={keys} onChange={e => setKeys(e.target.value)} rows={3} /></div></div>{importSettings}<div className="tracker-import-actions">{progress && <p role="status">{progress}</p>}<button className="tracker-button" disabled={!available || importing}>{importing ? 'Загружаем…' : 'Импортировать историю'}</button></div>{importOutcome}</form>
         </section> : importMethod === 'ios' ? <section key="ios" className="panel tracker-import-guide tracker-ios" aria-label="Импорт с iOS">
             <div className="tracker-ios-intro">
                 <div><h2>Импорт с iPhone или iPad</h2><p>Сначала запишем открытие истории в Reqable, затем перенесём её в трекер.</p></div>
@@ -343,13 +355,14 @@ export default function Tracker() {
                     <div className="tracker-ios-upload"><label className={`tracker-button tracker-ios-file ${!available || importing ? 'tracker-ios-file--disabled' : ''}`} htmlFor="tracker-har-file">{importing ? 'Загружаем историю…' : 'Выбрать HAR-файл'}</label><input id="tracker-har-file" type="file" accept=".har,application/json" disabled={!available || importing} onChange={async e => {
                         const file = e.target.files?.[0]; e.target.value = '';
                         if (!file) return;
+                        setImportResult(null);
                         try { await importHistory(null, parseHistoryHar(await file.text())); } catch (error) { setMessage(error.message || 'Не удалось прочитать файл.'); }
-                    }} /><p>Файл остаётся на устройстве. На сервер отправляются только ключи, необходимые для загрузки истории.</p>{progress && <p role="status">{progress}</p>}{message && <p role="status">{message}</p>}</div>
+                    }} /><p>Файл остаётся на устройстве. На сервер отправляются только ключи, необходимые для загрузки истории.</p>{progress && <p role="status">{progress}</p>}{importOutcome}</div>
                 </div></li>
             </ol>
             <details className="tracker-ios-help"><summary>Не получилось импортировать?</summary><p>Проверьте установку и доверие к сертификату, режим VPN и отсутствие фильтров в Reqable. Затем заново включите запись, откройте историю баннеров и экспортируйте новый HAR-файл.</p><p>После импорта остановите запись в Reqable. Если сертификат больше не нужен, его можно удалить в настройках iOS.</p><a href="https://reqable.com/docs/faq/ios" target="_blank" rel="noreferrer">Помощь Reqable для iOS</a></details>
         </section> : <section key="windows" className="panel tracker-import-guide" aria-label="Импорт истории">
-            <div className="tracker-import-step"><span className="tracker-step-number">1</span><div><h2>Подготовьте игру</h2><p>Войдите в игру на компьютере и выберите нужный сервер.</p></div></div>
+            <div className="tracker-import-step"><span className="tracker-step-number">1</span><div><h2>Подготовьте игру</h2><p>Войдите в игру на компьютере, откройте историю откровений и дождитесь её загрузки. Откройте нужные баннеры перед запуском скрипта.</p></div></div>
             <div className="tracker-import-step"><span className="tracker-step-number">2</span><div><h2>Получите ключи</h2><p>Откройте PowerShell, вставьте команду и запустите её. Скрипт скопирует ключи в буфер обмена или покажет их в окне.</p>
                 <div className="tracker-import-command"><div><span>PowerShell</span><button type="button" onClick={async () => {
                     try {
@@ -362,11 +375,12 @@ export default function Tracker() {
             <form className="tracker-import-form" onSubmit={importHistory}>
                 <div className="tracker-import-step"><span className="tracker-step-number">3</span><div><h2>Вставьте ключи</h2><label htmlFor="tracker-import-keys">Ключи импорта</label><textarea id="tracker-import-keys" required value={keys} onChange={e => setKeys(e.target.value)} placeholder="Вставьте строку из PowerShell" rows={3} /><p>Ключи временно дают доступ к истории откровений. Не передавайте их другим.</p></div></div>
                 {importSettings}
-                <div className="tracker-import-actions">{progress && <p role="status">{progress}</p>}<button className="tracker-button" disabled={!available || importing}>{importing ? 'Загружаем…' : 'Импортировать историю'}</button></div>
+                <div className="tracker-import-actions">{progress && <p role="status">{progress}</p>}<button className="tracker-button" disabled={!available || importing}>{importing ? 'Загружаем…' : 'Импортировать историю'}</button></div>{importOutcome}
             </form>
         </section>}    </div>;
     const accounts = [...new Set(entries.map((item) => item.account))].sort((a, b) => a.localeCompare(b, 'ru'));
     const activeAccount = accounts.includes(account) ? account : (accounts[0] ?? '');
+    const selectedBanner = chosenBanner && (chosenBanner !== 'other' || entries.some(entry => entry.account === activeAccount && entry.banner === 'other')) ? chosenBanner : initialHistoryBanner(entries, activeAccount);
     const accountEntries = entries.filter((item) => item.account === activeAccount).sort((a, b) => b.date.localeCompare(a.date));
     const visible = accountEntries.filter((item) => item.banner === selectedBanner);
     const rare5 = visible.filter((item) => item.rarity === 5);
@@ -447,7 +461,7 @@ export default function Tracker() {
                 <div className="tracker-welcome-copy">
                     <p className="section-label">Архив откровений</p>
                     <h2 id="tracker-welcome-title">История пока пуста</h2>
-                    <p>Добавь первые откровения, и здесь появятся история по баннерам, статистика и счётчик гаранта.</p>
+                    <p>Добавьте первые откровения, и здесь появятся история по баннерам, статистика и счётчик гаранта.</p><a className="tracker-button" href="/tracker/import">Импортировать историю</a>
                 </div>
             </section>}
         </div>;
@@ -455,7 +469,7 @@ export default function Tracker() {
     return <div className="tracker-workspace">
         {message && <p className="tracker-message" role="status">{message}</p>}
         <div className="tracker-toolbar">
-            {accounts.length > 0 && <label className="tracker-filter">{t('account')}<select value={activeAccount} onChange={e => setAccount(e.target.value)}>{accounts.map(name => <option key={name} value={name}>{name}</option>)}</select></label>}
+            {accounts.length > 0 && <label className="tracker-filter">{t('account')}<select value={activeAccount} onChange={e => { setAccount(e.target.value); setSelectedBanner(null); setPage(1); }}>{accounts.map(name => <option key={name} value={name}>{name}</option>)}</select></label>}
         </div>
         <h2 className="tracker-section-title">Баннеры</h2>
         <div className="tracker-banners" aria-label="Выбор баннера" onPointerDown={startBannerDrag} onPointerMove={moveBannerDrag} onPointerUp={endBannerDrag} onPointerCancel={endBannerDrag} onClickCapture={event => {
