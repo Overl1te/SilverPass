@@ -233,6 +233,63 @@ class SeoTest extends TestCase
             ->assertSee('property="og:title"', false);
     }
 
+    public function test_motive_catalog_and_entry_expose_indexable_entities_and_correct_navigation(): void
+    {
+        $id = DB::table('content_entries')->insertGetId([
+            'type' => 'motive', 'slug' => 'test-motive', 'status' => 'published',
+            'cover_image' => '/images/articles/example.webp',
+        ]);
+        DB::table('content_translations')->insert([
+            'content_entry_id' => $id, 'locale' => 'ru', 'title' => 'Тестовый мотив',
+            'summary' => '5★ · Герой · 5250 ОЗ · Атака', 'body' => "## Эффект\n\nОписание",
+            'seo_description' => 'Описание мотива',
+        ]);
+        foreach ([
+            ['similar-motive', 'published', '4★ · Герой · 3500 ОЗ · Атака'],
+            ['different-motive', 'published', '4★ · Страж · 3500 ОЗ · Атака'],
+            ['draft-motive', 'draft', '4★ · Герой · 3500 ОЗ · Атака'],
+        ] as [$slug, $status, $summary]) {
+            $otherId = DB::table('content_entries')->insertGetId(['type' => 'motive', 'slug' => $slug, 'status' => $status]);
+            DB::table('content_translations')->insert(['content_entry_id' => $otherId, 'locale' => 'ru', 'title' => $slug, 'summary' => $summary]);
+        }
+        $path = '/library/motive/test-motive';
+        $catalog = $this->get('/database/motives')->assertOk()->assertSee(route('library.show', ['type' => 'motive', 'slug' => 'test-motive']));
+        $this->assertSame(1, preg_match('~<script type="application/ld\\+json">(.*?)</script>~s', $catalog->getContent(), $matches));
+        $data = json_decode($matches[1], true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('CollectionPage', $data['@type']);
+        $this->assertContains('https://silverpass.site'.$path, array_column(array_column($data['mainEntity']['itemListElement'], 'item'), 'url'));
+        $page = $this->get($path)->assertOk()->assertSee('← Мотивы')->assertSee(route('catalog.motives'))->assertDontSee('noindex')
+            ->assertSee(route('library.show', ['type' => 'motive', 'slug' => 'similar-motive']))
+            ->assertDontSee(route('library.show', ['type' => 'motive', 'slug' => 'different-motive']))
+            ->assertDontSee(route('library.show', ['type' => 'motive', 'slug' => 'draft-motive']));
+        $this->assertSame(1, preg_match('~<script type="application/ld\\+json">(.*?)</script>~s', $page->getContent(), $matches));
+        $data = json_decode($matches[1], true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('Thing', $data['mainEntity']['@type']);
+        $this->assertSame('Тестовый мотив', $data['mainEntity']['name']);
+        $this->assertSame('https://silverpass.site/images/articles/example.webp', $data['mainEntity']['image']);
+        $this->assertSame('https://silverpass.site/database/motives', $data['breadcrumb']['itemListElement'][1]['item']);
+        $this->get('/sitemap.xml')->assertOk()->assertSee('https://silverpass.site'.$path);
+    }
+
+    public function test_character_build_links_only_published_motives_mentioned_in_body(): void
+    {
+        foreach ([
+            ['visible-motive', 'published', 'Тайна горящего камня'],
+            ['hidden-motive', 'draft', 'Тайна Питера Пэна'],
+            ['other-motive', 'published', 'Тайна рыцарства'],
+        ] as [$slug, $status, $title]) {
+            $id = DB::table('content_entries')->insertGetId(['type' => 'motive', 'slug' => $slug, 'status' => $status]);
+            DB::table('content_translations')->insert(['content_entry_id' => $id, 'locale' => 'ru', 'title' => $title]);
+        }
+        $id = DB::table('content_entries')->insertGetId(['type' => 'guide', 'slug' => 'test-build', 'status' => 'published']);
+        DB::table('content_translations')->insert(['content_entry_id' => $id, 'locale' => 'ru', 'title' => 'Гайд', 'body' => 'Тайна горящего камня; Тайна Питера Пэна']);
+        $this->get('/library/guide/test-build')->assertOk()
+            ->assertSee('Мотивы из этого материала')
+            ->assertSee(route('library.show', ['type' => 'motive', 'slug' => 'visible-motive']))
+            ->assertDontSee(route('library.show', ['type' => 'motive', 'slug' => 'hidden-motive']))
+            ->assertDontSee(route('library.show', ['type' => 'motive', 'slug' => 'other-motive']));
+    }
+
     public function test_character_catalog_contains_public_links_in_initial_html(): void
     {
         $published = DB::table('content_entries')->insertGetId(['type' => 'character', 'slug' => 'visible', 'status' => 'published']);

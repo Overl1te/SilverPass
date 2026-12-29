@@ -21,6 +21,13 @@
 <a class="back-link" href="{{ route('guides') }}">← Гайды</a>
 @elseif($entry->type === 'promo')
 <a class="back-link" href="{{ route('promocodes') }}">← Промокоды</a>
+@elseif(in_array($entry->type, ['motive', 'agnisia', 'insight'], true))
+@php($catalog = match ($entry->type) {
+    'motive' => ['catalog.motives', 'Мотивы'],
+    'agnisia' => ['catalog.agnisias', 'Агнистии'],
+    'insight' => ['catalog.insights', 'Озарения'],
+})
+<a class="back-link" href="{{ route($catalog[0]) }}">← {{ $catalog[1] }}</a>
 @else
 <a class="back-link" href="{{ route('characters.index') }}">← {{ $text['library.back'] ?? '' }}</a>
 @endif
@@ -65,6 +72,28 @@
 @endif
 @if($entry->summary && ! $profile)<p class="entry-summary">{{ $entry->summary }}</p>@endif
 @if($entry->body)<div class="entry-body">@if($entryContents)<div class="entry-inline-toc">{!! $entryContents !!}</div>@endif{!! $entryHtml !!}</div>@endif
+@if(($mentionedMotives ?? collect())->isNotEmpty())
+<nav class="related-links" aria-label="Мотивы из материала">
+    <strong>Мотивы из этого материала</strong>
+    <ul>
+        @foreach($mentionedMotives as $motive)
+            <li><a href="{{ route('library.show', ['type' => 'motive', 'slug' => $motive->slug]) }}">{{ $motive->title }}</a></li>
+        @endforeach
+        <li><a href="{{ route('catalog.motives') }}">Все мотивы</a></li>
+    </ul>
+</nav>
+@endif
+@if($entry->type === 'motive' && ($relatedEntries ?? collect())->isNotEmpty())
+<nav class="related-links" aria-label="Другие мотивы класса">
+    <strong>Другие мотивы этого класса</strong>
+    <ul>
+        @foreach($relatedEntries as $related)
+            <li><a href="{{ route('library.show', ['type' => 'motive', 'slug' => $related->slug]) }}">{{ $related->title }}</a></li>
+        @endforeach
+        <li><a href="{{ route('catalog.motives') }}">Сравнить все мотивы</a></li>
+    </ul>
+</nav>
+@endif
 @if(in_array($entry->type, ['guide', 'character'], true))
     @include('related-links', ['relatedEntries' => $relatedEntries ?? [], 'relatedTools' => $entry->type === 'character' || str_ends_with($entry->slug, '-bild-gayd') ? ['catalog.motives' => 'Мотивы Silver Palace', 'catalog.agnisias' => 'Агнисии', 'catalog.insights' => 'Озарения', 'tier-list' => 'Тир-лист персонажей'] : ['map' => 'Интерактивная карта Сильвернии', 'promocodes' => 'Промокоды Silver Palace', 'calculator' => 'Калькулятор откровений', 'tracker.import' => 'Импорт истории откровений']])
 @endif

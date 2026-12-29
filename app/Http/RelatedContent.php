@@ -50,6 +50,42 @@ class RelatedContent
         return collect($slugs)->map(fn (string $slug) => $entries->get($slug))->filter()->values();
     }
 
+    public static function motivesMentioned(string $body): Collection
+    {
+        if (trim($body) === '') {
+            return collect();
+        }
+
+        return DB::table('content_entries as e')
+            ->join('content_translations as t', 'e.id', '=', 't.content_entry_id')
+            ->where('e.type', 'motive')->where('e.status', 'published')->where('t.locale', 'ru')
+            ->select('e.type', 'e.slug', 't.title', 't.summary')->get()
+            ->filter(fn (object $item) => $item->title !== '' && mb_stripos($body, $item->title) !== false)
+            ->sortBy(fn (object $item) => mb_stripos($body, $item->title))
+            ->take(8)->values();
+    }
+
+    public static function forMotive(object $entry): Collection
+    {
+        $parts = array_map('trim', explode(' · ', (string) $entry->summary));
+        $identity = $parts[1] ?? '';
+        if (! in_array($identity, ['Герой', 'Страж', 'Отступник', 'Жертва', 'Спаситель', 'Свидетель'], true)) {
+            return collect();
+        }
+
+        return DB::table('content_entries as e')
+            ->join('content_translations as t', 'e.id', '=', 't.content_entry_id')
+            ->where('e.type', 'motive')->where('e.status', 'published')->where('t.locale', 'ru')
+            ->where('e.slug', '!=', $entry->slug)
+            ->where('t.summary', 'like', '% · '.$identity.' · %')
+            ->select('e.type', 'e.slug', 't.title', 't.summary')->get()
+            ->sortBy(function (object $item) use ($parts): array {
+                $other = array_map('trim', explode(' · ', (string) $item->summary));
+                // Comparison candidates, not a ranking: group matching bonus first.
+                return [($other[3] ?? null) === ($parts[3] ?? null) ? 0 : 1, (int) ($other[0] ?? 0), $item->title];
+            })->take(4)->values();
+    }
+
     public static function forEntry(string $type, string $slug, string $body = ''): Collection
     {
         $character = $type === 'character' ? $slug : array_search($slug, self::CHARACTER_GUIDES, true);
