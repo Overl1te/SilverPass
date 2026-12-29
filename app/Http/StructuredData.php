@@ -133,6 +133,13 @@ class StructuredData
             } elseif ($entry->type === 'guide') {
                 $entity = ['@type' => 'Article', 'headline' => $name, 'description' => $description, 'inLanguage' => 'ru', 'mainEntityOfPage' => $url];
                 $entity['publisher'] = ['@type' => 'Organization', 'name' => 'SilverPass', 'url' => $siteUrl];
+                $entity['author'] = $entity['publisher'];
+                if (! empty($entry->created_at)) {
+                    $entity['dateCreated'] = (new DateTimeImmutable($entry->created_at, new DateTimeZone('UTC')))->format(DATE_ATOM);
+                }
+                if (! empty($entry->published_at)) {
+                    $entity['datePublished'] = (new DateTimeImmutable($entry->published_at, new DateTimeZone('UTC')))->format(DATE_ATOM);
+                }
                 if ($modifiedAt = self::entryModifiedAt($entry)) {
                     $entity['dateModified'] = $modifiedAt;
                 }
