@@ -1,0 +1,18 @@
+.map-progress-panel { margin: 0 0 12px; padding: 12px 12px 10px; border: 1px solid var(--line); border-radius: 8px; background: #0f171f; }
+.map-progress { margin: 0 0 8px; color: var(--ink); font-size: 13px; font-weight: 700; }
+.map-progress-bar { height: 6px; border-radius: 999px; background: #ffffff14; overflow: hidden; }
+.map-progress-bar span { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #ad9877, var(--gold)); transition: width .3s ease; }
+.map-progress-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.map-progress-actions button, .map-import-label { display: inline-flex; align-items: center; padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--ink); font: 600 11px/1.2 var(--body); cursor: pointer; }
+.map-progress-actions button:hover, .map-import-label:hover, .map-progress-actions button:focus-visible, .map-import-label:focus-visible { border-color: var(--gold); color: var(--gold); outline: none; }
+.map-import-label input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.map-progress-status { margin: 8px 0 0; color: var(--muted); font-size: 11px; }
+.map-progress-status:empty { display: none; }
+
+.map-zoom-controls { display: inline-flex; gap: 4px; }
+.map-zoom-controls button { min-width: 32px; height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: #141d27; color: var(--ink); font-size: 18px; line-height: 1; cursor: pointer; }
+.map-zoom-controls button:hover, .map-zoom-controls button:focus-visible { border-color: var(--gold); color: var(--gold); outline: none; }
+
+.map-detail-heading-actions { display: inline-flex; align-items: center; gap: 6px; }
+.map-detail-copy { padding: 4px 8px; border: 1px solid var(--line); border-radius: 5px; background: transparent; color: var(--ink); font: 600 11px/1.2 var(--body); cursor: pointer; }
+.map-detail-copy:hover, .map-detail-copy:focus-visible { border-color: var(--gold); color: var(--gold); outline: none; }

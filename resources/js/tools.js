@@ -23,7 +23,7 @@ if (exportButton) {
 
 const calculator = document.querySelector('[data-pull-calculator]');
 
-if (calculator) {
+if (calculator && !calculator.matches('[data-planner-form]')) {
     calculator.addEventListener('submit', (event) => {
         event.preventDefault();
         const { pulls, tickets, crystals, cost } = calculator.elements;
@@ -32,7 +32,7 @@ if (calculator) {
         calculator.querySelector('output').textContent = needed === 0
             ? 'У вас хватает ресурсов для запланированных откровений.'
             : `Нужно ещё ${needed.toLocaleString('ru-RU')} Reactor Crystals.`;
-    });
+    }, {signal});
 }
 
 }

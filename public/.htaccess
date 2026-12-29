@@ -25,6 +25,9 @@
 </IfModule>
 
 <IfModule mod_headers.c>
+    <FilesMatch "^(?:sw\.js|manifest\.webmanifest|offline\.html)$">
+        Header set Cache-Control "no-cache, must-revalidate"
+    </FilesMatch>
     <FilesMatch "\.(?:avif|css|gif|ico|jpe?g|js|png|svg|ttf|webp|woff2?)$">
         Header set Cache-Control "public, max-age=86400"
         <If "%{REQUEST_URI} =~ m#^/build/assets/#">

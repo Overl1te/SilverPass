@@ -127,4 +127,59 @@ class YandexDriveTest extends TestCase
             ->assertJsonPath('message', 'Не удалось синхронизировать историю с Яндекс Диском (чтение папки, HTTP 403).')
             ->assertDontSee('private information');
     }
+
+    public function test_upload_writes_preferences_alongside_history(): void
+    {
+        Http::fake([
+            'cloud-api.yandex.net/*' => Http::response(['href' => 'https://uploader.disk.yandex.net/upload']),
+            'uploader.disk.yandex.net/*' => Http::response('', 201),
+        ]);
+        $history = json_encode(['format' => 'silver-palace-history', 'version' => 1, 'entries' => []]);
+        $preferences = json_encode([
+            'format' => 'silver-palace-preferences',
+            'version' => 1,
+            'updatedAt' => '2026-12-20T00:00:00.000Z',
+            'data' => [
+                'collection' => ['format' => 'silver-palace-collection', 'version' => 1, 'updatedAt' => '2026-12-20T00:00:00.000Z', 'manual' => ['character' => ['rex'], 'motive' => []]],
+                'planner' => null,
+                'mapFound' => ['a', 'b'],
+            ],
+        ]);
+        $this->withCredentials()->withCookie('yandex_disk_access', 'test-token')
+            ->postJson('/tracker/yandex/history', ['device' => '550e8400-e29b-41d4-a716-446655440000', 'history' => $history, 'preferences' => $preferences])
+            ->assertOk()->assertJsonPath('saved', true);
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'uploader.disk.yandex.net') && $request->body() === $history);
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'uploader.disk.yandex.net') && $request->body() === $preferences);
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'cloud-api.yandex.net') && str_contains($request->url(), 'preferences-550e8400-e29b-41d4-a716-446655440000.json'));
+    }
+
+    public function test_upload_rejects_malformed_preferences(): void
+    {
+        Http::fake();
+        $this->withCredentials()->withCookie('yandex_disk_access', 'test-token')
+            ->postJson('/tracker/yandex/history', [
+                'device' => '550e8400-e29b-41d4-a716-446655440000',
+                'preferences' => json_encode(['format' => 'silver-palace-preferences', 'version' => 1, 'data' => ['mapFound' => 'not-a-list']]),
+            ])->assertStatus(422);
+        Http::assertNothingSent();
+    }
+
+    public function test_download_reads_preferences_files_too(): void
+    {
+        $history = json_encode(['format' => 'silver-palace-history', 'version' => 1, 'entries' => []]);
+        $preferences = json_encode(['format' => 'silver-palace-preferences', 'version' => 1, 'data' => []]);
+        Http::fake([
+            'cloud-api.yandex.net/v1/disk/resources/download*' => Http::response(['href' => 'https://downloader.disk.yandex.net/file']),
+            'cloud-api.yandex.net/v1/disk/resources?*' => Http::response(['_embedded' => ['total' => 3, 'items' => [
+                ['name' => 'history-550e8400-e29b-41d4-a716-446655440000.json', 'type' => 'file'],
+                ['name' => 'preferences-550e8400-e29b-41d4-a716-446655440000.json', 'type' => 'file'],
+                ['name' => 'notes.txt', 'type' => 'file'],
+            ]]]),
+            'downloader.disk.yandex.net/*' => Http::sequence()->push($history)->push($preferences),
+        ]);
+        $this->withCredentials()->withCookie('yandex_disk_access', 'test-token')
+            ->getJson('/tracker/yandex/history')->assertOk()
+            ->assertJsonPath('histories.0', $history)
+            ->assertJsonPath('preferences.0', $preferences);
+    }
 }

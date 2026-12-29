@@ -8,7 +8,7 @@
 }
 @font-face {
     font-family: Manrope;
-    src: url('/fonts/manrope.ttf') format('truetype');
+    src: url('/fonts/manrope.woff2') format('woff2'), url('/fonts/manrope.ttf') format('truetype');
     font-weight: 200 800;
     font-display: swap;
 }
@@ -129,6 +129,9 @@ button { cursor: pointer; }
 .character-level-control { display: block; padding: 2px 0 0; }
 .character-level-control input { width: 100%; margin: 0; accent-color: var(--gold); cursor: pointer; }
 .character-level-ticks { display: flex; justify-content: space-between; color: #9c9286; font-size: 11px; }
+.character-potential-control { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.character-potential-control button { border: 1px solid #6e604d; color: #d7c8b3; background: #242329; padding: 8px 12px; cursor: pointer; }
+.character-potential-control button[aria-pressed="true"] { border-color: var(--gold); background: #504331; color: #f0dfbf; }
 .character-stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 28px; }
 .character-stat { padding: 14px; border: 1px solid #6e604d; background: #242329; }
 .character-stat__heading { display: flex; align-items: center; gap: 8px; color: #d7c8b3; font-size: 13px; }

@@ -1,0 +1,18 @@
+.collection-toolbar { margin: 0 0 16px; }
+.collection-toolbar-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; background: #0f171f; }
+.collection-progress { margin: 0; color: var(--ink); font-size: 14px; }
+.collection-filter { text-decoration: none; }
+.collection-filter[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+
+.character-card[data-collection-item] { position: relative; }
+.collection-badge { position: absolute; top: 10px; right: 10px; z-index: 2; padding: 4px 9px; border: 1px solid #dec08c99; border-radius: 999px; background: #0c1219e6; color: var(--gold); font: 700 10px/1.2 var(--body); letter-spacing: .04em; text-transform: uppercase; pointer-events: none; }
+.collection-badge[hidden] { display: none; }
+.collection-hidden { display: none !important; }
+
+.collection-entry { margin-top: 12px; }
+.collection-entry-widget { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.collection-entry-badge { display: inline-flex; align-items: center; padding: 6px 12px; border: 1px solid #dec08c66; border-radius: 999px; background: #dec08c14; color: var(--gold); font-size: 12px; font-weight: 700; }
+.collection-entry-toggle { text-decoration: none; }
+.collection-entry-toggle.is-owned { border-color: var(--gold); color: var(--gold); }
+
+.case-content .collection-entry { margin-top: 16px; }

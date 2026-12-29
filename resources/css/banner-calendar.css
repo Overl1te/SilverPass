@@ -1,0 +1,5 @@
+.banner-calendar-links { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
+.banner-calendar-links .archive-button { text-decoration: none; }
+.banner-phase-heading { flex-wrap: wrap; gap: 10px 16px; }
+.banner-calendar-link { display: inline-flex; align-items: center; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; color: var(--gold); font: 700 11px/1.2 var(--body); text-decoration: none; white-space: nowrap; }
+.banner-calendar-link:hover, .banner-calendar-link:focus-visible { border-color: var(--gold); background: #dec08c14; outline: none; }

@@ -1,6 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {STORAGE_KEY, mergeImportedEntries, parseBackup, serializeBackup} from './tracker-data';
+import {applyPreferences, mergePreferences, preferencesEqual, readLocalPreferences, serializePreferences} from './tracker-preferences';
 
 const DEVICE_KEY = 'silver-palace.yandex-device';
 
@@ -49,8 +50,14 @@ export default function TrackerYandexSync() {
             parseBackup(serialized);
             localStorage.setItem(STORAGE_KEY, serialized);
             window.dispatchEvent(new Event('tracker-history-synced'));
-            await request('/tracker/yandex/history', {method: 'POST', headers: {'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf}, body: JSON.stringify({device, history: serialized})});
-            if (!disposed) setStatus('История синхронизирована.');
+            const localPreferences = readLocalPreferences();
+            const mergedPreferences = mergePreferences(localPreferences, Array.isArray(data.preferences) ? data.preferences : []);
+            if (!preferencesEqual(localPreferences, mergedPreferences)) {
+                applyPreferences(mergedPreferences);
+                window.dispatchEvent(new Event('silverpass-preferences-synced'));
+            }
+            await request('/tracker/yandex/history', {method: 'POST', headers: {'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf}, body: JSON.stringify({device, history: serialized, preferences: serializePreferences(mergedPreferences)})});
+            if (!disposed) setStatus('История и настройки синхронизированы.');
         };
         const sync = async () => {
             if (running.current) { pending.current = true; return; }
@@ -66,6 +73,7 @@ export default function TrackerYandexSync() {
             }
         };
         const onHistory = () => sync();
+        const onPreferences = () => sync();
         const onVisible = () => { if (document.visibilityState === 'visible') sync(); };
         let timer;
         request('/tracker/yandex/status').then(data => {
@@ -73,12 +81,14 @@ export default function TrackerYandexSync() {
             setConnected(true);
             sync();
             window.addEventListener('tracker-history-changed', onHistory);
+            window.addEventListener('silverpass-preferences-changed', onPreferences);
             document.addEventListener('visibilitychange', onVisible);
             timer = window.setInterval(onVisible, 60000);
         }).catch(() => { if (!disposed) setStatus('Не удалось проверить подключение Яндекс Диска.'); });
         return () => {
             disposed = true;
             window.removeEventListener('tracker-history-changed', onHistory);
+            window.removeEventListener('silverpass-preferences-changed', onPreferences);
             document.removeEventListener('visibilitychange', onVisible);
             window.clearInterval(timer);
         };
@@ -94,9 +104,9 @@ export default function TrackerYandexSync() {
 
     const settings = document.getElementById('yandex-sync-settings');
     if (!settings) return null;
-    return createPortal(<section className="panel" aria-label="Синхронизация истории">
+    return createPortal(<section className="panel" aria-label="Синхронизация данных">
         <h2>Яндекс Диск</h2>
-        <p>История автоматически сохраняется и объединяется на подключённых устройствах.</p>
+        <p>История, коллекция, цель планировщика и прогресс карты автоматически сохраняются и объединяются на подключённых устройствах.</p>
         {connected ? <button type="button" className="archive-button archive-button--quiet" onClick={disconnect}>Отключить</button> : <a className="archive-button archive-button--quiet" href="/auth/yandex" data-no-navigation>Подключить Яндекс Диск</a>}
         {status && <p role="status">{status}</p>}
     </section>, settings);

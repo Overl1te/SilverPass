@@ -84,6 +84,7 @@ class YandexDriveController extends Controller
 
         try {
             $histories = [];
+            $preferences = [];
             $offset = 0;
             do {
                 $listing = Http::timeout(20)->withToken($token, 'OAuth')->get(self::API, ['path' => 'app:/', 'limit' => 100, 'offset' => $offset]);
@@ -96,7 +97,12 @@ class YandexDriveController extends Controller
                 }
                 foreach ($items as $item) {
                     $name = $item['name'] ?? '';
-                    if (! is_string($name) || ! preg_match('/^history-[a-f0-9-]{36}\.json$/D', $name) || ($item['type'] ?? null) !== 'file') {
+                    if (! is_string($name) || ($item['type'] ?? null) !== 'file') {
+                        continue;
+                    }
+                    $isHistory = (bool) preg_match('/^history-[a-f0-9-]{36}\.json$/D', $name);
+                    $isPreferences = (bool) preg_match('/^preferences-[a-f0-9-]{36}\.json$/D', $name);
+                    if (! $isHistory && ! $isPreferences) {
                         continue;
                     }
                     $link = Http::timeout(20)->withToken($token, 'OAuth')->get(self::API.'/download', ['path' => 'app:/'.$name]);
@@ -105,10 +111,15 @@ class YandexDriveController extends Controller
                         return $this->diskError($link->status(), 'получение ссылки на файл');
                     }
                     $file = $this->download($url);
-                    if (! $file->successful() || strlen($file->body()) > 15000000) {
+                    $limit = $isPreferences ? 2000000 : 15000000;
+                    if (! $file->successful() || strlen($file->body()) > $limit) {
                         return $this->diskError($file->status(), 'скачивание файла');
                     }
-                    $histories[] = $file->body();
+                    if ($isHistory) {
+                        $histories[] = $file->body();
+                    } else {
+                        $preferences[] = $file->body();
+                    }
                 }
                 $offset += count($items);
                 $total = $listing->json('_embedded.total');
@@ -117,7 +128,7 @@ class YandexDriveController extends Controller
                 }
             } while (count($items) > 0 && $offset < $total);
 
-            return response()->json(['histories' => $histories])->header('Cache-Control', 'no-store');
+            return response()->json(['histories' => $histories, 'preferences' => $preferences])->header('Cache-Control', 'no-store');
         } catch (ConnectionException) {
             return $this->diskError();
         }
@@ -131,31 +142,76 @@ class YandexDriveController extends Controller
         }
         $data = $request->validate([
             'device' => ['required', 'uuid'],
-            'history' => ['required', 'string', 'max:15000000'],
+            'history' => ['required_without:preferences', 'nullable', 'string', 'max:15000000'],
+            'preferences' => ['required_without:history', 'nullable', 'string', 'max:2000000'],
         ]);
-        $decoded = json_decode($data['history'], true);
-        if (! is_array($decoded) || ($decoded['format'] ?? null) !== 'silver-palace-history' || ($decoded['version'] ?? null) !== 1 || ! is_array($decoded['entries'] ?? null) || count($decoded['entries']) > 100000) {
-            return response()->json(['message' => 'Некорректная история.'], 422);
+        if (isset($data['history'])) {
+            $decoded = json_decode($data['history'], true);
+            if (! is_array($decoded) || ($decoded['format'] ?? null) !== 'silver-palace-history' || ($decoded['version'] ?? null) !== 1 || ! is_array($decoded['entries'] ?? null) || count($decoded['entries']) > 100000) {
+                return response()->json(['message' => 'Некорректная история.'], 422);
+            }
+        }
+        if (isset($data['preferences']) && ! $this->validPreferences($data['preferences'])) {
+            return response()->json(['message' => 'Некорректные настройки.'], 422);
+        }
+
+        $files = [];
+        if (isset($data['history'])) {
+            $files['history-'.strtolower($data['device']).'.json'] = $data['history'];
+        }
+        if (isset($data['preferences'])) {
+            $files['preferences-'.strtolower($data['device']).'.json'] = $data['preferences'];
         }
 
         try {
-            $link = Http::timeout(20)->withToken($token, 'OAuth')->get(self::API.'/upload', [
-                'path' => 'app:/history-'.strtolower($data['device']).'.json',
-                'overwrite' => 'true',
-            ]);
-            $url = $link->json('href');
-            if (! $link->successful() || ! $this->isYandexUrl($url)) {
-                return $this->diskError($link->status(), 'получение ссылки для сохранения');
-            }
-            $uploaded = Http::timeout(30)->withoutRedirecting()->withBody($data['history'], 'application/json')->put($url);
-            if (! $uploaded->successful()) {
-                return $this->diskError($uploaded->status(), 'сохранение файла');
+            foreach ($files as $name => $body) {
+                $link = Http::timeout(20)->withToken($token, 'OAuth')->get(self::API.'/upload', [
+                    'path' => 'app:/'.$name,
+                    'overwrite' => 'true',
+                ]);
+                $url = $link->json('href');
+                if (! $link->successful() || ! $this->isYandexUrl($url)) {
+                    return $this->diskError($link->status(), 'получение ссылки для сохранения');
+                }
+                $uploaded = Http::timeout(30)->withoutRedirecting()->withBody($body, 'application/json')->put($url);
+                if (! $uploaded->successful()) {
+                    return $this->diskError($uploaded->status(), 'сохранение файла');
+                }
             }
 
             return response()->json(['saved' => true])->header('Cache-Control', 'no-store');
         } catch (ConnectionException) {
             return $this->diskError();
         }
+    }
+
+    private function validPreferences(string $raw): bool
+    {
+        $decoded = json_decode($raw, true);
+        if (! is_array($decoded) || ($decoded['format'] ?? null) !== 'silver-palace-preferences' || ($decoded['version'] ?? null) !== 1 || ! is_array($decoded['data'] ?? null)) {
+            return false;
+        }
+        $data = $decoded['data'];
+        foreach (['collection', 'planner'] as $key) {
+            $value = $data[$key] ?? null;
+            if ($value === null) {
+                continue;
+            }
+            if (! is_array($value) || ! is_string($value['format'] ?? null) || ($value['version'] ?? null) !== 1) {
+                return false;
+            }
+        }
+        $mapFound = $data['mapFound'] ?? [];
+        if (! is_array($mapFound) || ! array_is_list($mapFound) || count($mapFound) > 5000) {
+            return false;
+        }
+        foreach ($mapFound as $marker) {
+            if (! is_string($marker) || $marker === '' || strlen($marker) > 100) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function token(Request $request): ?string

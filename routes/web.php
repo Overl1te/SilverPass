@@ -1,10 +1,14 @@
 <?php
 
 use App\Http\BannerSource;
+use App\Http\CharacterLevelStats;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\BannerCalendarController;
+use App\Http\Controllers\ClientErrorController;
 use App\Http\Controllers\EditorAccessController;
 use App\Http\Controllers\EditorialApiController;
 use App\Http\Controllers\LibraryController;
+use App\Http\Controllers\SearchIndexController;
 use App\Http\Controllers\TrackerBannersController;
 use App\Http\Controllers\TrackerImportController;
 use App\Http\Controllers\YandexDriveController;
@@ -65,6 +69,7 @@ Route::post('/tracker/import-url', [TrackerImportController::class, 'exchangeUrl
 Route::post('/tracker/import-hashes', [TrackerImportController::class, 'hashIdentities'])->middleware('throttle:1200,1')->name('tracker.import-hashes');
 Route::post('/tracker/import-page', TrackerImportController::class)->middleware('throttle:1200,1')->name('tracker.import-page');
 Route::get('/tracker/import-script', fn () => response(preg_replace('/^\xEF\xBB\xBF/', '', file_get_contents(base_path('import-history.ps1'))), 200, ['Content-Type' => 'text/plain; charset=UTF-8', 'Cache-Control' => 'no-store']))->name('tracker.import-script');
+Route::post('/client-errors', ClientErrorController::class)->middleware('throttle:30,1')->name('client-errors');
 Route::get('/tier-list', [LibraryController::class, 'tierList'])->name('tier-list');
 Route::permanentRedirect('/characters', '/database/characters');
 Route::get('/database/characters', [LibraryController::class, 'characters'])->name('characters.index');
@@ -101,10 +106,13 @@ Route::view('/map', 'map')->name('map');
 Route::get('/timeline', fn () => view('timeline', ['timelineEvents' => TimelineEvents::all()]))->name('timeline');
 
 Route::get('/banner-schedule', fn () => view('banner-schedule', ['bannerNames' => BannerSource::all()]))->name('banner-schedule');
+Route::get('/banner-schedule/calendar.ics', BannerCalendarController::class)->name('banner-schedule.calendar');
 
 Route::get('/timeline/data', function () {
     return response()->json(TimelineEvents::all());
 })->name('timeline.data');
+
+Route::get('/search-index.json', SearchIndexController::class)->name('search.index');
 
 Route::view('/settings', 'settings')->name('settings');
 
@@ -123,7 +131,11 @@ Route::get('/library/{type}/{slug}', function (string $type, string $slug) {
     abort_unless($entry, 404);
     $text = DB::table('translations')->where('locale', 'ru')->pluck('value', 'key');
 
-    return view('entry', ['entry' => $entry, 'text' => $text]);
+    return view('entry', [
+        'entry' => $entry,
+        'text' => $text,
+        'characterStats' => $type === 'character' ? CharacterLevelStats::forCharacter($slug) : null,
+    ]);
 })->where(['type' => '[a-z]+', 'slug' => '[a-z0-9-]+'])->name('library.show');
 
 Route::get('/admin', function () {

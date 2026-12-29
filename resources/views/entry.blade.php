@@ -8,11 +8,12 @@
 })
 @section('title', $entry->seo_title ?: $defaultTitle)
 @section('description', $entry->seo_description ?: $defaultDescription)
-@if($entry->type === 'guide' && $entry->cover_image)
-@section('meta')
-    <meta property="og:image" content="{{ rtrim(config('app.public_url'), '/').$entry->cover_image }}">
+@php($ogImage = $entry->cover_image ?: (file_exists(public_path('images/characters/'.$entry->slug.'.webp')) ? '/images/characters/'.$entry->slug.'.webp' : null))
+@if($ogImage)
+@section('og_image')
+    <meta property="og:image" content="{{ rtrim(config('app.public_url'), '/').$ogImage }}">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:image" content="{{ rtrim(config('app.public_url'), '/').$entry->cover_image }}">
+    <meta name="twitter:image" content="{{ rtrim(config('app.public_url'), '/').$ogImage }}">
 @endsection
 @endif
 @section('content')
@@ -26,21 +27,19 @@
 @php($profile = $entry->type === 'character' ? config('character_profiles.'.$entry->slug) : null)
 @php($details = $entry->type === 'character' ? ($entry->character_details !== null ? json_decode($entry->character_details, true) : config('character_details.'.$entry->slug)) : null)
 @php($isNewCharacter = in_array($entry->slug, ['bunsen', 'cordelia', 'feys', 'susan', 'skink', 'tinsley', 'morgane'], true))
-@php($characterStats = $profile ? [
-    'health' => ['min' => $entry->slug === 'firtho' ? 756 : 700, 'max' => $entry->slug === 'firtho' ? 5512 : 4300],
-    'attack' => ['min' => $entry->slug === 'firtho' ? 22 : 35, 'max' => $entry->slug === 'firtho' ? 275 : 240],
-    'defense' => ['min' => $entry->slug === 'firtho' ? 32 : 40, 'max' => $entry->slug === 'firtho' ? 714 : 390],
-    'critRate' => ['min' => 5, 'max' => 5],
-    'critDamage' => ['min' => 50, 'max' => 50],
-] : null)
 @php($entryHtml = $entry->body ? \App\Http\ArticleRenderer::render($entry->body) : '')
 @php(preg_match('~^<nav class="article-toc".*?</nav>~s', $entryHtml, $contentsMatch))
 @php($entryContents = $contentsMatch[0] ?? '')
 @php($entryHtml = substr($entryHtml, strlen($entryContents)))
 <div class="entry-layout{{ $entryContents ? ' entry-layout--with-contents' : '' }}">
 <article class="entry-panel"><div class="entry-heading {{ $isNewCharacter ? 'entry-heading--artwork' : '' }}">@if($profile)<img class="entry-portrait" src="{{ asset('images/characters/'.$entry->slug.'.webp') }}" alt="">@elseif($entry->type === 'character')<span class="character-monogram large" aria-hidden="true">{{ mb_substr($displayName, 0, 1) }}</span>@endif<div>@if($profile && $profile['rarity'])<p class="character-stars character-stars--{{ $profile['rarity'] }}">{{ str_repeat('★', $profile['rarity']) }}</p>@endif<h1>{{ $displayName }}</h1>@if($profile)<p class="entry-attributes">@include('resonance', ['element' => $profile['element'] ?? null])@if(! empty($profile['element']) && ! empty($profile['role'])) · @endif{{ $profile['role'] ?? '' }}</p>@endif</div></div>
-@if($characterStats)
+@if(in_array($entry->type, ['character', 'motive'], true))
+<div class="collection-entry" data-collection-entry data-collection-type="{{ $entry->type }}" data-collection-slug="{{ $entry->slug }}" data-collection-title="{{ $displayName }}"></div>
+@endif
+@if($characterStats && count($characterStats['rows']))
 <div id="character-stats-board" class="character-stats-board" data-stats='@json($characterStats)' data-character-name="{{ $displayName }}"></div>
+@elseif($entry->type === 'character' && $profile)
+<section class="character-stats-board"><div class="character-stats-board__inner"><h2>Характеристики</h2><p class="character-stats-board__note">Подтверждённые характеристики пока недоступны. Мы добавим их после проверки игровых данных.</p></div></section>
 @endif
 @if($details)
 <div class="profile-sections">
