@@ -24,7 +24,7 @@
 @elseif(in_array($entry->type, ['motive', 'agnisia', 'insight'], true))
 @php($catalog = match ($entry->type) {
     'motive' => ['catalog.motives', 'Мотивы'],
-    'agnisia' => ['catalog.agnisias', 'Агнистии'],
+    'agnisia' => ['catalog.agnisias', 'Инсигнии'],
     'insight' => ['catalog.insights', 'Озарения'],
 })
 <a class="back-link" href="{{ route($catalog[0]) }}">← {{ $catalog[1] }}</a>
@@ -83,6 +83,28 @@
     </ul>
 </nav>
 @endif
+@if(($mentionedAgnisias ?? collect())->isNotEmpty())
+<nav class="related-links" aria-label="Инсигнии из материала">
+    <strong>Комплекты инсигний из этого материала</strong>
+    <ul>
+        @foreach($mentionedAgnisias as $agnisia)
+            <li><a href="{{ route('library.show', ['type' => 'agnisia', 'slug' => $agnisia->slug]) }}">{{ $agnisia->title }}</a></li>
+        @endforeach
+        <li><a href="{{ route('catalog.agnisias') }}">Все инсигнии</a></li>
+    </ul>
+</nav>
+@endif
+@if($entry->type === 'agnisia' && ($relatedEntries ?? collect())->isNotEmpty())
+<nav class="related-links" aria-label="Комплекты из того же испытания">
+    <strong>Комплекты из того же испытания</strong>
+    <ul>
+        @foreach($relatedEntries as $related)
+            <li><a href="{{ route('library.show', ['type' => 'agnisia', 'slug' => $related->slug]) }}">{{ $related->title }}</a></li>
+        @endforeach
+        <li><a href="{{ route('catalog.agnisias') }}">Все инсигнии</a></li>
+    </ul>
+</nav>
+@endif
 @if($entry->type === 'motive' && ($relatedEntries ?? collect())->isNotEmpty())
 <nav class="related-links" aria-label="Другие мотивы класса">
     <strong>Другие мотивы этого класса</strong>
@@ -95,7 +117,7 @@
 </nav>
 @endif
 @if(in_array($entry->type, ['guide', 'character'], true))
-    @include('related-links', ['relatedEntries' => $relatedEntries ?? [], 'relatedTools' => $entry->type === 'character' || str_ends_with($entry->slug, '-bild-gayd') ? ['catalog.motives' => 'Мотивы Silver Palace', 'catalog.agnisias' => 'Агнисии', 'catalog.insights' => 'Озарения', 'tier-list' => 'Тир-лист персонажей'] : ['map' => 'Интерактивная карта Сильвернии', 'promocodes' => 'Промокоды Silver Palace', 'calculator' => 'Калькулятор откровений', 'tracker.import' => 'Импорт истории откровений']])
+    @include('related-links', ['relatedEntries' => $relatedEntries ?? [], 'relatedTools' => $entry->type === 'character' || str_ends_with($entry->slug, '-bild-gayd') ? ['catalog.motives' => 'Мотивы Silver Palace', 'catalog.agnisias' => 'Инсигнии', 'catalog.insights' => 'Озарения', 'tier-list' => 'Тир-лист персонажей'] : ['map' => 'Интерактивная карта Сильвернии', 'promocodes' => 'Промокоды Silver Palace', 'calculator' => 'Калькулятор откровений', 'tracker.import' => 'Импорт истории откровений']])
 @endif
 @if($entry->type !== 'character' && $entry->source_url)<a href="{{ $entry->source_url }}" rel="noopener noreferrer">{{ parse_url($entry->source_url, PHP_URL_HOST) }}</a>@endif
 </article>
