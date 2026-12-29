@@ -39,7 +39,8 @@ class GuideCoverImageTest extends TestCase
         $revision = $this->putJson('/admin/entries/'.$id, $data)->assertOk()->json('revision_id');
         $this->postJson('/admin/revisions/'.$revision.'/approve')->assertOk();
         $this->assertDatabaseHas('content_entries', ['id' => $id, 'cover_image' => null]);
-        $this->get('/library/guide/cover-test')->assertOk()->assertDontSee('property="og:image"', false);
+        $this->get('/library/guide/cover-test')->assertOk()
+            ->assertSee('property="og:image" content="https://silverpass.site/images/og-default.jpg"', false);
     }
 
     public function test_cover_image_rejects_unsafe_paths(): void
