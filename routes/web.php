@@ -2,6 +2,7 @@
 
 use App\Http\BannerSource;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\BannerCalendarController;
 use App\Http\Controllers\EditorAccessController;
 use App\Http\Controllers\EditorialApiController;
 use App\Http\Controllers\LibraryController;
@@ -101,6 +102,7 @@ Route::view('/map', 'map')->name('map');
 Route::get('/timeline', fn () => view('timeline', ['timelineEvents' => TimelineEvents::all()]))->name('timeline');
 
 Route::get('/banner-schedule', fn () => view('banner-schedule', ['bannerNames' => BannerSource::all()]))->name('banner-schedule');
+Route::get('/banner-schedule/calendar.ics', BannerCalendarController::class)->name('banner-schedule.calendar');
 
 Route::get('/timeline/data', function () {
     return response()->json(TimelineEvents::all());

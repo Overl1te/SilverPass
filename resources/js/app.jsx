@@ -7,6 +7,7 @@ import { initializeArchive } from './archive';
 import { initializeTools } from './tools';
 import { initializeNavigation } from './navigation';
 import { loadPageData, prefetchPageData } from './page-data';
+import '../css/banner-calendar.css';
 
 const resonanceIcons = {
     'Альба': 'alba',

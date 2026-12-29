@@ -4,11 +4,14 @@
 @section('seo_title', 'Баннеры Silver Palace — расписание персонажей и мотивов')
 @section('seo_description', 'Расписание баннеров Silver Palace: персонажи, мотивы, даты начала и завершения игровых событий.')
 @section('tool')
+<div class="banner-calendar-links">
+    <a class="archive-button archive-button--quiet" href="{{ route('banner-schedule.calendar') }}" download="silverpass-banners.ics">Скачать календарь баннеров (.ics)</a>
+</div>
 <div class="banner-schedule">
-    @foreach([['phase-1-character', 'phase-1-motive'], ['phase-2-character', 'phase-2-motive'], ['future-character', 'future-motive']] as $pair)
+    @foreach(['phase-1' => ['phase-1-character', 'phase-1-motive'], 'phase-2' => ['phase-2-character', 'phase-2-motive'], 'future' => ['future-character', 'future-motive']] as $phaseKey => $pair)
         @php($phase = $bannerNames[$pair[0]])
         <section class="banner-phase" @if(isset($phase['end'])) data-banner-start="{{ $phase['start'] }}" data-banner-end="{{ $phase['end'] }}" @else data-banner-date="{{ $phase['start'] }}" @endif>
-            <header class="banner-phase-heading"><div><p class="banner-schedule-kicker">{{ $phase['update'] }}</p><h2>{{ $phase['phase'] }}</h2><p>{{ $phase['period'] }}</p></div><p class="banner-schedule-countdown" data-banner-countdown></p></header>
+            <header class="banner-phase-heading"><div><p class="banner-schedule-kicker">{{ $phase['update'] }}</p><h2>{{ $phase['phase'] }}</h2><p>{{ $phase['period'] }}</p></div><p class="banner-schedule-countdown" data-banner-countdown></p><a class="banner-calendar-link" href="{{ route('banner-schedule.calendar', ['phase' => $phaseKey]) }}" download="silverpass-banners-{{ $phaseKey }}.ics">Добавить в календарь</a></header>
             <div class="banner-pair">
                 @foreach($pair as $index => $id)
                     @php($banner = $bannerNames[$id])
