@@ -10,7 +10,7 @@ class LibraryController extends Controller
 {
     public function catalog(string $type): View
     {
-        $titles = ['motive' => 'Мотивы', 'agnisia' => 'Агнистии', 'insight' => 'Озарения'];
+        $titles = ['motive' => 'Мотивы', 'agnisia' => 'Инсигнии', 'insight' => 'Озарения'];
         abort_unless(isset($titles[$type]), 404);
 
         $entries = DB::table('content_entries')->join('content_translations', 'content_entries.id', '=', 'content_translations.content_entry_id')
