@@ -39,7 +39,7 @@
 .planner-banner-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 .planner-panel label.planner-banner { position: relative; display: flex; flex-direction: column; min-width: 0; gap: 0; overflow: hidden; border: 1px solid var(--line); background: #17171e; cursor: pointer; }
 .planner-banner input { position: absolute; inset: 0; opacity: 0; z-index: 1; cursor: pointer; }
-.planner-banner img { width: 100%; height: 85px; object-fit: cover; object-position: center; display: block; opacity: .8; }
+.planner-banner img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; object-position: center; display: block; opacity: .8; }
 .planner-banner > span { flex: 1; display: grid; align-content: start; gap: 3px; padding: 9px; color: var(--ink); font-size: 13px; overflow-wrap: anywhere; }
 .planner-banner small { color: var(--muted); font-size: 11px; }
 .planner-banner:has(input:checked) { border-color: var(--gold); background: #302b2a; box-shadow: inset 0 -3px var(--gold); }
@@ -92,9 +92,9 @@
 @media (max-width: 520px) {
     .planner-banner-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .planner-panel .planner-grid, .planner-panel .planner-quick { grid-template-columns: 1fr; }
-    .planner-banner img { height: 64px; }
     .planner-panel .planner-card { padding: 12px; }
     .planner-panel .planner-result-line { flex-wrap: wrap; }
     .planner-metric { padding: 8px; }
 }
 .planner-bar-legend > span:nth-child(2):not(:last-child) { text-align: center; color: var(--gold); }
+.planner-panel .tool-note a { text-decoration: underline; text-underline-offset: .2em; }
