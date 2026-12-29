@@ -290,6 +290,29 @@ class SeoTest extends TestCase
             ->assertDontSee(route('library.show', ['type' => 'motive', 'slug' => 'other-motive']));
     }
 
+    public function test_insignia_catalog_back_link_and_related_sets_are_indexable(): void
+    {
+        foreach ([
+            ['test-set', 'published', 'Божественное право королевы', 'Атака приемами · 4 предмета · Арсенал'],
+            ['same-stage', 'published', 'Иллюзия жизни', 'Резонанс · 4 предмета · Арсенал'],
+            ['another-stage', 'published', 'Другой комплект', 'Поддержка · 4 предмета · Заморское испытание'],
+            ['draft-set', 'draft', 'Черновой комплект', 'Резонанс · 4 предмета · Арсенал'],
+        ] as [$slug, $status, $title, $summary]) {
+            $id = DB::table('content_entries')->insertGetId(['type' => 'agnisia', 'slug' => $slug, 'status' => $status]);
+            DB::table('content_translations')->insert(['content_entry_id' => $id, 'locale' => 'ru', 'title' => $title, 'summary' => $summary]);
+        }
+        $this->get('/database/agnisias')->assertOk()->assertSee('<h1>Инсигнии</h1>', false)->assertSee(route('library.show', ['type' => 'agnisia', 'slug' => 'test-set']));
+        $this->get('/library/agnisia/test-set')->assertOk()->assertSee('← Инсигнии')
+            ->assertSee(route('catalog.agnisias'))
+            ->assertSee(route('library.show', ['type' => 'agnisia', 'slug' => 'same-stage']))
+            ->assertDontSee(route('library.show', ['type' => 'agnisia', 'slug' => 'another-stage']))
+            ->assertDontSee(route('library.show', ['type' => 'agnisia', 'slug' => 'draft-set']));
+        $id = DB::table('content_entries')->insertGetId(['type' => 'guide', 'slug' => 'set-guide', 'status' => 'published']);
+        DB::table('content_translations')->insert(['content_entry_id' => $id, 'locale' => 'ru', 'title' => 'Гайд', 'body' => 'Комплект Божественное право королевы']);
+        $this->get('/library/guide/set-guide')->assertOk()->assertSee('Комплекты инсигний из этого материала')
+            ->assertSee(route('library.show', ['type' => 'agnisia', 'slug' => 'test-set']));
+    }
+
     public function test_character_catalog_contains_public_links_in_initial_html(): void
     {
         $published = DB::table('content_entries')->insertGetId(['type' => 'character', 'slug' => 'visible', 'status' => 'published']);
