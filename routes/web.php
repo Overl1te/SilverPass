@@ -169,6 +169,7 @@ Route::get('/library/{type}/{slug}', function (string $type, string $slug) {
         'text' => $text,
         'characterStats' => $type === 'character' ? CharacterLevelStats::forCharacter($slug) : null,
         'relatedEntries' => $type === 'motive' ? RelatedContent::forMotive($entry) : RelatedContent::forEntry($type, $slug, $entry->body ?? ''),
+        'mentionedMotives' => in_array($type, ['guide', 'character'], true) ? RelatedContent::motivesMentioned($entry->body ?? '') : collect(),
     ]);
 })->where(['type' => '[a-z]+', 'slug' => '[a-z0-9-]+'])->name('library.show');
 
