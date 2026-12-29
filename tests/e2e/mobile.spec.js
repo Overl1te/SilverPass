@@ -49,12 +49,17 @@ test.describe('Mobile SilverPass', () => {
         await expect(notice).toBeVisible();
         const necessary = notice.getByRole('button', { name: 'Только необходимые' });
         const accept = notice.getByRole('button', { name: 'Разрешить аналитику' });
-        const [box, first, second] = await Promise.all([notice.boundingBox(), necessary.boundingBox(), accept.boundingBox()]);
-        expect(box.x).toBeGreaterThanOrEqual(0);
-        expect(box.x + box.width).toBeLessThanOrEqual(320);
-        expect(first.width).toBeCloseTo(second.width, 0);
-        expect(first.height).toBeGreaterThanOrEqual(44);
-        expect(second.y).toBeGreaterThanOrEqual(first.y + first.height);
+        for (const width of [320, 390]) {
+            await page.setViewportSize({ width, height: 740 });
+            const [box, first, second] = await Promise.all([notice.boundingBox(), necessary.boundingBox(), accept.boundingBox()]);
+            expect(box.x).toBeGreaterThanOrEqual(0);
+            expect(box.x + box.width).toBeLessThanOrEqual(width);
+            expect(box.y).toBeGreaterThanOrEqual(0);
+            expect(box.y + box.height).toBeLessThanOrEqual(740);
+            expect(first.width).toBeCloseTo(second.width, 0);
+            expect(first.height).toBeGreaterThanOrEqual(44);
+            expect(second.y).toBeGreaterThanOrEqual(first.y + first.height);
+        }
         const key = 'silverpass-analytics-consent-v1';
         await accept.tap();
         await expect(notice).toBeHidden();
