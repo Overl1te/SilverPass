@@ -21,6 +21,13 @@
 <a class="back-link" href="{{ route('guides') }}">← Гайды</a>
 @elseif($entry->type === 'promo')
 <a class="back-link" href="{{ route('promocodes') }}">← Промокоды</a>
+@elseif(in_array($entry->type, ['motive', 'agnisia', 'insight'], true))
+@php($catalog = match ($entry->type) {
+    'motive' => ['catalog.motives', 'Мотивы'],
+    'agnisia' => ['catalog.agnisias', 'Агнистии'],
+    'insight' => ['catalog.insights', 'Озарения'],
+})
+<a class="back-link" href="{{ route($catalog[0]) }}">← {{ $catalog[1] }}</a>
 @else
 <a class="back-link" href="{{ route('characters.index') }}">← {{ $text['library.back'] ?? '' }}</a>
 @endif
