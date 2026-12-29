@@ -1,3 +1,4 @@
+import { trackGoal } from './analytics';
 import TrackerLuckPanel from './tracker-luck-panel';
 import TrackerRarityChart from './tracker-rarity-chart';
 import { createHistoryPageFetcher, validateHistoryPage } from './tracker-request';
@@ -139,22 +140,23 @@ export default function Tracker() {
         }
     }
 
-    async function importHistory(event, importKeys = keys) {
+    async function importHistory(event, importKeys = keys, alreadyStarted = false) {
         event?.preventDefault();
+        if (!alreadyStarted) trackGoal('import_start');
         const parts = importKeys.trim().split('|');
         const [role, world, ...tokens] = parts;
         const banners = {'2001':'limited_character', '1001':'standard', '3001':'limited_weapon', '1002':'standard_weapon', '4001':'beginner'};
         setImportResult(null);
         if (!/^\d{1,30}$/.test(role) || !['976','977','978','979'].includes(world) || !tokens.length || tokens.length > 5) {
-            setMessage('Не удалось распознать ключи. Скопируйте всю строку из скрипта.'); return;
+            trackGoal('import_error'); setMessage('Не удалось распознать ключи. Скопируйте всю строку из скрипта.'); return;
         }
         const pools = tokens.map(value => { const separator = value.indexOf(':'); return separator > 0 ? [value.slice(0, separator), value.slice(separator + 1)] : ['', '']; });
         if (pools.some(([pool, token]) => !banners[pool] || !/^[A-Za-z0-9._~-]{1,4096}$/.test(token)) || new Set(pools.map(([pool]) => pool)).size !== pools.length) {
-            setMessage('Не удалось распознать ключи баннеров. Запустите скрипт ещё раз.'); return;
+            trackGoal('import_error'); setMessage('Не удалось распознать ключи баннеров. Запустите скрипт ещё раз.'); return;
         }
         const selectedPools = pools.filter(([pool]) => includesImportBanner(banners[pool]));
         if (!selectedPools.length) {
-            setMessage('В ключах нет баннеров, выбранных в настройках импорта.'); return;
+            trackGoal('import_error'); setMessage('В ключах нет баннеров, выбранных в настройках импорта.'); return;
         }
         setImporting(true); setMessage('');
         try {
@@ -208,13 +210,15 @@ export default function Tracker() {
                 setAccount(`${role} (${world})`);
                 setImportResult(true);
                 if (loadError) {
+                    trackGoal('import_error');
                     setMessage(`Импорт прерван: ${loadError.message || 'ошибка загрузки'}. Новых записей: ${added}; уже были: ${entries.length - added}. Повторите импорт, чтобы загрузить остальное.`);
                 } else {
                     setKeys('');
+                    trackGoal(entries.length > 0 ? 'import_success' : 'import_empty');
                     setMessage(entries.length === 0 ? 'Выбранные баннеры не содержат записей. Проверьте историю в игре.' : `Импорт завершён. Новых записей: ${added}; уже были: ${entries.length - added}.`);
                 }
-            }
-        } catch (error) { setMessage(error.message || 'Не удалось импортировать историю. Попробуйте ещё раз.'); }
+            } else trackGoal('import_error');
+        } catch (error) { trackGoal('import_error'); setMessage(error.message || 'Не удалось импортировать историю. Попробуйте ещё раз.'); }
         finally { setImporting(false); setProgress(''); }
     }
     const importResultLink = importResult && entries.length > 0 && <a className="tracker-button" href={document.getElementById('tracker').dataset.homeUrl}>Посмотреть историю</a>;
@@ -258,15 +262,17 @@ export default function Tracker() {
             <div className="tracker-ios-upload"><label className={`tracker-button tracker-ios-file ${!available ? 'tracker-ios-file--disabled' : ''}`} htmlFor="tracker-json-file">Выбрать JSON-файл</label><input id="tracker-json-file" type="file" accept=".json,application/json" disabled={!available} onChange={async e => {
                 const file = e.target.files?.[0]; e.target.value = '';
                 if (!file) return;
+                trackGoal('import_start');
                 setImportResult(null);
                 try {
                     const incoming = parseBackup(await file.text()).filter(item => includesImportBanner(item.banner));
                     let added = 0;
                     if (update(current => { const merged = mergeEntries(current, incoming); added = merged.length - current.length; return merged; })) {
                         setImportResult(true);
+                        trackGoal(incoming.length > 0 ? 'import_success' : 'import_empty');
                         setMessage(`Импорт завершён: добавлено записей — ${added}.`);
-                    }
-                } catch { setMessage('Не удалось прочитать файл. Выберите JSON, экспортированный из SilverPass.'); }
+                    } else trackGoal('import_error');
+                } catch { trackGoal('import_error'); setMessage('Не удалось прочитать файл. Выберите JSON, экспортированный из SilverPass.'); }
             }} /></div>{importOutcome}
         </section> : importMethod === 'manual' ? <section key="manual" className="panel tracker-manual-entry">
             <h2>Добавить запись вручную</h2>
@@ -313,6 +319,7 @@ export default function Tracker() {
             <p className="tracker-import-lead">Ссылка даёт временный доступ к истории одного баннера. Не передавайте её другим.</p>
             <form className="tracker-import-form" onSubmit={async e => {
                 e.preventDefault();
+                trackGoal('import_start');
                 setImportResult(null); setImporting(true); setMessage('');
                 try {
                     const config = document.getElementById('tracker').dataset;
@@ -320,8 +327,8 @@ export default function Tracker() {
                     const data = await response.json();
                     if (!response.ok) throw new Error(data.message || 'Не удалось обработать ссылку.');
                     setAndroidUrl('');
-                    await importHistory(null, `${data.role}|${data.world}|${data.pool}:${data.token}`);
-                } catch (error) { setMessage(error.message || 'Не удалось импортировать историю. Попробуйте ещё раз.'); }
+                    await importHistory(null, `${data.role}|${data.world}|${data.pool}:${data.token}`, true);
+                } catch (error) { trackGoal('import_error'); setMessage(error.message || 'Не удалось импортировать историю. Попробуйте ещё раз.'); }
                 finally { setImporting(false); }
             }}>
                 <label htmlFor="tracker-android-url">Ссылка на историю</label><textarea id="tracker-android-url" required rows={3} autoComplete="off" spellCheck={false} value={androidUrl} onChange={e => setAndroidUrl(e.target.value)} placeholder="Вставьте полную ссылку" />
@@ -355,8 +362,9 @@ export default function Tracker() {
                     <div className="tracker-ios-upload"><label className={`tracker-button tracker-ios-file ${!available || importing ? 'tracker-ios-file--disabled' : ''}`} htmlFor="tracker-har-file">{importing ? 'Загружаем историю…' : 'Выбрать HAR-файл'}</label><input id="tracker-har-file" type="file" accept=".har,application/json" disabled={!available || importing} onChange={async e => {
                         const file = e.target.files?.[0]; e.target.value = '';
                         if (!file) return;
+                        trackGoal('import_start');
                         setImportResult(null);
-                        try { await importHistory(null, parseHistoryHar(await file.text())); } catch (error) { setMessage(error.message || 'Не удалось прочитать файл.'); }
+                        try { await importHistory(null, parseHistoryHar(await file.text()), true); } catch (error) { trackGoal('import_error'); setMessage(error.message || 'Не удалось прочитать файл.'); }
                     }} /><p>Файл остаётся на устройстве. На сервер отправляются только ключи, необходимые для загрузки истории.</p>{progress && <p role="status">{progress}</p>}{importOutcome}</div>
                 </div></li>
             </ol>

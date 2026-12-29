@@ -92,3 +92,24 @@ test.describe('SilverPass smoke', () => {
         }
     });
 });
+
+test('analytics consent is explicit, persistent and can be refused in settings', async ({page}) => {
+    await page.goto('/');
+    const key = 'silverpass-analytics-consent-v1';
+    const notice = page.locator('[data-cookie-notice]');
+    await expect(notice).toBeVisible();
+    expect(await page.evaluate(key => localStorage.getItem(key), key)).toBeNull();
+    await notice.getByRole('button', {name:'Только необходимые'}).click();
+    await expect(notice).toBeHidden();
+    expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe('declined');
+    await page.goto('/settings');
+    await expect(notice).toBeHidden();
+    await page.locator('main [data-cookie-open]').click();
+    const dialog = page.locator('[data-cookie-dialog]');
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', {name:'Разрешить аналитику'}).click();
+    expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe('accepted');
+    await page.locator('main [data-cookie-open]').click();
+    await dialog.getByRole('button', {name:'Только необходимые'}).click();
+    expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe('declined');
+});
