@@ -150,18 +150,23 @@ export function initializePlanner(signal) {
         uncertain.style.width = `${actual ? plan.progressMax / plan.limit * 100 : 100}%`;
         confirmed.style.width = `${actual ? plan.progressMin / plan.limit * 100 : 0}%`;
         track.append(uncertain, confirmed);
-        if (banner.softPity && !goal.banner.startsWith('limited_')) {
+        if (banner.softPity) {
             const marker = create('span', 'planner-pity-marker');
             marker.style.left = `${banner.softPity / plan.limit * 100}%`;
             track.append(marker);
         }
         const legend = create('div', 'planner-bar-legend');
-        legend.append(create('span', '', '0'), create('span', '', `Гарант ${plan.limit}`));
+        legend.append(create('span', '', '0'));
+        if (banner.softPity) legend.append(create('span', '', `Мягкий гарант: ${banner.softPity}`));
+        legend.append(create('span', '', `Гарант ${plan.limit}`));
         barSection.append(barHead, track, legend);
         if (banner.softPity) {
-            barSection.append(create('p', 'planner-soft-note', goal.banner.startsWith('limited_')
-                ? 'Мягкий гарант 5★ начинается с 66-го откровения после последней награды 5★. Счётчик эксклюзивной награды может отличаться.'
-                : 'С 66-го откровения повышается шанс награды 5★ (мягкий гарант).'));
+            const reward = goal.banner.startsWith('limited_') ? 'эксклюзивной награды 5★' : 'награды 5★';
+            let softNote = `С 66-го откровения повышается шанс ${reward}.`;
+            if (actual && plan.progressMin >= banner.softPity - 1) softNote += ' Следующее откровение уже в зоне мягкого гаранта.';
+            else if (actual && plan.progressMax < banner.softPity - 1) softNote += ` До начала: ${range(banner.softPity - plan.progressMax, banner.softPity - plan.progressMin)} откровений.`;
+            else if (!actual || plan.progressMin !== plan.progressMax) softNote += ' Точный остаток до этой отметки неизвестен.';
+            barSection.append(create('p', 'planner-soft-note', softNote));
         }
         result.append(barSection);
         const metrics = create('div', 'planner-metrics');

@@ -97,3 +97,4 @@
     .planner-panel .planner-result-line { flex-wrap: wrap; }
     .planner-metric { padding: 8px; }
 }
+.planner-bar-legend > span:nth-child(2):not(:last-child) { text-align: center; color: var(--gold); }
