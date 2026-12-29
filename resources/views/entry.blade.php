@@ -8,11 +8,12 @@
 })
 @section('title', $entry->seo_title ?: $defaultTitle)
 @section('description', $entry->seo_description ?: $defaultDescription)
-@if($entry->type === 'guide' && $entry->cover_image)
-@section('meta')
-    <meta property="og:image" content="{{ rtrim(config('app.public_url'), '/').$entry->cover_image }}">
+@php($ogImage = $entry->cover_image ?: (file_exists(public_path('images/characters/'.$entry->slug.'.webp')) ? '/images/characters/'.$entry->slug.'.webp' : null))
+@if($ogImage)
+@section('og_image')
+    <meta property="og:image" content="{{ rtrim(config('app.public_url'), '/').$ogImage }}">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:image" content="{{ rtrim(config('app.public_url'), '/').$entry->cover_image }}">
+    <meta name="twitter:image" content="{{ rtrim(config('app.public_url'), '/').$ogImage }}">
 @endsection
 @endif
 @section('content')
