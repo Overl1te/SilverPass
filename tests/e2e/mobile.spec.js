@@ -42,6 +42,37 @@ test.describe('Mobile SilverPass', () => {
         await other.close();
     });
 
+    test('cookie choices stack on a narrow phone and settings can revoke and restore consent', async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 740 });
+        await page.goto('/');
+        const notice = page.locator('[data-cookie-notice]');
+        await expect(notice).toBeVisible();
+        const necessary = notice.getByRole('button', { name: 'Только необходимые' });
+        const accept = notice.getByRole('button', { name: 'Разрешить аналитику' });
+        const [box, first, second] = await Promise.all([notice.boundingBox(), necessary.boundingBox(), accept.boundingBox()]);
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(320);
+        expect(first.width).toBeCloseTo(second.width, 0);
+        expect(first.height).toBeGreaterThanOrEqual(44);
+        expect(second.y).toBeGreaterThanOrEqual(first.y + first.height);
+        const key = 'silverpass-analytics-consent-v1';
+        await accept.tap();
+        await expect(notice).toBeHidden();
+        expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe('accepted');
+        await page.goto('/settings');
+        await page.locator('main [data-cookie-open]').tap();
+        const dialog = page.locator('[data-cookie-dialog]');
+        await expect(dialog.locator('[data-analytics-status]')).toHaveText('Аналитика разрешена.');
+        await dialog.getByRole('button', { name: 'Только необходимые' }).tap();
+        expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe('declined');
+        await page.reload();
+        await expect(notice).toBeHidden();
+        await page.locator('main [data-cookie-open]').tap();
+        await expect(dialog.locator('[data-analytics-status]')).toHaveText('Аналитика выключена.');
+        await dialog.getByRole('button', { name: 'Разрешить аналитику' }).tap();
+        expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe('accepted');
+    });
+
     test('PWA metadata and offline fallback work under mobile Chromium', async ({ page, context, request }) => {
         await page.goto('/');
         await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', /manifest\.webmanifest$/);

@@ -52,9 +52,14 @@
     <a class="skip-link" href="#main">К содержанию</a>
     @include('sidebar')
     <div class="site-workspace">
-        <aside class="cookie-notice" aria-label="Информация о cookies" data-cookie-notice hidden>
-            <p><strong>Cookies на SilverPass</strong><br>Технические cookies нужны для работы сайта. С вашего согласия Яндекс Метрика поможет нам улучшить SilverPass. История откровений и ключи импорта не передаются в аналитику.</p>
-            <div><a href="{{ route('legal.cookies') }}">Подробнее</a><button class="archive-button archive-button--quiet" type="button" data-cookie-dismiss>Только необходимые</button><button class="archive-button" type="button" data-cookie-accept>Разрешить аналитику</button></div>
+        <aside class="cookie-notice" aria-labelledby="cookie-notice-heading" aria-describedby="cookie-notice-description" data-cookie-notice hidden>
+            <h2 id="cookie-notice-heading">Cookies и аналитика</h2>
+            <p id="cookie-notice-description">Необходимые cookies обеспечивают работу сайта. Яндекс Метрика включается только с вашего согласия. История откровений и ключи импорта не передаются в аналитику.</p>
+            <a class="cookie-policy-link" href="{{ route('legal.cookies') }}">Политика cookies <span aria-hidden="true">↗</span></a>
+            <div class="cookie-choices">
+                <button class="cookie-choice" type="button" data-cookie-dismiss>Только необходимые</button>
+                <button class="cookie-choice" type="button" data-cookie-accept>Разрешить аналитику</button>
+            </div>
         </aside>
         <script>
             try {
@@ -79,15 +84,17 @@
             </section>
         </footer>
     </div>
-    <dialog class="cookie-dialog" data-cookie-dialog aria-labelledby="cookie-heading">
+    <dialog class="cookie-dialog cookie-preferences" data-cookie-dialog aria-labelledby="cookie-heading" aria-describedby="cookie-preferences-description">
         <h2 id="cookie-heading">Настройки cookies</h2>
-        <p>Технические cookies поддерживают сессию и защищают запросы. Аналитика Яндекс Метрики необязательна; рекламные и записывающие действия пользователя функции выключены.</p>
-        <p>Вы можете изменить свой выбор в любое время. <span data-analytics-status></span></p>
-        <p><a href="{{ route('legal.cookies') }}">Политика использования cookies</a></p>
+        <p id="cookie-preferences-description">Необходимые cookies поддерживают сессию и защищают запросы. Аналитика Яндекс Метрики необязательна: реклама и запись действий пользователя отключены.</p>
+        <p class="cookie-status"><span data-analytics-status></span> Вы можете изменить выбор в любое время.</p>
+        <a class="cookie-policy-link" href="{{ route('legal.cookies') }}">Политика cookies <span aria-hidden="true">↗</span></a>
         <form method="dialog">
-            <button class="archive-button archive-button--quiet" type="button" data-cookie-dismiss>Только необходимые</button>
-            <button class="archive-button" type="button" data-cookie-accept>Разрешить аналитику</button>
-            <button class="archive-button" autofocus>Закрыть</button>
+            <div class="cookie-choices">
+                <button class="cookie-choice" type="button" data-cookie-dismiss>Только необходимые</button>
+                <button class="cookie-choice" type="button" data-cookie-accept>Разрешить аналитику</button>
+            </div>
+            <button class="cookie-preferences-close" type="submit" autofocus>Закрыть</button>
         </form>
     </dialog>
     <script>
