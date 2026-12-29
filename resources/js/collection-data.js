@@ -134,6 +134,10 @@ export function toggleManualItem(collection, type, slug, owned = null) {
     return {...current, updatedAt: new Date().toISOString(), manual};
 }
 
+export function collectionItemHidden(owned, filterMissing) {
+    return Boolean(filterMissing && owned);
+}
+
 export function collectionStats(items, collection, autoKeys) {
     let owned = 0;
     for (const item of items) {

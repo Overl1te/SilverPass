@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     COLLECTION_KEY,
+    collectionItemHidden,
     collectionStats,
     historyOwnedKeys,
     isItemOwned,
@@ -133,4 +134,11 @@ test('preferences retain legacy numeric map markers as string IDs', () => {
 test('historical localized names still identify acquired characters', () => {
     const keys = historyOwnedKeys([{name:'Моргана'}, {name:'Скинк'}, {name:'Капитан Кабум'}]);
     for (const slug of ['morgane','skink','captain-kaboom']) assert.ok(keys.has(slug));
+});
+
+test('missing-only filter hides owned items and keeps unowned motives', () => {
+    assert.equal(collectionItemHidden(true, true), true);
+    assert.equal(collectionItemHidden(false, true), false);
+    assert.equal(collectionItemHidden(true, false), false);
+    assert.equal(collectionItemHidden(false, false), false);
 });
