@@ -17,14 +17,17 @@
     @yield('meta')
     <title>{{ $pageTitle }} · SilverPass</title>
     <link rel="canonical" href="{{ $canonicalUrl }}">
-    <meta property="og:type" content="website">
+    <meta property="og:type" content="{{ request()->routeIs('library.show') && ($entry->type ?? null) === 'guide' ? 'article' : 'website' }}">
+    @if(request()->routeIs('library.show') && ($entry->type ?? null) === 'guide' && ($modifiedAt = \App\Http\StructuredData::entryModifiedAt($entry)))
+        <meta property="article:modified_time" content="{{ $modifiedAt }}">
+    @endif
     <meta property="og:site_name" content="SilverPass">
     <meta property="og:title" content="{{ $pageTitle }} · SilverPass">
     <meta property="og:description" content="{{ $pageDescription }}">
     <meta property="og:url" content="{{ $canonicalUrl }}">
     @hasSection('og_image')
         @yield('og_image')
-    @elseif(!request()->routeIs('library.show'))
+    @else
         <meta property="og:image" content="{{ rtrim(config('app.public_url'), '/') }}/images/og-default.jpg">
         <meta name="twitter:card" content="summary_large_image">
         <meta name="twitter:image" content="{{ rtrim(config('app.public_url'), '/') }}/images/og-default.jpg">

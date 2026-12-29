@@ -50,6 +50,7 @@ class OgImageTest extends TestCase
 
         $plainResponse = $this->get('/library/character/unknown-hero');
         $plainResponse->assertOk();
-        $this->assertStringNotContainsString('property="og:image"', $plainResponse->getContent());
+        $this->assertSame(1, substr_count($plainResponse->getContent(), 'property="og:image"'));
+        $this->assertStringContainsString('https://silverpass.site/images/og-default.jpg', $plainResponse->getContent());
     }
 }

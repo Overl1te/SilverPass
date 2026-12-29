@@ -53,6 +53,9 @@
 @if($entry->type === 'guide' && $entry->cover_image)
 <img class="guide-cover" src="{{ $entry->cover_image }}" alt="{{ $displayName }}">
 @endif
+@if($entry->type === 'guide' && ($modifiedAt = \App\Http\StructuredData::entryModifiedAt($entry)))
+<p class="section-label"><time datetime="{{ $modifiedAt }}">Обновлено: {{ (new \DateTimeImmutable($modifiedAt))->format('d.m.Y') }}</time></p>
+@endif
 @if($entry->summary && ! $profile)<p class="entry-summary">{{ $entry->summary }}</p>@endif
 @if($entry->body)<div class="entry-body">@if($entryContents)<div class="entry-inline-toc">{!! $entryContents !!}</div>@endif{!! $entryHtml !!}</div>@endif
 @if($entry->type !== 'character' && $entry->source_url)<a href="{{ $entry->source_url }}" rel="noopener noreferrer">{{ parse_url($entry->source_url, PHP_URL_HOST) }}</a>@endif

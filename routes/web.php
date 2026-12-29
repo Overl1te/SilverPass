@@ -15,6 +15,7 @@ use App\Http\Controllers\YandexDriveController;
 use App\Http\Middleware\AuthenticateEditor;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureAdminAccessToken;
+use App\Http\StructuredData;
 use App\Http\TimelineEvents;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -26,13 +27,13 @@ Route::get('/sitemap.xml', function () {
         'home', 'tracker.import', 'characters.index', 'tier-list', 'guides', 'promocodes',
         'calculator', 'map', 'timeline', 'banner-schedule', 'catalog.motives', 'catalog.agnisias', 'catalog.insights',
     ];
-    $urls = collect($staticRoutes)->map(fn (string $name): string => $baseUrl.route($name, [], false));
+    $urls = collect($staticRoutes)->mapWithKeys(fn (string $name): array => [$name => ['url' => $baseUrl.route($name, [], false), 'lastmod' => null]]);
     $entries = DB::table('content_entries')
         ->join('content_translations', 'content_entries.id', '=', 'content_translations.content_entry_id')
         ->where('content_entries.status', 'published')
         ->where('content_entries.type', '!=', 'promo')
         ->where('content_translations.locale', 'ru')
-        ->select('content_entries.type', 'content_entries.slug')
+        ->select('content_entries.type', 'content_entries.slug', 'content_entries.updated_at', 'content_translations.updated_at as translation_updated_at')
         ->get();
 
     foreach ($entries as $entry) {
@@ -40,10 +41,23 @@ Route::get('/sitemap.xml', function () {
             continue;
         }
 
-        $urls->push($baseUrl.route('library.show', ['type' => $entry->type, 'slug' => $entry->slug], false));
+        $lastmod = StructuredData::entryModifiedAt($entry);
+        $urls->push(['url' => $baseUrl.route('library.show', ['type' => $entry->type, 'slug' => $entry->slug], false), 'lastmod' => $lastmod]);
+
+        $indexName = match ($entry->type) {
+            'character' => 'characters.index',
+            'guide' => 'guides',
+            'motive' => 'catalog.motives',
+            'agnisia' => 'catalog.agnisias',
+            'insight' => 'catalog.insights',
+            default => null,
+        };
+        if ($indexName !== null && $lastmod !== null && $lastmod > ($urls[$indexName]['lastmod'] ?? '')) {
+            $urls->put($indexName, ['url' => $urls[$indexName]['url'], 'lastmod' => $lastmod]);
+        }
     }
 
-    return response()->view('sitemap', ['urls' => $urls->unique()])->header('Content-Type', 'application/xml; charset=UTF-8');
+    return response()->view('sitemap', ['urls' => $urls->unique('url')])->header('Content-Type', 'application/xml; charset=UTF-8');
 })->name('sitemap');
 
 Route::get('/', function () {
@@ -127,7 +141,7 @@ Route::get('/library/{type}/{slug}', function (string $type, string $slug) {
     $entry = DB::table('content_entries')->join('content_translations', 'content_entries.id', '=', 'content_translations.content_entry_id')
         ->where('content_entries.type', $type)->where('content_entries.slug', $slug)
         ->where('content_entries.status', 'published')->where('content_translations.locale', 'ru')
-        ->select('content_entries.*', 'content_translations.title', 'content_translations.summary', 'content_translations.body', 'content_translations.seo_title', 'content_translations.seo_description', 'content_translations.character_details')->first();
+        ->select('content_entries.*', 'content_translations.title', 'content_translations.summary', 'content_translations.body', 'content_translations.seo_title', 'content_translations.seo_description', 'content_translations.character_details', 'content_translations.updated_at as translation_updated_at')->first();
     abort_unless($entry, 404);
     $text = DB::table('translations')->where('locale', 'ru')->pluck('value', 'key');
 
