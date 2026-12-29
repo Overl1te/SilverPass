@@ -156,13 +156,19 @@ Route::get('/library/{type}/{slug}', function (string $type, string $slug) {
         ->where('content_entries.status', 'published')->where('content_translations.locale', 'ru')
         ->select('content_entries.*', 'content_translations.title', 'content_translations.summary', 'content_translations.body', 'content_translations.seo_title', 'content_translations.seo_description', 'content_translations.character_details', 'content_translations.updated_at as translation_updated_at')->first();
     abort_unless($entry, 404);
+    if ($type === 'guide') {
+        // Use the first recorded publication, not the last edit or draft creation.
+        $entry->published_at = DB::table('editor_audit')
+            ->where('action', 'publish')->where('resource', 'entry')
+            ->where('resource_id', (string) $entry->id)->min('created_at');
+    }
     $text = DB::table('translations')->where('locale', 'ru')->pluck('value', 'key');
 
     return view('entry', [
         'entry' => $entry,
         'text' => $text,
         'characterStats' => $type === 'character' ? CharacterLevelStats::forCharacter($slug) : null,
-        'relatedEntries' => RelatedContent::forEntry($type, $slug),
+        'relatedEntries' => RelatedContent::forEntry($type, $slug, $entry->body ?? ''),
     ]);
 })->where(['type' => '[a-z]+', 'slug' => '[a-z0-9-]+'])->name('library.show');
 
