@@ -58,6 +58,9 @@
 @endif
 @if($entry->summary && ! $profile)<p class="entry-summary">{{ $entry->summary }}</p>@endif
 @if($entry->body)<div class="entry-body">@if($entryContents)<div class="entry-inline-toc">{!! $entryContents !!}</div>@endif{!! $entryHtml !!}</div>@endif
+@if(in_array($entry->type, ['guide', 'character'], true))
+    @include('related-links', ['relatedEntries' => $relatedEntries ?? [], 'relatedTools' => $entry->type === 'character' || str_ends_with($entry->slug, '-bild-gayd') ? ['catalog.motives' => 'Мотивы Silver Palace', 'catalog.agnisias' => 'Агнисии', 'catalog.insights' => 'Озарения', 'tier-list' => 'Тир-лист персонажей'] : ['map' => 'Интерактивная карта Сильвернии', 'promocodes' => 'Промокоды Silver Palace', 'calculator' => 'Калькулятор откровений', 'tracker.import' => 'Импорт истории откровений']])
+@endif
 @if($entry->type !== 'character' && $entry->source_url)<a href="{{ $entry->source_url }}" rel="noopener noreferrer">{{ parse_url($entry->source_url, PHP_URL_HOST) }}</a>@endif
 </article>
 @if($entryContents)

@@ -113,3 +113,14 @@ test('analytics consent is explicit, persistent and can be refused in settings',
     await dialog.getByRole('button', {name:'Только необходимые'}).click();
     expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe('declined');
 });
+
+test('interactive map offers contextual help without replacing map filters', async ({page}) => {
+    await page.goto('/map');
+    const help = page.locator('.map-guide-details');
+    await expect(help.locator('summary')).toBeVisible();
+    await expect(page.locator('.map-category-card').first()).toBeVisible();
+    await help.locator('summary').click();
+    await expect(help).toHaveAttribute('open', '');
+    await expect(help.getByRole('heading', {name:'Город и канализация'})).toBeVisible();
+    await expect(help.getByRole('link', {name:'Все гайды Silver Palace'})).toHaveAttribute('href', /\/guides$/);
+});

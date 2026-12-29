@@ -154,7 +154,7 @@ class SeoTest extends TestCase
         $this->assertSame('2040-12-25T16:30:00+00:00', $urls['https://silverpass.site/library/guide/updated-guide']);
         $this->assertSame('2040-12-25T16:30:00+00:00', $urls['https://silverpass.site/guides']);
         $this->assertArrayNotHasKey('https://silverpass.site/library/guide/draft-later', $urls);
-        $this->assertSame('', $urls['https://silverpass.site/map']);
+        $this->assertSame('2026-12-29', $urls['https://silverpass.site/map']);
 
         $response = $this->get('/library/guide/updated-guide')->assertOk()
             ->assertSee('property="og:type" content="article"', false)
@@ -225,4 +225,63 @@ class SeoTest extends TestCase
             ->assertDontSee('/cookies')->assertDontSee('/terms')->assertDontSee('/library/promo/');
         $this->get('/guides')->assertOk()->assertDontSee('noindex');
     }
+    public function test_map_exposes_indexable_help_and_only_published_related_content(): void
+    {
+        $visible = DB::table('content_entries')->insertGetId(['type' => 'guide', 'slug' => 'vse-kody-ot-seyfov-v-silver-palace', 'status' => 'published']);
+        $hidden = DB::table('content_entries')->insertGetId(['type' => 'guide', 'slug' => 'puls-goroda-silver-palace', 'status' => 'draft']);
+        DB::table('content_translations')->insert([
+            ['content_entry_id' => $visible, 'locale' => 'ru', 'title' => 'Все коды сейфов'],
+            ['content_entry_id' => $hidden, 'locale' => 'ru', 'title' => 'Скрытый гайд'],
+        ]);
+
+        $this->get('/map')->assertOk()
+            ->assertSee('Интерактивная карта Silver Palace')
+            ->assertSee('Потерянные посылки')
+            ->assertSee('Центральный тороид')
+            ->assertSee(route('library.show', ['type' => 'guide', 'slug' => 'vse-kody-ot-seyfov-v-silver-palace']))
+            ->assertDontSee(route('library.show', ['type' => 'guide', 'slug' => 'puls-goroda-silver-palace']))
+            ->assertSee('src="'.asset('images/map/overview.webp').'"', false)
+            ->assertDontSee('noindex');
+        $this->get('/library/guide/vse-kody-ot-seyfov-v-silver-palace')->assertOk()->assertSee(route('map'));
+    }
+
+    public function test_character_and_guide_link_to_each_other_without_changing_article_body(): void
+    {
+        $character = DB::table('content_entries')->insertGetId(['type' => 'character', 'slug' => 'cinderella', 'status' => 'published']);
+        $guide = DB::table('content_entries')->insertGetId(['type' => 'guide', 'slug' => 'zolushka-bild-gayd', 'status' => 'published']);
+        DB::table('content_translations')->insert([
+            ['content_entry_id' => $character, 'locale' => 'ru', 'title' => 'Золушка', 'body' => 'Полный билд'],
+            ['content_entry_id' => $guide, 'locale' => 'ru', 'title' => 'Золушка — гайд', 'body' => 'Полный билд'],
+        ]);
+
+        $this->get('/library/character/cinderella')->assertOk()->assertSee(route('library.show', ['type' => 'guide', 'slug' => 'zolushka-bild-gayd']))->assertSee('Полный билд');
+        $this->get('/library/guide/zolushka-bild-gayd')->assertOk()->assertSee(route('library.show', ['type' => 'character', 'slug' => 'cinderella']))->assertSee('Полный билд');
+        $this->assertSame('Полный билд', DB::table('content_translations')->where('content_entry_id', $character)->value('body'));
+        $this->assertSame('Полный билд', DB::table('content_translations')->where('content_entry_id', $guide)->value('body'));
+    }
+
+    public function test_promocode_archive_excludes_expired_codes_from_copy_and_uses_real_update_date(): void
+    {
+        $active = DB::table('content_entries')->insertGetId(['type' => 'promo', 'slug' => 'example-active', 'status' => 'published', 'updated_at' => '2040-12-29 12:00:00']);
+        $expired = DB::table('content_entries')->insertGetId(['type' => 'promo', 'slug' => 'example-expired', 'status' => 'published', 'updated_at' => '2040-12-28 12:00:00']);
+        DB::table('content_translations')->insert([
+            ['content_entry_id' => $active, 'locale' => 'ru', 'title' => 'ACTIVE', 'summary' => 'По сообщениям работает: награда', 'updated_at' => '2040-12-29 12:00:00'],
+            ['content_entry_id' => $expired, 'locale' => 'ru', 'title' => 'EXPIRED', 'summary' => 'Истёк: старая награда', 'updated_at' => '2040-12-28 12:00:00'],
+        ]);
+
+        $this->get('/promocodes')->assertOk()
+            ->assertSee('декабрь 2040')
+            ->assertSee('Список обновлён 29.12.2040')
+            ->assertSee('Истёкшие промокоды')
+            ->assertSee('data-code="ACTIVE"', false)
+            ->assertDontSee('data-code="EXPIRED"', false);
+        $sitemap = simplexml_load_string($this->get('/sitemap.xml')->assertOk()->getContent());
+        $urls = [];
+        foreach ($sitemap->url as $item) {
+            $urls[(string) $item->loc] = (string) ($item->lastmod ?? '');
+        }
+        $this->assertSame('2040-12-29T12:00:00+00:00', $urls['https://silverpass.site/promocodes']);
+        $this->assertArrayNotHasKey('https://silverpass.site/library/promo/example-active', $urls);
+    }
+
 }

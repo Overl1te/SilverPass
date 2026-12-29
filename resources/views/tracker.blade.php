@@ -11,7 +11,7 @@
         <a class="archive-button archive-button--quiet" href="{{ route('settings') }}">Настройки</a>
         <svg class="tracker-import-arrow" viewBox="0 0 180 380" aria-hidden="true" focusable="false"><path d="M 10 369 C 96 362 147 302 152 164 C 154 113 155 60 155 16 M 137 35 L 155 16 L 171 36"/></svg>
     </nav>
-    <p class="tool-intro">SilverPass — трекер откровений Silver Palace. Импортируйте историю откровений и следите за статистикой. На сайте также доступны персонажи, расписание баннеров, промокоды и интерактивная карта.</p>
+    <p class="tool-intro">SilverPass — трекер откровений Silver Palace. Импортируйте историю откровений и следите за статистикой. На сайте также доступны <a href="{{ route('characters.index') }}">персонажи</a>, <a href="{{ route('banner-schedule') }}">расписание баннеров</a>, <a href="{{ route('promocodes') }}">промокоды</a> и <a href="{{ route('map') }}">интерактивная карта Silver Palace</a>.</p>
 </header>
 <div id="tracker" data-text="{{ $text->toJson() }}" data-banner-schedule-url="{{ route('tracker.banner-schedule') }}" data-import-url="{{ route('tracker.import-page') }}" data-script-url="{{ route('tracker.import-script') }}" data-csrf="{{ csrf_token() }}"></div>
 @endsection
