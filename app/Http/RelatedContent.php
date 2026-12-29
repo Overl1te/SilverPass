@@ -50,6 +50,21 @@ class RelatedContent
         return collect($slugs)->map(fn (string $slug) => $entries->get($slug))->filter()->values();
     }
 
+    public static function motivesMentioned(string $body): Collection
+    {
+        if (trim($body) === '') {
+            return collect();
+        }
+
+        return DB::table('content_entries as e')
+            ->join('content_translations as t', 'e.id', '=', 't.content_entry_id')
+            ->where('e.type', 'motive')->where('e.status', 'published')->where('t.locale', 'ru')
+            ->select('e.type', 'e.slug', 't.title', 't.summary')->get()
+            ->filter(fn (object $item) => $item->title !== '' && mb_stripos($body, $item->title) !== false)
+            ->sortBy(fn (object $item) => mb_stripos($body, $item->title))
+            ->take(8)->values();
+    }
+
     public static function forMotive(object $entry): Collection
     {
         $parts = array_map('trim', explode(' · ', (string) $entry->summary));
