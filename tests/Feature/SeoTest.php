@@ -293,7 +293,7 @@ class SeoTest extends TestCase
     public function test_insignia_catalog_back_link_and_related_sets_are_indexable(): void
     {
         foreach ([
-            ['test-set', 'published', 'Божественное право королевы', 'Атака приемами · 4 предмета · Арсенал'],
+            ['queens-divine-right', 'published', 'Божественное право королевы', 'Атака приемами · 4 предмета · Арсенал'],
             ['same-stage', 'published', 'Иллюзия жизни', 'Резонанс · 4 предмета · Арсенал'],
             ['another-stage', 'published', 'Другой комплект', 'Поддержка · 4 предмета · Заморское испытание'],
             ['draft-set', 'draft', 'Черновой комплект', 'Резонанс · 4 предмета · Арсенал'],
@@ -301,16 +301,16 @@ class SeoTest extends TestCase
             $id = DB::table('content_entries')->insertGetId(['type' => 'agnisia', 'slug' => $slug, 'status' => $status]);
             DB::table('content_translations')->insert(['content_entry_id' => $id, 'locale' => 'ru', 'title' => $title, 'summary' => $summary]);
         }
-        $this->get('/database/agnisias')->assertOk()->assertSee('<h1>Инсигнии</h1>', false)->assertSee(route('library.show', ['type' => 'agnisia', 'slug' => 'test-set']));
-        $this->get('/library/agnisia/test-set')->assertOk()->assertSee('← Инсигнии')
+        $this->get('/database/agnisias')->assertOk()->assertSee('<h1>Инсигнии</h1>', false)->assertSee(route('library.show', ['type' => 'agnisia', 'slug' => 'queens-divine-right']));
+        $this->get('/library/agnisia/queens-divine-right')->assertOk()->assertSee('← Инсигнии')
             ->assertSee(route('catalog.agnisias'))
             ->assertSee(route('library.show', ['type' => 'agnisia', 'slug' => 'same-stage']))
             ->assertDontSee(route('library.show', ['type' => 'agnisia', 'slug' => 'another-stage']))
             ->assertDontSee(route('library.show', ['type' => 'agnisia', 'slug' => 'draft-set']));
         $id = DB::table('content_entries')->insertGetId(['type' => 'guide', 'slug' => 'set-guide', 'status' => 'published']);
-        DB::table('content_translations')->insert(['content_entry_id' => $id, 'locale' => 'ru', 'title' => 'Гайд', 'body' => 'Комплект Божественное право королевы']);
+        DB::table('content_translations')->insert(['content_entry_id' => $id, 'locale' => 'ru', 'title' => 'Гайд', 'body' => "Комплект Queen’s Divine Right"]);
         $this->get('/library/guide/set-guide')->assertOk()->assertSee('Комплекты инсигний из этого материала')
-            ->assertSee(route('library.show', ['type' => 'agnisia', 'slug' => 'test-set']));
+            ->assertSee(route('library.show', ['type' => 'agnisia', 'slug' => 'queens-divine-right']));
     }
 
     public function test_character_catalog_contains_public_links_in_initial_html(): void

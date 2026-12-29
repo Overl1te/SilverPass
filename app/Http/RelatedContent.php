@@ -4,6 +4,7 @@ namespace App\Http;
 
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class RelatedContent
 {
@@ -66,12 +67,36 @@ class RelatedContent
             return collect();
         }
 
+        // Existing Russian guides often retain the English item name in their builds.
+        $normalized = ' '.Str::slug(str_replace(["'", '’'], '', $body), ' ').' ';
+        $position = function (object $item) use ($body, $normalized) {
+            $russian = $item->title !== '' ? mb_stripos($body, $item->title) : false;
+            if ($russian !== false) {
+                return $russian;
+            }
+            $aliases = [$item->slug, ...match ($item->slug) {
+                'city-grime-alliance' => ['slum alliance'],
+                'the-hunter-and-the-hunted' => ['hunter and the hunted', 'hunter and hunted'],
+                'the-pre-argent-light' => ['pre argent light'],
+                'born-with-a-silver-spoon' => ['silver spoon'],
+                default => [],
+            }];
+            foreach ($aliases as $alias) {
+                $english = strpos($normalized, ' '.Str::slug($alias, ' ').' ');
+                if ($english !== false) {
+                    return $english;
+                }
+            }
+
+            return false;
+        };
+
         return DB::table('content_entries as e')
             ->join('content_translations as t', 'e.id', '=', 't.content_entry_id')
             ->where('e.type', $type)->where('e.status', 'published')->where('t.locale', 'ru')
             ->select('e.type', 'e.slug', 't.title', 't.summary')->get()
-            ->filter(fn (object $item) => $item->title !== '' && mb_stripos($body, $item->title) !== false)
-            ->sortBy(fn (object $item) => mb_stripos($body, $item->title))
+            ->filter(fn (object $item) => $position($item) !== false)
+            ->sortBy(fn (object $item) => $position($item))
             ->take(8)->values();
     }
 
