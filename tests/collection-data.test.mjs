@@ -122,3 +122,8 @@ test('applyPreferences writes collection, planner and map progress to localStora
     const empty = readLocalPreferences({getItem: () => null});
     assert.deepEqual(empty, {collection: null, planner: null, mapFound: []});
 });
+
+test('historical localized names still identify acquired characters', () => {
+    const keys = historyOwnedKeys([{name:'Моргана'}, {name:'Скинк'}, {name:'Капитан Кабум'}]);
+    for (const slug of ['morgane','skink','captain-kaboom']) assert.ok(keys.has(slug));
+});

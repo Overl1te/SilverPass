@@ -18,7 +18,7 @@
             <label>Цель (необязательно)<input type="text" name="name" maxlength="150" placeholder="Имя персонажа или мотива" data-planner-name></label>
             <label>Уже есть билетов<input type="number" name="tickets" min="0" max="1000000" step="1" value="0" required></label>
             <label>Уже есть Reactor Crystals<input type="number" name="crystals" min="0" max="1000000000" step="1" value="0" required></label>
-            <label>Кристаллов за одну крутку<input type="number" name="cost" min="1" max="1000000" step="1" value="{{ $costPerPull }}" required></label>
+            <label>Кристаллов за одно откровение<input type="number" name="cost" min="1" max="1000000" step="1" value="{{ $costPerPull }}" required></label>
             <label>Ежедневный доход кристаллов<input type="number" name="dailyIncome" min="0" max="100000000" step="1" value="0"></label>
             <label>Дата цели<input type="date" name="targetDate" data-planner-date></label>
         </div>
@@ -29,7 +29,7 @@
             <p class="planner-save-status" data-planner-status role="status"></p>
         </div>
         <fieldset class="planner-quick">
-            <legend>Быстрый расчёт по числу круток</legend>
+            <legend>Быстрый расчёт по числу откровений</legend>
             <label>Планируемые откровения<input type="number" name="pulls" min="0" max="1000000" step="1" value="10" required></label>
             <output data-quick-output aria-live="polite"></output>
         </fieldset>

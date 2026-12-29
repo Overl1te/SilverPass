@@ -7,6 +7,18 @@ const CHARACTER_ALIASES = {
     munin: 'detective',
     'детектив': 'detective',
     мунин: 'detective',
+    моргана: 'morgane',
+    моргейн: 'morgane',
+    скинк: 'skink',
+    сцинк: 'skink',
+    'капитан-кабум': 'captain-kaboom',
+    'капитан-бабах': 'captain-kaboom',
+    гуция: 'gucia',
+    гуча: 'gucia',
+    фейс: 'feys',
+    фэй: 'feys',
+    сьюзан: 'susan',
+    сьюзен: 'susan',
 };
 
 export function normalizeText(value) {
