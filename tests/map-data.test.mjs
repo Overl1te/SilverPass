@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+    MAP_PROGRESS_FORMAT,
+    buildMapUrl,
+    mergeFound,
+    parseFound,
+    parseMapParams,
+    parseProgress,
+    progressStats,
+    serializeProgress,
+} from '../resources/js/map-data.js';
+
+test('parseFound keeps only valid unique marker ids', () => {
+    assert.deepEqual(parseFound('["a","b","a",1,null,""]'), ['a', 'b']);
+    assert.deepEqual(parseFound('not json'), []);
+    assert.deepEqual(parseFound('{"a":1}'), []);
+});
+
+test('progress export round trips and validates imported files', () => {
+    const exported = serializeProgress(['marker-2', 'marker-1', 'marker-1']);
+    assert.equal(JSON.parse(exported).format, MAP_PROGRESS_FORMAT);
+    assert.deepEqual(JSON.parse(exported).found, ['marker-1', 'marker-2']);
+    assert.deepEqual(parseProgress(exported, new Set(['marker-1', 'marker-2'])), {ok: true, found: ['marker-1', 'marker-2'], ignored: 0});
+    assert.deepEqual(parseProgress(exported, new Set(['marker-1'])), {ok: true, found: ['marker-1'], ignored: 1});
+    assert.deepEqual(parseProgress('{"format":"other","version":1,"found":[]}'), {ok: false, found: [], ignored: 0});
+    assert.deepEqual(parseProgress('{'), {ok: false, found: [], ignored: 0});
+    assert.deepEqual(parseProgress(JSON.stringify({format: MAP_PROGRESS_FORMAT, version: 1, found: [123, 'ok']}), new Set(['ok'])), {ok: true, found: ['ok'], ignored: 1});
+});
+
+test('mergeFound and progressStats compute map completion', () => {
+    assert.deepEqual(mergeFound(['a', 'b'], ['b', 'c']), ['a', 'b', 'c']);
+    assert.deepEqual(progressStats(['a', 'b', 'unknown'], ['a', 'b', 'c', 'd']), {found: 2, total: 4, percent: 50});
+    assert.deepEqual(progressStats([], []), {found: 0, total: 0, percent: 0});
+});
+
+test('deep link parameters are parsed and built safely', () => {
+    assert.deepEqual(parseMapParams('?level=1&floor=3&marker=11112401'), {level: 1, floor: 3, marker: '11112401'});
+    assert.deepEqual(parseMapParams('?level=9&floor=x&marker=<script>'), {level: null, floor: null, marker: null});
+    assert.deepEqual(parseMapParams(''), {level: null, floor: null, marker: null});
+    assert.equal(buildMapUrl('https://silverpass.site/map?foo=1', {level: 2, floor: 1, marker: '42'}), '/map?foo=1&level=2&floor=1&marker=42');
+    assert.equal(buildMapUrl('https://silverpass.site/map?level=2&marker=42', {level: 0, floor: null, marker: null}), '/map?level=0');
+    assert.equal(buildMapUrl('https://silverpass.site/map?foo=1', {}), '/map?foo=1');
+});
