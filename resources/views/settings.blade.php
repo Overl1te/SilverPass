@@ -23,7 +23,7 @@
     </section>
     <section class="panel">
         <h2>Cookies</h2>
-        <p class="tool-note">Откройте настройки уведомления или прочитайте правила хранения данных.</p>
+        <p class="tool-note">Управляйте необязательной аналитикой или прочитайте правила хранения данных.</p>
         <p class="tool-links"><button class="archive-button archive-button--quiet" type="button" data-cookie-open hidden>Настройки cookies</button><a href="{{ route('legal.cookies') }}">Политика cookies</a></p>
     </section>
 </div>

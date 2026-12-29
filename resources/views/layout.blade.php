@@ -53,12 +53,12 @@
     @include('sidebar')
     <div class="site-workspace">
         <aside class="cookie-notice" aria-label="Информация о cookies" data-cookie-notice hidden>
-            <p><strong>Cookies на SilverPass</strong><br>Сайт использует технические cookies. История откровений хранится в вашем браузере.</p>
-            <div><a href="{{ route('legal.cookies') }}">Подробнее</a><button class="archive-button" type="button" data-cookie-dismiss>Понятно</button></div>
+            <p><strong>Cookies на SilverPass</strong><br>Технические cookies нужны для работы сайта. С вашего согласия Яндекс Метрика поможет нам улучшить SilverPass. История откровений и ключи импорта не передаются в аналитику.</p>
+            <div><a href="{{ route('legal.cookies') }}">Подробнее</a><button class="archive-button archive-button--quiet" type="button" data-cookie-dismiss>Только необходимые</button><button class="archive-button" type="button" data-cookie-accept>Разрешить аналитику</button></div>
         </aside>
         <script>
             try {
-                document.querySelector('[data-cookie-notice]').hidden = localStorage.getItem('silverpass-cookie-notice-v1') === 'dismissed';
+                document.querySelector('[data-cookie-notice]').hidden = ['accepted', 'declined'].includes(localStorage.getItem('silverpass-analytics-consent-v1'));
             } catch {
                 document.querySelector('[data-cookie-notice]').hidden = false;
             }
@@ -81,11 +81,12 @@
     </div>
     <dialog class="cookie-dialog" data-cookie-dialog aria-labelledby="cookie-heading">
         <h2 id="cookie-heading">Настройки cookies</h2>
-        <p>Технические cookies поддерживают сессию и защищают запросы. Рекламных и аналитических cookies в приложении нет.</p>
-        <p>Здесь можно снова показать уведомление. Хранение технических cookies настраивается в браузере.</p>
+        <p>Технические cookies поддерживают сессию и защищают запросы. Аналитика Яндекс Метрики необязательна; рекламные и записывающие действия пользователя функции выключены.</p>
+        <p>Вы можете изменить свой выбор в любое время. <span data-analytics-status></span></p>
         <p><a href="{{ route('legal.cookies') }}">Политика использования cookies</a></p>
         <form method="dialog">
-            <button class="archive-button archive-button--quiet" type="button" data-cookie-reset>Показать уведомление</button>
+            <button class="archive-button archive-button--quiet" type="button" data-cookie-dismiss>Только необходимые</button>
+            <button class="archive-button" type="button" data-cookie-accept>Разрешить аналитику</button>
             <button class="archive-button" autofocus>Закрыть</button>
         </form>
     </dialog>

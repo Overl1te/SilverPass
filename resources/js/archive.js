@@ -1,43 +1,40 @@
+import { CONSENT_KEY, readAnalyticsConsent, saveAnalyticsConsent, stopAnalytics, trackPage } from './analytics';
 export function initializeArchive(signal) {
 const cookieNotice = document.querySelector('[data-cookie-notice]');
 const cookieDialog = document.querySelector('[data-cookie-dialog]');
 const cookieSettings = document.querySelectorAll('[data-cookie-open]');
 
 if (cookieNotice && cookieDialog && cookieSettings.length) {
-    const preferenceKey = 'silverpass-cookie-notice-v1';
-    const dismissButton = document.querySelector('[data-cookie-dismiss]');
-    const resetButton = document.querySelector('[data-cookie-reset]');
-
-    try {
-        cookieNotice.hidden = localStorage.getItem(preferenceKey) === 'dismissed';
-    } catch {
-        cookieNotice.hidden = false;
-    }
-
-    cookieSettings.forEach((button) => {
+    const status = cookieDialog.querySelector('[data-analytics-status]');
+    const refresh = () => {
+        const consent = readAnalyticsConsent();
+        cookieNotice.hidden = consent === 'accepted' || consent === 'declined';
+        if (status) status.textContent = consent === 'accepted' ? 'Аналитика разрешена.' : 'Аналитика выключена.';
+    };
+    refresh();
+    cookieSettings.forEach(button => {
         button.hidden = false;
         button.addEventListener('click', () => cookieDialog.showModal(), { signal });
     });
-    dismissButton.addEventListener('click', () => {
-        cookieNotice.hidden = true;
-        try {
-            localStorage.setItem(preferenceKey, 'dismissed');
-        } catch {
-            // The notice can still be closed when browser storage is blocked.
-        }
-    }, { signal });
-
-    resetButton.addEventListener('click', () => {
-        try {
-            localStorage.removeItem(preferenceKey);
-        } catch {
-            // Restore the notice for the current page even without storage.
-        }
-        cookieDialog.close();
-        cookieNotice.hidden = false;
-        dismissButton.focus();
+    document.querySelectorAll('[data-cookie-accept], [data-cookie-dismiss]').forEach(button => {
+        button.addEventListener('click', () => {
+            const accepted = button.hasAttribute('data-cookie-accept');
+            saveAnalyticsConsent(accepted ? 'accepted' : 'declined');
+            refresh();
+            cookieNotice.hidden = true;
+            if (cookieDialog.open) cookieDialog.close();
+            if (accepted) trackPage();
+            else stopAnalytics();
+        }, { signal });
+    });
+    window.addEventListener('storage', event => {
+        if (event.key !== CONSENT_KEY && event.key !== null) return;
+        refresh();
+        if (readAnalyticsConsent() === 'accepted') trackPage();
+        else stopAnalytics();
     }, { signal });
 }
+trackPage();
 
 const sidebarCollapse = document.querySelector('[data-sidebar-collapse]');
 if (sidebarCollapse) {

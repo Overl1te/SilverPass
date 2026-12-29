@@ -1,3 +1,4 @@
+import { trackImportSuccess } from './analytics';
 import TrackerLuckPanel from './tracker-luck-panel';
 import TrackerRarityChart from './tracker-rarity-chart';
 import { createHistoryPageFetcher, validateHistoryPage } from './tracker-request';
@@ -211,6 +212,7 @@ export default function Tracker() {
                     setMessage(`Импорт прерван: ${loadError.message || 'ошибка загрузки'}. Новых записей: ${added}; уже были: ${entries.length - added}. Повторите импорт, чтобы загрузить остальное.`);
                 } else {
                     setKeys('');
+                    if (entries.length > 0) trackImportSuccess();
                     setMessage(entries.length === 0 ? 'Выбранные баннеры не содержат записей. Проверьте историю в игре.' : `Импорт завершён. Новых записей: ${added}; уже были: ${entries.length - added}.`);
                 }
             }
@@ -264,6 +266,7 @@ export default function Tracker() {
                     let added = 0;
                     if (update(current => { const merged = mergeEntries(current, incoming); added = merged.length - current.length; return merged; })) {
                         setImportResult(true);
+                        if (incoming.length > 0) trackImportSuccess();
                         setMessage(`Импорт завершён: добавлено записей — ${added}.`);
                     }
                 } catch { setMessage('Не удалось прочитать файл. Выберите JSON, экспортированный из SilverPass.'); }
