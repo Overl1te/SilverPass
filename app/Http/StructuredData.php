@@ -31,6 +31,10 @@ class StructuredData
             $data['mainEntity'] = ['@type' => 'WebApplication', 'name' => $names[$route], 'description' => $description, 'url' => $url, 'inLanguage' => 'ru'];
             if ($route === 'home') {
                 $data['mainEntity']['featureList'] = ['Импорт истории Revelation', 'Статистика круток'];
+            } elseif ($route === 'map') {
+                $data['mainEntity']['alternateName'] = 'Интерактивная карта Silver Palace';
+                $data['mainEntity']['featureList'] = ['Сундуки и сейфы', 'Материалы и находки', 'Уровни канализации', 'Фильтры меток и прогресс исследования'];
+                $data['mainEntity']['image'] = $siteUrl.'images/map/overview.webp';
             }
         } elseif (in_array($route, ['characters.index', 'guides', 'promocodes'], true) && $entries !== null && $entries->isNotEmpty()) {
             $type = match ($route) {

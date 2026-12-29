@@ -1,6 +1,17 @@
 import { STORAGE_KEY, parseBackup, serializeBackup } from './tracker-data';
 
 export function initializeTools(signal) {
+document.querySelectorAll('.promo-copy[data-code]').forEach(button => {
+    button.addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText(button.dataset.code);
+            button.textContent = 'Скопировано';
+        } catch {
+            button.textContent = 'Не удалось скопировать';
+        }
+    }, {signal});
+});
+
 const exportButton = document.querySelector('[data-history-export]');
 if (exportButton) {
     exportButton.addEventListener('click', () => {

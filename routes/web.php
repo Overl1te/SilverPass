@@ -15,6 +15,7 @@ use App\Http\Controllers\YandexDriveController;
 use App\Http\Middleware\AuthenticateEditor;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureAdminAccessToken;
+use App\Http\RelatedContent;
 use App\Http\StructuredData;
 use App\Http\TimelineEvents;
 use Illuminate\Support\Facades\DB;
@@ -28,10 +29,10 @@ Route::get('/sitemap.xml', function () {
         'calculator', 'map', 'timeline', 'banner-schedule', 'catalog.motives', 'catalog.agnisias', 'catalog.insights',
     ];
     $urls = collect($staticRoutes)->mapWithKeys(fn (string $name): array => [$name => ['url' => $baseUrl.route($name, [], false), 'lastmod' => null]]);
+    $urls->put('map', ['url' => $baseUrl.route('map', [], false), 'lastmod' => '2026-12-29']);
     $entries = DB::table('content_entries')
         ->join('content_translations', 'content_entries.id', '=', 'content_translations.content_entry_id')
         ->where('content_entries.status', 'published')
-        ->where('content_entries.type', '!=', 'promo')
         ->where('content_translations.locale', 'ru')
         ->select('content_entries.type', 'content_entries.slug', 'content_entries.updated_at', 'content_translations.updated_at as translation_updated_at')
         ->get();
@@ -42,6 +43,13 @@ Route::get('/sitemap.xml', function () {
         }
 
         $lastmod = StructuredData::entryModifiedAt($entry);
+        if ($entry->type === 'promo') {
+            if ($lastmod !== null && $lastmod > ($urls['promocodes']['lastmod'] ?? '')) {
+                $urls->put('promocodes', ['url' => $baseUrl.route('promocodes', [], false), 'lastmod' => $lastmod]);
+            }
+
+            continue;
+        }
         $urls->push(['url' => $baseUrl.route('library.show', ['type' => $entry->type, 'slug' => $entry->slug], false), 'lastmod' => $lastmod]);
 
         $indexName = match ($entry->type) {
@@ -108,14 +116,19 @@ Route::get('/guides', function () {
 Route::get('/promocodes', function () {
     return view('promocodes', ['entries' => DB::table('content_entries')->join('content_translations', 'content_entries.id', '=', 'content_translations.content_entry_id')
         ->where('content_entries.type', 'promo')->where('content_entries.status', 'published')->where('content_translations.locale', 'ru')
-        ->select('content_entries.slug', 'content_translations.title', 'content_translations.summary')->orderByDesc('content_entries.updated_at')->get(),
+        ->select('content_entries.slug', 'content_entries.source_url', 'content_entries.updated_at', 'content_translations.title', 'content_translations.summary', 'content_translations.updated_at as translation_updated_at')->orderByDesc('content_entries.updated_at')->get(),
+        'relatedEntries' => RelatedContent::guides(['nagrady-izvineniya-silver-palace', 'besplatnye-personazhi-silver-palace', 'otkroveniya-garant-shansy-silver-palace', 'vse-kody-ot-seyfov-v-silver-palace']),
         'guide' => DB::table('content_entries')->join('content_translations', 'content_entries.id', '=', 'content_translations.content_entry_id')
             ->where('content_entries.type', 'guide')->where('content_entries.slug', 'kak-aktivirovat-promokody')->where('content_entries.status', 'published')
             ->where('content_translations.locale', 'ru')->first(['content_translations.title', 'content_translations.body']),
     ]);
 })->name('promocodes');
 
-Route::view('/map', 'map')->name('map');
+Route::get('/map', function () {
+    return view('map', [
+        'relatedEntries' => RelatedContent::guides(['vse-kody-ot-seyfov-v-silver-palace', 'reputaciya-uroven-ugrozy-silver-palace', 'puls-goroda-silver-palace', 'ezhednevnye-zadaniya-zapas-sil-silver-palace']),
+    ]);
+})->name('map');
 
 Route::get('/timeline', fn () => view('timeline', ['timelineEvents' => TimelineEvents::all()]))->name('timeline');
 
@@ -149,6 +162,7 @@ Route::get('/library/{type}/{slug}', function (string $type, string $slug) {
         'entry' => $entry,
         'text' => $text,
         'characterStats' => $type === 'character' ? CharacterLevelStats::forCharacter($slug) : null,
+        'relatedEntries' => RelatedContent::forEntry($type, $slug),
     ]);
 })->where(['type' => '[a-z]+', 'slug' => '[a-z0-9-]+'])->name('library.show');
 

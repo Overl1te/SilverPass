@@ -17,7 +17,7 @@ class OgImageTest extends TestCase
             $response->assertOk();
             $content = $response->getContent();
             $this->assertSame(1, substr_count($content, 'property="og:image"'), $path);
-            $this->assertStringContainsString('https://silverpass.site/images/og-default.jpg', $content);
+            $this->assertStringContainsString($path === '/map' ? 'https://silverpass.site/images/map/overview.webp' : 'https://silverpass.site/images/og-default.jpg', $content);
             $this->assertStringContainsString('name="twitter:card" content="summary_large_image"', $content);
             $this->assertStringContainsString('manifest.webmanifest', $content);
             $this->assertStringContainsString('name="theme-color" content="#0c1219"', $content);

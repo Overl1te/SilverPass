@@ -1439,3 +1439,21 @@ body:has(.tracker-welcome) .tracker-import-arrow {
     .rarity-chart-row:nth-of-type(2) .rarity-chart-meter > span, .luck-card--4 .luck-meter > span { animation-delay: 125ms; }
     .rarity-chart-row:nth-of-type(3) .rarity-chart-meter > span { animation-delay: 160ms; }
 }
+
+/* Contextual links and map help */
+.related-links { margin: 20px 0; padding: 14px 18px; border: 1px solid var(--line); background: var(--panel); font-size: 13px; }
+.related-links strong { color: var(--ink); }
+.related-links ul { display: flex; flex-wrap: wrap; gap: 8px 18px; list-style: none; padding: 0; margin: 8px 0 0; }
+.related-links li { min-width: 0; }
+.map-guide-details { border: 1px solid var(--line); padding: 10px 12px; margin: 6px 0 10px; color: var(--ink); background: var(--panel); font-size: 12px; line-height: 1.5; }
+.map-guide-details summary { color: var(--gold); cursor: pointer; font-weight: 600; }
+.map-guide-details h2 { font: 600 14px/1.35 var(--body); margin: 12px 0 4px; }
+.map-guide-details p, .map-guide-details ul { margin: 8px 0; }
+.map-guide-details ul { padding-left: 18px; }
+.map-guide-details .related-links { padding: 10px; }
+.map-guide-details .related-links ul { display: grid; padding: 0; }
+.promo-code-title { margin: 0 0 4px; color: var(--gold); font: 600 21px/1.3 var(--body); letter-spacing: .04em; overflow-wrap: anywhere; }
+.promo-status { display: inline-block; font-size: 11px; color: #b7d5b2; margin-bottom: 5px; }
+.promo-card--expired .promo-status { color: #d3a899; }
+.promo-card .promo-source { font-size: 11px; }
+.promo-official { margin: 0 0 18px; }

@@ -4,6 +4,7 @@
 @section('seo_title', 'Гайды по Silver Palace — руководства и советы')
 @section('seo_description', 'Гайды по Silver Palace: руководства по игровым механикам, персонажам и полезным инструментам для игроков.')
 @section('tool')
+@include('related-links', ['relatedTools' => ['map' => 'Интерактивная карта: сундуки и сейфы', 'characters.index' => 'База персонажей', 'catalog.motives' => 'Мотивы', 'calculator' => 'Калькулятор откровений', 'promocodes' => 'Промокоды Silver Palace']])
 <section class="panel tool-panel guides-panel" aria-label="Список гайдов">
     <div class="guides-toolbar" data-guides-filter>
         <label class="guides-search">Поиск по гайдам<input type="search" placeholder="Название или описание" data-guides-query></label>
