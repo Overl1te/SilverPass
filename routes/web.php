@@ -103,7 +103,7 @@ Route::get('/database/insights', fn (LibraryController $library) => $library->ca
 Route::redirect('/tracker', '/')->name('tracker');
 
 Route::get('/calculator', function () {
-    $rules = File::json(base_path('docs/gacha_rules.json'))['data'];
+    $rules = File::json(database_path('seeders/data/gacha_rules.json'))['data'];
 
     return view('calculator', ['costPerPull' => $rules['cost_crystals_per_pull']]);
 })->name('calculator');

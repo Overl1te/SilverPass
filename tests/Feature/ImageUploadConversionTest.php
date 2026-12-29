@@ -24,7 +24,7 @@ class ImageUploadConversionTest extends TestCase
     public function test_article_image_upload_is_converted_to_webp(): void
     {
         $admin = User::factory()->create(['is_admin' => true]);
-        $image = UploadedFile::fake()->createWithContent('example.png', file_get_contents(public_path('images/red-rose-favicon-bright.png')));
+        $image = UploadedFile::fake()->createWithContent('example.png', file_get_contents(public_path('images/icons/icon-192.png')));
         $url = $this->actingAs($admin)->postJson('/admin/images', ['image' => $image])->assertOk()->json('url');
         $path = public_path(ltrim($url, '/'));
 
@@ -45,7 +45,7 @@ class ImageUploadConversionTest extends TestCase
     {
         Storage::fake('local');
         $admin = User::factory()->create(['is_admin' => true]);
-        $image = UploadedFile::fake()->createWithContent('cover.png', file_get_contents(public_path('images/red-rose-favicon-bright.png')));
+        $image = UploadedFile::fake()->createWithContent('cover.png', file_get_contents(public_path('images/icons/icon-192.png')));
         $media = $this->actingAs($admin)->postJson('/admin/media', ['file' => $image, 'title' => 'Обложка'])->assertCreated()->json();
 
         $this->assertSame('image/webp', $media['mime']);

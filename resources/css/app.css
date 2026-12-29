@@ -234,7 +234,7 @@ button { cursor: pointer; }
 .timeline-day > strong { color: var(--ink); }
 .timeline-track { position: absolute; top: calc(var(--timeline-start) + var(--track) * var(--timeline-step)); width: 100%; height: max(0px, min(36px, calc(var(--timeline-step) - 4px))); }
 .timeline-slot { --event-color: #b2cadc; position: absolute; left: calc(var(--event-offset) * var(--timeline-day)); width: calc(var(--event-length) * var(--timeline-day)); height: 100%; }
-.timeline-slot--version { --event-color: #dec198; --event-image: url('/images/silvernia.webp'); }
+.timeline-slot--version { --event-color: #dec198; }
 .timeline-slot--banner { --event-color: #d9b6bd; --event-image: url('/images/banners/limited-character.webp'); }
 .timeline-slot--banner_motive { --event-color: #d9b6bd; --event-image: url('/images/banners/limited-motive.webp'); }
 .timeline-slot--banner.timeline-slot--gold { --event-color: #dfbd82; }
@@ -546,9 +546,9 @@ button { cursor: pointer; }
 @keyframes case-reveal { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .case-dialog[open], .case-dialog::backdrop, .case-content .entry-heading, .case-content .profile-sections { animation: none; } .case-close, .case-close svg { transition: none; } }
 
-/* Dossier: a folder on the detective's desk */
+/* Dossier: a dark archive folder */
 .case-dialog[open] { position: fixed; inset: 0; margin: auto; width: min(1080px, calc(100% - 32px)); max-width: none; max-height: min(90dvh, 850px); border: 1px solid #927954; background: #211b19; overflow-y: auto; }
-.case-file { padding: clamp(18px, 3vw, 36px); background: linear-gradient(90deg, rgba(20,14,12,.18), rgba(20,14,12,.74)), url('/images/detective-desk.webp') center / cover fixed; }
+.case-file { padding: clamp(18px, 3vw, 36px); background: #211b19; }
 .case-toolbar { margin: 0 0 22px; padding: 0 0 14px; color: #e6c993; border-color: #b29062; }
 .case-content .entry-panel { max-width: none; padding: clamp(20px, 4vw, 44px); color: #e8ddc8; background: #292725; box-shadow: 0 14px 40px #0009; }
 .case-content .entry-heading { position: relative; display: flex; gap: clamp(22px,4vw,48px); min-height: 250px; padding: 0 0 30px; border: 0; border-bottom: 1px solid #5a4d3f; background: transparent; }
@@ -564,7 +564,7 @@ button { cursor: pointer; }
 .case-content .profile-section p:not(.section-label), .case-content .entry-body, .case-content .source-note { color: #cbbfae; }
 .case-content .entry-panel a { color: #e0b47e; }
 .case-full-link { color: #f2d5a5; }
-@media (max-width: 640px) { .case-dialog[open] { width: calc(100% - 20px); max-height: 92dvh; } .case-file { background-attachment: scroll; } .case-content .entry-heading { gap: 20px; min-height: 0; } .case-content .entry-portrait { width: 38%; } .case-content .profile-sections { gap: 25px; } .case-content .profile-section + .profile-section { border-left: 0; border-top: 1px solid #5a4d3f; padding: 22px 0 0; } }
+@media (max-width: 640px) { .case-dialog[open] { width: calc(100% - 20px); max-height: 92dvh; } .case-content .entry-heading { gap: 20px; min-height: 0; } .case-content .entry-portrait { width: 38%; } .case-content .profile-sections { gap: 25px; } .case-content .profile-section + .profile-section { border-left: 0; border-top: 1px solid #5a4d3f; padding: 22px 0 0; } }
 
 /* Tracker dashboard */
 .tracker-toolbar { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin: 20px 0 24px; }

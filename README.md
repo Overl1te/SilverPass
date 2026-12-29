@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="public/images/palace-logo-ornament.png" alt="Эмблема SilverPass" width="180">
+<img src="public/images/silverpass.svg" alt="SilverPass" width="180">
 
 # ✦ SILVERPASS ✦
 
@@ -184,3 +184,8 @@ SilverPass — независимый фанатский проект для и�
 <sub>SilverPass — неофициальный фанатский проект. Silver Palace и связанные с игрой материалы принадлежат их правообладателям. Проект не связан с Elementa Games и создателями игры.</sub>
 
 </div>
+
+
+### Редакторский API
+
+[OpenAPI SilverPass](editor-openapi.json) описывает приватный редакторский API `/api/v1`. Авторизация — Bearer-токен из админки. По умолчанию выдаются `read`, `write`, `media`; `publish` и `delete` выдаёт владелец отдельно. `PUT /entries/{id}` создаёт редакцию опубликованного материала, а не изменяет его сразу. `DELETE /media/{id}` требует одновременно `media` и `delete`, удаляет только неиспользуемый файл и записывает результат в аудит; действующие обложки, текст и ожидающие редакции защищены (409). Не включайте токены в исходный код или журнал запросов.

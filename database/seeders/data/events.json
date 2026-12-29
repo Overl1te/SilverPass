@@ -199,7 +199,7 @@
       "rewards": null,
       "conditions": null,
       "characters": null,
-      "image": "/images/silvernia.webp",
+      "image": null,
       "sources": [
         "launch",
         "youtube",
@@ -222,7 +222,7 @@
       "rewards": null,
       "conditions": null,
       "characters": null,
-      "image": "/images/silvernia.webp",
+      "image": null,
       "sources": [
         "launch",
         "youtube",
@@ -315,7 +315,7 @@
         "official_event_notice",
         "version_calendar"
       ],
-      "image": "/images/silvernia.webp",
+      "image": null,
       "description": "Временное событие с ключами Gleamdrift. Среди наград — серебряный пегас Найтстрайд, костюм «Ночь очарования» и выстрелы правосудия."
     },
     {

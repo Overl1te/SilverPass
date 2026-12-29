@@ -22,3 +22,4 @@ Route::post('legacy-media/import', [EditorialApiController::class, 'importLegacy
 Route::post('media', [EditorialApiController::class, 'upload']);
 Route::get('media/{id}', [EditorialApiController::class, 'mediaDetail'])->whereNumber('id');
 Route::put('media/{id}', [EditorialApiController::class, 'updateMedia'])->whereNumber('id');
+Route::delete('media/{id}', [EditorialApiController::class, 'deleteMedia'])->whereNumber('id');
