@@ -1,4 +1,4 @@
-const VERSION = 'silverpass-v1';
+const VERSION = 'silverpass-v2';
 const STATIC_CACHE = `silverpass-static-${VERSION}`;
 const PAGE_CACHE = `silverpass-pages-${VERSION}`;
 const MAX_PAGES = 20;

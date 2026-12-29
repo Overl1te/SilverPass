@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="public/images/palace-logo-ornament.png" alt="Эмблема SilverPass" width="180">
+<img src="public/images/silverpass.svg" alt="SilverPass" width="180">
 
 # ✦ SILVERPASS ✦
 

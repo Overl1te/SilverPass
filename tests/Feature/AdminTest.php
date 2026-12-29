@@ -37,7 +37,7 @@ class AdminTest extends TestCase
     {
         Storage::fake('local');
         $admin = User::factory()->create(['is_admin' => true]);
-        $file = UploadedFile::fake()->createWithContent('image.png', file_get_contents(public_path('images/red-rose-favicon-bright.png')));
+        $file = UploadedFile::fake()->createWithContent('image.png', file_get_contents(public_path('images/icons/icon-192.png')));
         $item = $this->actingAs($admin)->postJson('/admin/media', ['file' => $file, 'title' => 'Обложка'])->assertCreated()->json();
 
         $this->getJson('/admin/media')->assertOk()->assertJsonFragment(['id' => $item['id'], 'title' => 'Обложка']);
@@ -102,7 +102,7 @@ class AdminTest extends TestCase
     public function test_admin_can_upload_an_article_image(): void
     {
         $admin = User::factory()->create(['is_admin' => true]);
-        $image = UploadedFile::fake()->createWithContent('example.png', file_get_contents(public_path('images/red-rose-favicon-bright.png')));
+        $image = UploadedFile::fake()->createWithContent('example.png', file_get_contents(public_path('images/icons/icon-192.png')));
         $url = $this->actingAs($admin)->postJson('/admin/images', ['image' => $image])->assertOk()->json('url');
         $path = public_path(ltrim($url, '/'));
         try {

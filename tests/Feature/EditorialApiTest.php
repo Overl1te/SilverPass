@@ -92,7 +92,7 @@ class EditorialApiTest extends TestCase
     {
         Storage::fake('local');
         $token = $this->token();
-        $file = UploadedFile::fake()->createWithContent('image.png', file_get_contents(public_path('images/red-rose-favicon-bright.png')));
+        $file = UploadedFile::fake()->createWithContent('image.png', file_get_contents(public_path('images/icons/icon-192.png')));
         $media = $this->withToken($token)->postJson('/api/v1/media', ['file' => $file, 'title' => 'Cover'])->assertCreated()->json();
         $this->get($media['url'])->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
         $entry = $this->entry();
@@ -101,7 +101,7 @@ class EditorialApiTest extends TestCase
         $id = $this->withToken($token)->postJson('/api/v1/entries', $entry)->assertCreated()->json('id');
         $this->assertDatabaseHas('content_entries', ['id' => $id, 'cover_image' => $media['url']]);
         $this->withToken($token)->postJson('/api/v1/media', ['file' => UploadedFile::fake()->createWithContent('evil.svg', '<svg onload="alert(1)"></svg>')])->assertUnprocessable();
-        $this->withToken($token)->postJson('/api/v1/media', ['file' => UploadedFile::fake()->createWithContent('evil.php', file_get_contents(public_path('images/red-rose-favicon-bright.png')))])->assertUnprocessable();
+        $this->withToken($token)->postJson('/api/v1/media', ['file' => UploadedFile::fake()->createWithContent('evil.php', file_get_contents(public_path('images/icons/icon-192.png')))])->assertUnprocessable();
         $this->withToken($token)->postJson('/api/v1/legacy-media/import', ['name' => '../secret.png'])->assertUnprocessable();
         $this->withToken($token)->putJson('/api/v1/media/'.$media['id'], ['title' => 'New title', 'alt' => 'Description'])->assertOk();
         $this->withToken($token)->getJson('/api/v1/media/'.$media['id'])->assertOk()->assertJsonPath('alt', 'Description');
@@ -150,7 +150,7 @@ class EditorialApiTest extends TestCase
         if (! is_dir(dirname($path))) {
             mkdir(dirname($path), 0755, true);
         }
-        copy(public_path('images/red-rose-favicon-bright.png'), $path);
+        copy(public_path('images/icons/icon-192.png'), $path);
         try {
             $this->withToken($token)->getJson('/api/v1/legacy-media')->assertOk()->assertJsonFragment(['name' => $name]);
             $media = $this->withToken($token)->postJson('/api/v1/legacy-media/import', ['name' => $name])->assertCreated()->json();

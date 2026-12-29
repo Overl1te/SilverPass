@@ -34,6 +34,7 @@ test.describe('SilverPass smoke', () => {
         await card.click();
         const dialog = page.locator('.case-dialog[open]');
         await expect(dialog).toBeVisible();
+        await expect(dialog.locator('.case-file')).toHaveCSS('background-image', 'none');
         await expect(dialog.locator('h1')).toContainText('Золушка');
         await expect(dialog.locator('[data-collection-entry-widget]')).toBeVisible();
         await expect(dialog.locator('#character-level')).toBeVisible();
@@ -123,4 +124,13 @@ test('interactive map offers contextual help without replacing map filters', asy
     await expect(help).toHaveAttribute('open', '');
     await expect(help.getByRole('heading', {name:'Город и канализация'})).toBeVisible();
     await expect(help.getByRole('link', {name:'Все гайды Silver Palace'})).toHaveAttribute('href', /\/guides$/);
+});
+
+test('timeline version entries render without the removed synthetic city backdrop', async ({ page }) => {
+    await page.goto('/timeline');
+    const event = page.locator('.timeline-slot--version .timeline-event').first();
+    await expect(event).toBeAttached();
+    await expect.poll(() => event.evaluate(element => getComputedStyle(element, '::before').backgroundImage)).toBe('none');
+    await event.click();
+    await expect(page.locator('.timeline-dialog[open] h2')).toBeVisible();
 });

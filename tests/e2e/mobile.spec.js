@@ -18,6 +18,7 @@ test.describe('Mobile SilverPass', () => {
         await card.tap();
         const dialog = page.locator('.case-dialog[open]');
         await expect(dialog).toBeVisible();
+        await expect(dialog.locator('.case-file')).toHaveCSS('background-image', 'none');
         const slider = dialog.locator('#character-level');
         await expect(slider).toHaveAttribute('aria-valuetext', '10 уровень');
         await slider.press('ArrowRight');
@@ -53,10 +54,13 @@ test.describe('Mobile SilverPass', () => {
         // Production automatically registers on HTTPS. Local CI runs on loopback;
         // register the same real worker explicitly to exercise its offline behavior.
         await page.evaluate(async () => {
+            const previousCache = await caches.open('silverpass-static-silverpass-v1');
+            await previousCache.put('/images/silvernia.webp', new Response('stale artwork'));
             await navigator.serviceWorker.register('/sw.js');
             await navigator.serviceWorker.ready;
         });
         await expect.poll(async () => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+        await expect.poll(async () => page.evaluate(async () => (await caches.keys()).includes('silverpass-static-silverpass-v1'))).toBe(false);
         await page.goto('/calculator');
         await expect(page.locator('h1')).toHaveText('Калькулятор откровений');
         await expect.poll(async () => page.evaluate(async () => Boolean(await caches.match('/calculator')))).toBe(true);
