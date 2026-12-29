@@ -271,6 +271,25 @@ class SeoTest extends TestCase
         $this->get('/sitemap.xml')->assertOk()->assertSee('https://silverpass.site'.$path);
     }
 
+    public function test_character_build_links_only_published_motives_mentioned_in_body(): void
+    {
+        foreach ([
+            ['visible-motive', 'published', 'Тайна горящего камня'],
+            ['hidden-motive', 'draft', 'Тайна Питера Пэна'],
+            ['other-motive', 'published', 'Тайна рыцарства'],
+        ] as [$slug, $status, $title]) {
+            $id = DB::table('content_entries')->insertGetId(['type' => 'motive', 'slug' => $slug, 'status' => $status]);
+            DB::table('content_translations')->insert(['content_entry_id' => $id, 'locale' => 'ru', 'title' => $title]);
+        }
+        $id = DB::table('content_entries')->insertGetId(['type' => 'guide', 'slug' => 'test-build', 'status' => 'published']);
+        DB::table('content_translations')->insert(['content_entry_id' => $id, 'locale' => 'ru', 'title' => 'Гайд', 'body' => 'Тайна горящего камня; Тайна Питера Пэна']);
+        $this->get('/library/guide/test-build')->assertOk()
+            ->assertSee('Мотивы из этого материала')
+            ->assertSee(route('library.show', ['type' => 'motive', 'slug' => 'visible-motive']))
+            ->assertDontSee(route('library.show', ['type' => 'motive', 'slug' => 'hidden-motive']))
+            ->assertDontSee(route('library.show', ['type' => 'motive', 'slug' => 'other-motive']));
+    }
+
     public function test_character_catalog_contains_public_links_in_initial_html(): void
     {
         $published = DB::table('content_entries')->insertGetId(['type' => 'character', 'slug' => 'visible', 'status' => 'published']);
