@@ -57,6 +57,9 @@
     </section>
 </div>
 @endif
+@if($entry->type === 'insight' && $entry->cover_image)
+<img src="{{ $entry->cover_image }}" width="128" height="144" style="object-fit: contain; max-width: 100%;" alt="{{ $displayName }} — игровая иконка озарения">
+@endif
 @if($entry->type === 'guide' && $entry->cover_image)
 <img class="guide-cover" src="{{ $entry->cover_image }}" alt="{{ $displayName }}">
 @endif
@@ -91,6 +94,17 @@
             <li><a href="{{ route('library.show', ['type' => 'agnisia', 'slug' => $agnisia->slug]) }}">{{ $agnisia->title }}</a></li>
         @endforeach
         <li><a href="{{ route('catalog.agnisias') }}">Все инсигнии</a></li>
+    </ul>
+</nav>
+@endif
+@if(($mentionedInsights ?? collect())->isNotEmpty())
+<nav class="related-links" aria-label="Озарения из материала">
+    <strong>Озарения из этого материала</strong>
+    <ul>
+        @foreach($mentionedInsights as $insight)
+            <li><a href="{{ route('library.show', ['type' => 'insight', 'slug' => $insight->slug]) }}">{{ $insight->title }}</a></li>
+        @endforeach
+        <li><a href="{{ route('catalog.insights') }}">Все озарения</a></li>
     </ul>
 </nav>
 @endif
