@@ -131,6 +131,45 @@ class SeoTest extends TestCase
         $this->assertNotFalse(simplexml_load_string($response->getContent()));
     }
 
+    public function test_sitemap_and_guide_metadata_reflect_public_content_updates(): void
+    {
+        $published = DB::table('content_entries')->insertGetId([
+            'type' => 'guide', 'slug' => 'updated-guide', 'status' => 'published',
+            'updated_at' => '2040-12-24 15:00:00',
+        ]);
+        $draft = DB::table('content_entries')->insertGetId([
+            'type' => 'guide', 'slug' => 'draft-later', 'status' => 'draft',
+            'updated_at' => '2040-12-29 16:00:00',
+        ]);
+        DB::table('content_translations')->insert([
+            ['content_entry_id' => $published, 'locale' => 'ru', 'title' => 'Актуальный гайд', 'body' => "# Раздел\n\nТекст", 'updated_at' => '2040-12-25 16:30:00'],
+            ['content_entry_id' => $draft, 'locale' => 'ru', 'title' => 'Черновик', 'body' => null, 'updated_at' => '2040-12-29 16:00:00'],
+        ]);
+
+        $sitemap = simplexml_load_string($this->get('/sitemap.xml')->assertOk()->getContent());
+        $urls = [];
+        foreach ($sitemap->url as $item) {
+            $urls[(string) $item->loc] = (string) ($item->lastmod ?? '');
+        }
+        $this->assertSame('2040-12-25T16:30:00+00:00', $urls['https://silverpass.site/library/guide/updated-guide']);
+        $this->assertSame('2040-12-25T16:30:00+00:00', $urls['https://silverpass.site/guides']);
+        $this->assertArrayNotHasKey('https://silverpass.site/library/guide/draft-later', $urls);
+        $this->assertSame('', $urls['https://silverpass.site/map']);
+
+        $response = $this->get('/library/guide/updated-guide')->assertOk()
+            ->assertSee('property="og:type" content="article"', false)
+            ->assertSee('property="article:modified_time" content="2040-12-25T16:30:00+00:00"', false)
+            ->assertSee('Обновлено: 25.12.2040')
+            ->assertSee('<h2 id="article-section-1">Раздел</h2>', false);
+        $this->assertSame(1, substr_count($response->getContent(), '<h1>'));
+        $this->assertSame(1, preg_match('~<script type="application/ld\+json">(.*?)</script>~s', $response->getContent(), $matches));
+        $data = json_decode($matches[1], true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('2040-12-25T16:30:00+00:00', $data['mainEntity']['dateModified']);
+        $this->assertSame('SilverPass', $data['mainEntity']['publisher']['name']);
+        $this->assertSame('BreadcrumbList', $data['breadcrumb']['@type']);
+        $this->assertSame('https://silverpass.site/guides', $data['breadcrumb']['itemListElement'][1]['item']);
+    }
+
     public function test_article_metadata_uses_editorial_values_and_escapes_html(): void
     {
         $id = DB::table('content_entries')->insertGetId(['type' => 'guide', 'slug' => 'seo-guide', 'status' => 'published']);

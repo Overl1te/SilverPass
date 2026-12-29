@@ -2,6 +2,8 @@
 
 namespace App\Http;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use Illuminate\Support\Collection;
 
 class StructuredData
@@ -91,6 +93,21 @@ class StructuredData
             }
         } elseif ($route === 'library.show' && $entry !== null) {
             $name = config('character_names')[$entry->title] ?? $entry->title;
+            $parent = match ($entry->type) {
+                'character' => ['Персонажи', 'characters.index'],
+                'guide' => ['Гайды', 'guides'],
+                'motive' => ['Мотивы', 'catalog.motives'],
+                'agnisia' => ['Агнисии', 'catalog.agnisias'],
+                'insight' => ['Озарения', 'catalog.insights'],
+                default => null,
+            };
+            if ($parent !== null) {
+                $data['breadcrumb'] = ['@type' => 'BreadcrumbList', 'itemListElement' => [
+                    ['@type' => 'ListItem', 'position' => 1, 'name' => 'SilverPass', 'item' => $siteUrl],
+                    ['@type' => 'ListItem', 'position' => 2, 'name' => $parent[0], 'item' => rtrim($siteUrl, '/').route($parent[1], [], false)],
+                    ['@type' => 'ListItem', 'position' => 3, 'name' => $name, 'item' => $url],
+                ]];
+            }
             if ($entry->type === 'character') {
                 $profile = config('character_profiles.'.$entry->slug);
                 $details = $entry->character_details !== null ? json_decode($entry->character_details, true) : config('character_details.'.$entry->slug);
@@ -111,6 +128,10 @@ class StructuredData
                 $data['mainEntity'] = $entity;
             } elseif ($entry->type === 'guide') {
                 $entity = ['@type' => 'Article', 'headline' => $name, 'description' => $description, 'inLanguage' => 'ru', 'mainEntityOfPage' => $url];
+                $entity['publisher'] = ['@type' => 'Organization', 'name' => 'SilverPass', 'url' => $siteUrl];
+                if ($modifiedAt = self::entryModifiedAt($entry)) {
+                    $entity['dateModified'] = $modifiedAt;
+                }
                 $body = self::plainText($entry->body ?? '');
                 if ($body !== '') {
                     $entity['articleBody'] = $body;
@@ -125,6 +146,16 @@ class StructuredData
         }
 
         return $data;
+    }
+
+    public static function entryModifiedAt(object $entry): ?string
+    {
+        $timestamps = array_filter([$entry->updated_at ?? null, $entry->translation_updated_at ?? null]);
+        if ($timestamps === []) {
+            return null;
+        }
+
+        return (new DateTimeImmutable(max($timestamps), new DateTimeZone('UTC')))->format(DATE_ATOM);
     }
 
     private static function plainText(string $body): string

@@ -9,6 +9,8 @@ class ArticleRenderer
     public static function render(string $body, bool $tableOfContents = true): string
     {
         $html = Str::markdown($body, ['html_input' => 'escape', 'allow_unsafe_links' => false, 'renderer' => ['soft_break' => "<br>\n"]]);
+        // The surrounding page already supplies its H1. Keep imported Markdown headings within the article hierarchy.
+        $html = str_replace(['<h1>', '</h1>'], ['<h2>', '</h2>'], $html);
         $html = self::renderImages($html);
         $html = preg_replace_callback('~<p><a href="([^"]+)">Видео</a></p>~u', function (array $matches): string {
             $url = html_entity_decode($matches[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
