@@ -3,7 +3,7 @@ export function initializeNavigation(initializePage) {
     let navigationId = 0;
 
     function eligible(link) {
-        if (!link || link.target || link.hasAttribute('download') || link.hasAttribute('data-no-navigation')) return null;
+        if (!link || link.matches('.character-card') || link.target || link.hasAttribute('download') || link.hasAttribute('data-no-navigation')) return null;
         const url = new URL(link.href, location.href);
         if (url.origin !== location.origin || !['http:', 'https:'].includes(url.protocol) || url.pathname.startsWith('/admin')) return null;
         if (url.pathname === location.pathname && url.search === location.search) return null;

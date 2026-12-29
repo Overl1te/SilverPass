@@ -85,6 +85,7 @@ export function initializeCollection(signal) {
     };
 
     const renderEntry = (element) => {
+        element.dataset.collectionReady = 'true';
         const item = readItem(element);
         const status = isItemOwned(item, collection, autoKeys);
         const widget = createEntryWidget(element);
@@ -128,11 +129,11 @@ export function initializeCollection(signal) {
 
     let scheduled = false;
     const scheduleRefresh = () => {
-        if (scheduled) return;
+        if (scheduled || signal?.aborted) return;
         scheduled = true;
         queueMicrotask(() => {
             scheduled = false;
-            refresh();
+            if (!signal?.aborted) refresh();
         });
     };
     const observer = new MutationObserver(() => {

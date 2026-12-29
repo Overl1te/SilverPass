@@ -35,12 +35,15 @@ test.describe('SilverPass smoke', () => {
         const dialog = page.locator('.case-dialog[open]');
         await expect(dialog).toBeVisible();
         await expect(dialog.locator('h1')).toContainText('Золушка');
+        await expect(dialog.locator('[data-collection-entry-widget]')).toBeVisible();
+        await expect(dialog.locator('#character-level')).toBeVisible();
         await dialog.locator('.case-close').click();
         await expect(page.locator('.case-dialog')).not.toHaveAttribute('open', '');
     });
 
     test('character stats slider uses exact DB values before and after potential break', async ({ page }) => {
         await page.goto('/library/character/detective');
+        await expect(page.locator('[data-collection-entry-widget]')).toBeVisible();
         const slider = page.locator('#character-level');
         await expect(slider).toHaveValue('10');
         await slider.fill('20');
