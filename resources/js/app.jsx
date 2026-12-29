@@ -1,3 +1,4 @@
+import { trackGoal } from './analytics';
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { initializeArchive } from './archive';
@@ -280,6 +281,7 @@ function initializePage() {
                 content.replaceChildren(entry, fullLink);
                 enhanceArticleImages(content);
                 mountStatsBoard(content);
+                if (dialog.open && !signal.aborted) trackGoal('view_character');
             } catch (error) {
                 if (!signal.aborted) {
                     content.textContent = 'Не удалось открыть дело. ';
