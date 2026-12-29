@@ -1,7 +1,8 @@
 import { test, expect, devices } from '@playwright/test';
 
+test.use({ ...devices['Pixel 7'] });
+
 test.describe('Mobile SilverPass', () => {
-    test.use({ ...devices['Pixel 7'] });
 
     test('navigation, exact stat controls and collection stay usable on a narrow touch viewport', async ({ page, context }) => {
         await page.goto('/database/characters');
