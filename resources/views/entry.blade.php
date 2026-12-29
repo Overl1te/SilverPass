@@ -94,6 +94,17 @@
     </ul>
 </nav>
 @endif
+@if(($mentionedInsights ?? collect())->isNotEmpty())
+<nav class="related-links" aria-label="Озарения из материала">
+    <strong>Озарения из этого материала</strong>
+    <ul>
+        @foreach($mentionedInsights as $insight)
+            <li><a href="{{ route('library.show', ['type' => 'insight', 'slug' => $insight->slug]) }}">{{ $insight->title }}</a></li>
+        @endforeach
+        <li><a href="{{ route('catalog.insights') }}">Все озарения</a></li>
+    </ul>
+</nav>
+@endif
 @if($entry->type === 'agnisia' && ($relatedEntries ?? collect())->isNotEmpty())
 <nav class="related-links" aria-label="Комплекты из того же испытания">
     <strong>Комплекты из того же испытания</strong>
