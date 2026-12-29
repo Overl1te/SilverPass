@@ -12,7 +12,7 @@ import {
 } from '../resources/js/map-data.js';
 
 test('parseFound keeps only valid unique marker ids', () => {
-    assert.deepEqual(parseFound('["a","b","a",1,null,""]'), ['a', 'b']);
+    assert.deepEqual(parseFound('["a","b","a",11112401,"11112401",-1,2.5,null,""]'), ['a', 'b', '11112401']);
     assert.deepEqual(parseFound('not json'), []);
     assert.deepEqual(parseFound('{"a":1}'), []);
 });
@@ -26,6 +26,15 @@ test('progress export round trips and validates imported files', () => {
     assert.deepEqual(parseProgress('{"format":"other","version":1,"found":[]}'), {ok: false, found: [], ignored: 0});
     assert.deepEqual(parseProgress('{'), {ok: false, found: [], ignored: 0});
     assert.deepEqual(parseProgress(JSON.stringify({format: MAP_PROGRESS_FORMAT, version: 1, found: [123, 'ok']}), new Set(['ok'])), {ok: true, found: ['ok'], ignored: 1});
+});
+
+test('numeric game IDs and legacy progress normalize without changing the backup format', () => {
+    const exported = serializeProgress([11112401, '11112401', 11112402]);
+    assert.deepEqual(JSON.parse(exported), {format: MAP_PROGRESS_FORMAT, version: 1, found: ['11112401', '11112402']});
+    const legacy = JSON.stringify({format: MAP_PROGRESS_FORMAT, version: 1, found: [11112401, '11112402', -1, 12.5, 'unknown']});
+    assert.deepEqual(parseProgress(legacy, new Set(['11112401', 11112402])), {ok: true, found: ['11112401', '11112402'], ignored: 3});
+    assert.deepEqual(mergeFound([11112401], ['11112401', '11112402']), ['11112401', '11112402']);
+    assert.deepEqual(progressStats(['11112401'], [11112401, 11112402]), {found: 1, total: 2, percent: 50});
 });
 
 test('mergeFound and progressStats compute map completion', () => {

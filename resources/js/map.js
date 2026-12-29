@@ -301,6 +301,10 @@ if (root && !root.dataset.initialized) {
         return mapData;
     }
     fetch(`${assets}/city.json`).then(response => { if (!response.ok) throw new Error(); return response.json(); }).then(json => {
+        // The game dataset uses numeric IDs; progress backups and storage use strings.
+        for (const floor of json.floors) {
+            for (const point of floor) point[0] = String(point[0]);
+        }
         data = reconcileUndergroundDuplicates(json);
         knownIds = new Set(data.floors.flat().map(point => point[0]));
         found = new Set([...found].filter(id => knownIds.has(id)));
@@ -396,6 +400,7 @@ if (root && !root.dataset.initialized) {
         setProgressStatus(`Экспортировано меток: ${found.size}.`);
     });
     const importInput = root.querySelector('[data-map-import]');
+    root.querySelector('[data-map-import-trigger]')?.addEventListener('click', () => importInput?.click());
     importInput?.addEventListener('change', async () => {
         const file = importInput.files?.[0];
         importInput.value = '';
