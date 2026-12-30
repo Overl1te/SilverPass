@@ -164,9 +164,27 @@ test.describe('Mobile SilverPass', () => {
             expect(box.y + box.height).toBeLessThanOrEqual(741);
             expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
             expect((await today.boundingBox()).height).toBeGreaterThanOrEqual(44);
+            const day = await page.locator('.timeline-day').first().boundingBox();
+            const row = await page.locator('.timeline-track').first().boundingBox();
+            if (width <= 640) {
+                expect(Math.floor(box.width / day.width)).toBeGreaterThanOrEqual(width === 320 ? 11 : 13);
+                expect(row.height).toBe(28);
+                expect(box.height).toBeGreaterThanOrEqual(600);
+                expect((await page.locator('.timeline-controls').boundingBox()).height).toBeLessThanOrEqual(48);
+                await expect(page.locator('.timeline-time-short')).toBeVisible();
+            } else {
+                expect(day.width).toBe(44);
+                expect(row.height).toBe(44);
+                await expect(page.locator('.timeline-time-long')).toBeVisible();
+            }
         }
 
-        await page.setViewportSize({ width: 320, height: 740 });
+        // A short phone viewport still has enough space to scroll the compact rows.
+        await page.setViewportSize({ width: 320, height: 520 });
+        const localTime = page.getByRole('checkbox', { name: 'Показывать по местному времени' });
+        await localTime.uncheck();
+        await expect(page.locator('.timeline-time-zone')).toHaveText('(UTC+8)');
+        await localTime.check();
         await today.tap();
         const getScroll = () => scroller.evaluate(element => ({ left: element.scrollLeft, top: element.scrollTop }));
         const initial = await getScroll();

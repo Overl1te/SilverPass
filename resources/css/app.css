@@ -219,6 +219,8 @@ button { cursor: pointer; }
 .timeline-controls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 12px; font-size: 13px; }
 .timeline-controls label { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
 .timeline-controls label span { color: var(--muted); }
+.timeline-controls label .timeline-time-long { color: inherit; }
+.timeline-controls label .timeline-time-short { display: none; }
 .timeline-controls input { accent-color: var(--gold); }
 .timeline-controls-actions { display: flex; gap: 5px; }
 .timeline-controls button { padding: 4px 10px; border: 1px solid var(--line); color: var(--gold); }
@@ -1952,8 +1954,63 @@ body:has(.tracker-welcome) .tracker-import-arrow {
     body.archive-site.sidebar-enhanced:has(.timeline-content):has(.cookie-notice:not([hidden])) > .site-workspace > .timeline-content { flex: 1 1 auto; padding-top: 8px; }
     body.archive-site.sidebar-enhanced:has(.timeline-content):has(.cookie-notice:not([hidden])) .timeline-scroll { flex: none; height: max(280px, 55dvh); }
 }
-@media (max-width: 480px) {
-    .timeline-content .timeline-controls label { flex: 1 1 100%; }
-    .timeline-content .timeline-controls-actions { flex: 1 1 100%; }
-    .timeline-content .timeline-controls-actions button:nth-child(2) { flex: 1; }
+/* On phones, prioritise the calendar itself: a compact header and more visible days/rows. */
+@media (max-width: 640px) {
+    .timeline-content .timeline-heading {
+        min-height: 52px;
+        padding-bottom: 4px;
+    }
+    .timeline-content .timeline-heading h1 { font-size: clamp(26px, 7vw, 36px); }
+    .timeline-content .timeline-controls {
+        flex-wrap: nowrap;
+        gap: 6px;
+        padding-inline: 8px;
+        margin-bottom: 4px;
+    }
+    .timeline-content .timeline-controls label {
+        flex: 1 1 0;
+        min-width: 0;
+        display: grid;
+        grid-template-columns: 16px minmax(0, 1fr);
+        grid-template-rows: auto auto;
+        align-content: center;
+        column-gap: 5px;
+        row-gap: 0;
+        font-size: 11px;
+        line-height: 1.3;
+    }
+    .timeline-content .timeline-controls label input { grid-row: 1 / 3; }
+    .timeline-content .timeline-controls .timeline-time-long { display: none; }
+    .timeline-content .timeline-controls .timeline-time-short { display: block; color: inherit; }
+    .timeline-content .timeline-controls .timeline-time-zone {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 10px;
+    }
+    .timeline-content .timeline-controls-actions { flex: 0 0 auto; gap: 4px; }
+    .timeline-content .timeline-controls-actions button { padding-inline: 5px; }
+    .timeline-content .timeline-controls-actions button:nth-child(2) { min-width: 72px; }
+    .timeline-content .timeline-chart {
+        --timeline-day: 28px;
+        --timeline-start: 40px;
+        --timeline-step: 32px;
+    }
+    .timeline-content .timeline-track { height: 28px; }
+    .timeline-content .timeline-slot { min-width: 28px; }
+    .timeline-content .timeline-slot--point { max-width: 190px; }
+    .timeline-content .timeline-event { padding-inline: 6px; border-radius: 6px; gap: 4px; font-size: 12px; }
+    .timeline-content .timeline-event-name { left: 6px; }
+    .timeline-content .timeline-event:has(.timeline-countdown) { padding-right: 57px; }
+    .timeline-content .timeline-countdown { padding-inline: 4px; right: 3px; }
+    .timeline-content .timeline-day { font-size: 11px; }
+    .timeline-content .timeline-day > span,
+    .timeline-content .timeline-day > strong {
+        height: 19px;
+        line-height: 19px;
+        padding-inline: 1px;
+    }
+    .timeline-content .timeline-day > strong { top: 19px; }
+    .timeline-content .timeline-day b { font-size: 10px; }
+    .timeline-content .timeline-now time { width: 62px; font-size: 11px; }
 }
