@@ -16,3 +16,35 @@
 .map-detail-heading-actions { display: inline-flex; align-items: center; gap: 6px; }
 .map-detail-copy { padding: 4px 8px; border: 1px solid var(--line); border-radius: 5px; background: transparent; color: var(--ink); font: 600 11px/1.2 var(--body); cursor: pointer; }
 .map-detail-copy:hover, .map-detail-copy:focus-visible { border-color: var(--gold); color: var(--gold); outline: none; }
+
+
+/* Level navigation stays in the existing map toolbar. On wide screens all levels
+   are one click away; on smaller screens the same panel is a compact disclosure. */
+.map-page .map-filter-actions { flex-wrap: wrap; column-gap: 8px; row-gap: 6px; }
+.map-page .map-group-toggle { white-space: nowrap; }
+.map-page .map-level-menu summary { min-width: 154px; }
+.map-page .map-level-menu summary strong { white-space: normal; }
+.map-page .map-level-options { width: min(250px, calc(100vw - 24px)); max-height: calc(100dvh - 92px); overflow-y: auto; overscroll-behavior: contain; }
+.map-page .map-level-options > button { min-height: 38px; }
+.map-page .map-level-options .map-floor-buttons { margin: 4px 0 8px 10px; padding-left: 9px; border-left: 1px solid #75644b; }
+.map-page .map-level-options .map-floor-buttons button { min-height: 36px; height: auto; padding: 6px; text-align: center; border: 1px solid #514738; border-radius: 5px; background: #24242b; }
+.map-page .map-level-options .map-floor-buttons button[aria-pressed="true"] { border-color: #d6b578; background: #554332; color: #fff4df; }
+.map-page .map-level-options .map-floor-note { padding: 4px 8px 8px; margin: 0; letter-spacing: normal; font-size: .68rem; }
+.map-page .map-level-options .map-floor-note[hidden] { display: none; }
+.map-page .map-level-options button:focus-visible, .map-page .map-level-menu summary:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+@media (max-width: 1100px) {
+    .map-page .map-level-options > button, .map-page .map-level-options .map-floor-buttons button { min-height: 44px; }
+}
+@media (max-width: 800px) {
+    .map-page .map-level-menu summary { min-width: 104px; }
+    .map-page .map-level-options { top: calc(100% + 6px); right: 0; }
+}
+@media (max-width: 480px) {
+    body.archive-site:has(.map-page) .map-toolbar { height: auto; flex-wrap: nowrap; gap: 4px; max-width: calc(100% - 62px); }
+    .map-page .map-toolbar .map-zoom-controls { flex: none; gap: 2px; }
+    .map-page .map-toolbar .map-zoom-controls button { min-width: 29px; width: 29px; min-height: 40px; padding: 0; }
+    .map-page .map-toolbar > [data-map-reset] { flex: none; padding-inline: 5px; font-size: .65rem; }
+    .map-page .map-toolbar .map-level-menu { min-width: 0; flex: 0 1 108px; }
+    .map-page .map-level-menu summary { min-width: 0; width: 108px; padding: 4px 6px; gap: 4px; }
+    .map-page .map-level-menu summary strong { font-size: .68rem; line-height: 1.15; overflow-wrap: anywhere; }
+}
