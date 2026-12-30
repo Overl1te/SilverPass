@@ -1,7 +1,7 @@
 {
-  "as_of": "2026-12-17",
+  "as_of": "2026-12-30",
   "language": "ru",
-  "scope": "Перенос предварительного отчёта; null означает отсутствие проверенных данных.",
+  "scope": "Календарь релиза, официальные анонсы и архив; отсутствие точного времени или конца обозначено отдельно.",
   "data": [
     {
       "_id": "event-0001",
@@ -189,13 +189,13 @@
     },
     {
       "_id": "event-0009",
-      "name": "Сгоревшие дотла",
+      "name": "Осталась лишь зола — версия 1.0",
       "type": "version",
       "start": "2026-12-14T11:00:00+08:00",
-      "end": "2027-01-25T06:00:00+08:00",
+      "end": "2027-01-25T05:59:00+08:00",
       "timezone": "UTC+8",
       "region": "global",
-      "status": "версия 1.0; запущена 14 декабря 2026",
+      "status": "Календарь версии",
       "rewards": null,
       "conditions": null,
       "characters": null,
@@ -208,17 +208,18 @@
         "code",
         "beta_dates"
       ],
-      "description": "Первая версия игры и основной сюжетный цикл о событиях в Сильвернии. Версия длится до открытия обновления 1.0.1."
+      "description": "Первое сюжетное обновление. Начало технических работ следующей версии назначено на 25 января, 05:59 UTC+8.",
+      "source_url": "https://silverpalace.elementagames.com/en-us/newsDetail?id=208"
     },
     {
       "_id": "event-0010",
-      "name": "Версия 1.0.1: Забытые мечты и первый снег",
+      "name": "О былых мечтах и первом снеге",
       "type": "version",
-      "start": "2027-01-25T06:00:00+08:00",
+      "start": "2027-01-25",
       "end": "2027-02-18",
       "timezone": "UTC+8",
       "region": "global",
-      "status": "анонсировано в календаре версии 1.1",
+      "status": "Следующее обновление; точный номер и время открытия пока не подтверждены",
       "rewards": null,
       "conditions": null,
       "characters": null,
@@ -231,14 +232,15 @@
         "code",
         "beta_dates"
       ],
-      "description": "Следующее обновление с новым персонажем Бунсеном, историей «Тайна спиритического сеанса», сезонным событием и режимом «Лента Мёбиуса»."
+      "description": "Бунзен, новое сюжетное дело, сезонные события и режим «Лента Мёбиуса». Дата открытия по официальному календарю; точное время — после технических работ.",
+      "source_url": "https://silverpalace.elementagames.com/en-us/newsDetail?id=208"
     },
     {
       "_id": "event-0011",
       "name": "SILVERPALACE1214",
       "type": "redeem_code",
       "start": "2026-12-14T11:00:00+08:00",
-      "end": "2026-12-21T23:59:00+08:00",
+      "end": "2026-12-21T23:59:59+08:00",
       "timezone": "UTC+8",
       "region": "global",
       "status": "код запуска; 1600 кристаллов реактора и дополнительные материалы",
@@ -257,17 +259,19 @@
         "code",
         "beta_dates"
       ],
-      "description": "Промокод запуска. Даёт 1600 кристаллов реактора, 30 000 унций и материалы для развития. Активируйте до 21 декабря в 23:59 по UTC+8."
+      "description": "Промокод запуска. Даёт 1600 кристаллов реактора, 30 000 унций и материалы для развития. Активируйте до 21 декабря в 23:59 по UTC+8.",
+      "source_url": "https://silverpalace.elementagames.com/en-us/newsDetail?id=244",
+      "reward_summary": "1 600 кристаллов реактора, 30 000 унций и материалы"
     },
     {
       "_id": "event-0012",
-      "name": "Вход в честь открытия",
+      "name": "Отметка в честь открытия",
       "type": "event",
-      "start": "2026-12-14T06:00:00+08:00",
-      "end": "2027-01-25T05:59:00+08:00",
+      "start": "2026-12-14",
+      "end": "2027-01-24",
       "timezone": "UTC+8",
       "region": "global",
-      "status": "ежедневный вход в течение 7 дней; 10 выстрелов правосудия",
+      "status": "Временная награда за вход",
       "rewards": {
         "judgement_shot": 10
       },
@@ -276,17 +280,19 @@
         "official_version_calendar",
         "official_launch_trailer"
       ],
-      "description": "Серия из семи ежедневных входов после открытия городских событий. За полный цикл выдаются 10 выстрелов правосудия для ограниченного баннера."
+      "description": "Войдите в игру семь раз после открытия городских событий, чтобы собрать все выстрелы суждения.",
+      "source_url": "https://silverpalace.elementagames.com/en-us/newsDetail?id=208",
+      "reward_summary": "10 выстрелов суждения"
     },
     {
       "_id": "event-0013",
       "name": "Две недели дедукции",
       "type": "event",
-      "start": "2026-12-14T06:00:00+08:00",
-      "end": "2026-12-28T06:00:00+08:00",
+      "start": "2026-12-14",
+      "end": null,
       "timezone": "UTC+8",
       "region": "global",
-      "status": "постоянное событие с запуска; гарантированная 5★ Синтия II и фирменный мотив",
+      "status": "Постоянная программа; 14 дней личного прогресса",
       "rewards": {
         "character": "Синтия II",
         "motive": "Тайна грёз"
@@ -295,17 +301,20 @@
       "sources": [
         "official_version_calendar"
       ],
-      "description": "Четырнадцатидневная стартовая программа с заданиями для детективов. За прохождение можно получить Синтию II, её фирменный мотив и дополнительные награды."
+      "description": "Программа не завершилась 28 декабря: 14 дней относятся к индивидуальному прогрессу. Синтия II выдаётся за вход на третий день, её мотив — по дальнейшим заданиям.",
+      "source_url": "https://silverpalace.elementagames.com/en-us/newsDetail?id=208",
+      "availability": "permanent",
+      "reward_summary": "Синтия II и фирменный мотив"
     },
     {
       "_id": "event-0014",
-      "name": "Звёздный сбор",
+      "name": "Собирая звезды в ночи",
       "type": "event",
-      "start": "2026-12-14T06:00:00+08:00",
+      "start": "2026-12-14T11:00:00+08:00",
       "end": "2027-01-25T05:59:00+08:00",
       "timezone": "UTC+8",
       "region": "global",
-      "status": "временное событие; бесплатная первая попытка и награды за ключи Gleamdrift",
+      "status": "Первое открытие бесплатно, следующие требуют ключей",
       "rewards": {
         "mount": "Найтстрайд",
         "outfit": "Ночь очарования",
@@ -316,112 +325,125 @@
         "version_calendar"
       ],
       "image": null,
-      "description": "Временное событие с ключами Gleamdrift. Среди наград — серебряный пегас Найтстрайд, костюм «Ночь очарования» и выстрелы правосудия."
+      "description": "Розыгрыш из десяти наград. Первое открытие бесплатное, затем расходуются ключи. Среди наград пегас, костюм и выстрелы суждения.",
+      "source_url": "https://silverpalace.elementagames.com/en-us/newsDetail?id=208",
+      "reward_summary": "Пегас, костюм, 10 выстрелов суждения"
     },
     {
       "_id": "event-0015",
       "name": "Ордер искателя истины",
       "type": "event",
-      "start": "2026-12-14T06:00:00+08:00",
-      "end": "2027-02-17T03:59:00+08:00",
+      "start": "2026-12-14",
+      "end": "2027-02-17T03:59:59+08:00",
       "timezone": "UTC+8",
       "region": "global",
-      "status": "сезонный пропуск; опыт журнала и награды за записи расследований",
+      "status": "Сезонный пропуск; время окончания зависит от сервера",
       "sources": [
         "official_event_notice",
         "version_calendar"
       ],
-      "description": "Сезонная программа расследований. Выполняйте записи журнала, повышайте уровень и открывайте дополнительные награды до завершения сезона."
+      "description": "Выполняйте записи журнала и получайте награды. Ежедневный сброс в 04:00 по времени игрового сервера.",
+      "source_url": "https://silverpalace.elementagames.com/en-us/newsDetail?id=280",
+      "server_time": true
     },
     {
       "_id": "event-0016",
-      "name": "Путеводитель по коротким прогулкам",
+      "name": "Путеводитель по вылазкам",
       "type": "event",
-      "start": "2026-12-31T06:00:00+08:00",
-      "end": null,
+      "start": "2026-12-31T04:00:00+08:00",
+      "end": "2027-01-14T03:59:59+08:00",
       "timezone": "UTC+8",
       "region": "global",
-      "status": "дата открытия подтверждена календарём версии; правила и награды уточняются",
+      "status": "Официальный анонс от 30 декабря",
       "sources": [
         "official_version_calendar"
       ],
-      "description": "Событие с короткими маршрутами и заданиями для исследования Сильвернии. Точные правила и состав наград будут уточняться в официальном объявлении."
+      "description": "Выполняйте задания городских прогулок. Первая группа доступна семь дней; 7 января в 04:00 по серверу она исчезнет вместе с незабранными наградами, откроется вторая. Заберите награды вовремя.",
+      "source_url": "https://x.com/SilverPalace_EN/status/2138122919246983352",
+      "server_time": true,
+      "reward_summary": "Кристаллы реактора, книги опыта III, золотые закладки симуляции, унции",
+      "conditions": "Завершить сцену III «Помощник» первого акта и открыть повестку дня."
     },
     {
       "_id": "event-0017",
       "name": "Ночь в полном цвету",
       "type": "event",
-      "start": "2027-01-25T06:00:00+08:00",
-      "end": "2027-02-18T23:59:00+08:00",
+      "start": "2027-01-25",
+      "end": "2027-02-18",
       "timezone": "UTC+8",
       "region": "global",
-      "status": "событие версии 1.0.1 к Лунному Новому году",
+      "status": "Анонсировано; точное время и награды ожидаются",
       "sources": [
         "official_version_calendar"
       ],
-      "description": "Праздничное событие версии 1.0.1 к Лунному Новому году с отдельными заданиями и сезонными наградами."
+      "description": "Праздничное событие версии 1.0.1 к Лунному Новому году с отдельными заданиями и сезонными наградами.",
+      "source_url": "https://silverpalace.elementagames.com/en-us/newsDetail?id=208"
     },
     {
       "_id": "event-0018",
       "name": "Приключения Анипоп между страницами",
       "type": "event",
-      "start": "2027-01-30T06:00:00+08:00",
-      "end": null,
+      "start": "2027-01-30",
+      "end": "2027-02-18",
       "timezone": "UTC+8",
       "region": "global",
-      "status": "событие версии 1.0.1; подробности и награды ещё не опубликованы",
+      "status": "Анонсировано; точное время и награды ожидаются",
       "sources": [
         "official_version_calendar"
       ],
-      "description": "Событие версии 1.0.1 с путешествиями Анипоп по страницам историй. Подробности заданий и наград будут опубликованы позднее."
+      "description": "Событие версии 1.0.1 с путешествиями Анипоп по страницам историй. Подробности заданий и наград будут опубликованы позднее.",
+      "source_url": "https://silverpalace.elementagames.com/en-us/newsDetail?id=208"
     },
     {
       "_id": "event-0019",
-      "name": "Мозговой штурм: фаза 1",
+      "name": "Мозговой штурм: этап 1",
       "type": "event",
-      "start": "2026-12-14T06:00:00+08:00",
-      "end": "2027-01-11T06:00:00+08:00",
+      "start": "2026-12-14",
+      "end": "2027-01-10",
       "timezone": "UTC+8",
       "region": "global",
-      "status": "первый двухнедельный цикл режима; детали наград уточняются в игре",
+      "status": "Ротация режима",
       "sources": [
         "official_version_calendar"
       ],
-      "description": "Первый цикл режима с боевыми испытаниями и сменяющимися условиями. Успешное прохождение приносит материалы и сезонные награды."
+      "description": "Первая ротация боевого режима с испытаниями. Вторая начинается 11 января; заберите награды текущей ротации до её смены.",
+      "source_url": "https://silverpalace.elementagames.com/en-us/newsDetail?id=208"
     },
     {
       "_id": "event-0020",
-      "name": "Мозговой штурм: фаза 2",
+      "name": "Мозговой штурм: этап 2",
       "type": "event",
-      "start": "2027-01-11T06:00:00+08:00",
-      "end": "2027-01-25T06:00:00+08:00",
+      "start": "2027-01-11",
+      "end": "2027-01-24",
       "timezone": "UTC+8",
       "region": "global",
-      "status": "второй цикл режима версии 1.0",
+      "status": "Ротация режима",
       "sources": [
         "official_version_calendar"
       ],
-      "description": "Второй цикл режима с новым набором испытаний. Он начинается после завершения первой фазы и продолжается до обновления 1.0.1."
+      "description": "Второй цикл режима с новым набором испытаний. Он начинается после завершения первой фазы и продолжается до обновления 1.0.1.",
+      "source_url": "https://silverpalace.elementagames.com/en-us/newsDetail?id=208"
     },
     {
       "_id": "event-0021",
-      "name": "Ежедневные закупки",
+      "name": "Ежедневные запасы",
       "type": "event",
-      "start": "2027-01-17T06:00:00+08:00",
-      "end": null,
+      "start": "2027-01-17",
+      "end": "2027-01-24",
       "timezone": "UTC+8",
       "region": "global",
-      "status": "дата открытия подтверждена календарём; правила и награды уточняются",
+      "status": "Анонсировано; точное время и правила ожидаются",
       "sources": [
         "official_version_calendar"
       ],
-      "description": "Ежедневная активность с заданиями и наградами за регулярное участие. Дата открытия подтверждена календарём версии."
+      "description": "Ежедневная активность с заданиями и наградами за регулярное участие. Дата открытия подтверждена календарём версии.",
+      "source_url": "https://silverpalace.elementagames.com/en-us/newsDetail?id=208"
     },
     {
       "_id": "event-0022",
       "name": "Тайна воскрешения",
       "type": "story",
-      "start": "2026-12-14T06:00:00+08:00",
+      "start": "2026-12-14",
       "end": null,
       "timezone": "UTC+8",
       "region": "global",
@@ -429,7 +451,10 @@
       "sources": [
         "official_version_calendar"
       ],
-      "description": "Постоянное сюжетное дело версии 1.0. Расследование открывает новую ветку истории и знакомит с ключевыми тайнами Сильвернии."
+      "description": "Постоянное сюжетное дело версии 1.0. Расследование открывает новую ветку истории и знакомит с ключевыми тайнами Сильвернии.",
+      "source_url": "https://silverpalace.elementagames.com/en-us/newsDetail?id=208",
+      "availability": "permanent",
+      "link": "/library/guide/tayna-voskresheniya-silver-palace-vse-kontsovki"
     },
     {
       "_id": "event-0023",
@@ -443,13 +468,15 @@
       "sources": [
         "official_version_calendar"
       ],
-      "description": "Сюжетное дело второй фазы версии 1.0, открывающееся вместе с баннером Красной розы."
+      "description": "Сюжетное дело второй половины версии 1.0 с Алой Розой.",
+      "source_url": "https://silverpalace.elementagames.com/en-us/newsDetail?id=208",
+      "availability": "permanent"
     },
     {
       "_id": "event-0024",
       "name": "Отель Гильберта",
       "type": "event",
-      "start": "2026-12-14T06:00:00+08:00",
+      "start": "2026-12-14",
       "end": null,
       "timezone": "UTC+8",
       "region": "global",
@@ -457,13 +484,15 @@
       "sources": [
         "official_version_calendar"
       ],
-      "description": "Постоянная стартовая активность с заданиями и наградами для знакомства с системами игры."
+      "description": "Постоянная стартовая активность с заданиями и наградами для знакомства с системами игры.",
+      "source_url": "https://silverpalace.elementagames.com/en-us/newsDetail?id=208",
+      "availability": "permanent"
     },
     {
       "_id": "event-0025",
       "name": "История роста",
       "type": "event",
-      "start": "2026-12-14T06:00:00+08:00",
+      "start": "2026-12-14",
       "end": null,
       "timezone": "UTC+8",
       "region": "global",
@@ -471,13 +500,15 @@
       "sources": [
         "official_version_calendar"
       ],
-      "description": "Постоянная программа развития аккаунта. Награды выдаются за освоение основных механик и продвижение детектива."
+      "description": "Постоянная программа развития аккаунта. Награды выдаются за освоение основных механик и продвижение детектива.",
+      "source_url": "https://silverpalace.elementagames.com/en-us/newsDetail?id=208",
+      "availability": "permanent"
     },
     {
       "_id": "event-0026",
       "name": "Путеводитель городского странника",
       "type": "event",
-      "start": "2026-12-14T06:00:00+08:00",
+      "start": "2026-12-14",
       "end": null,
       "timezone": "UTC+8",
       "region": "global",
@@ -485,7 +516,206 @@
       "sources": [
         "official_version_calendar"
       ],
-      "description": "Постоянный путеводитель по Сильвернии с заданиями исследования, открытиями и наградами за прогресс."
+      "description": "Постоянный путеводитель по Сильвернии с заданиями исследования, открытиями и наградами за прогресс.",
+      "source_url": "https://silverpalace.elementagames.com/en-us/newsDetail?id=208",
+      "availability": "permanent"
+    },
+    {
+      "_id": "event-0027",
+      "name": "Twitch Drops",
+      "type": "reward",
+      "start": "2026-12-14T11:00:00+08:00",
+      "end": "2027-01-04T12:00:00+08:00",
+      "description": "Привяжите аккаунты и смотрите трансляции Silver Palace с включёнными Drops. Награды за 15, 30, 60, 90 и 120 минут.",
+      "source_url": "https://x.com/SilverPalace_EN/status/2132324702148562982",
+      "sources": [
+        "https://x.com/SilverPalace_EN/status/2132324702148562982"
+      ],
+      "reward_summary": "До 50 кристаллов реактора, унции и материалы",
+      "link": "https://silverpalace.elementagames.com/special/twitch-bind/"
+    },
+    {
+      "_id": "event-0028",
+      "name": "Получение наград Mystery Unveiled",
+      "type": "reward",
+      "start": "2026-12-14T11:00:00+08:00",
+      "end": "2026-12-29T10:00:00+08:00",
+      "description": "После релиза можно было забрать до шести предметов из розыгрыша предрелизного веб-события. Период получения завершён.",
+      "source_url": "https://silverpalace.elementagames.com/en-us/newsDetail?id=244",
+      "sources": [
+        "https://silverpalace.elementagames.com/en-us/newsDetail?id=244"
+      ]
+    },
+    {
+      "_id": "event-0029",
+      "name": "Приветственные подарки",
+      "type": "reward",
+      "start": "2026-12-15",
+      "end": "2027-01-24",
+      "description": "Письма отправлялись 15, 16 и 17 декабря. Отдельное письмо действует 30 дней с получения; проверьте игровую почту.",
+      "source_url": "https://silverpalace.elementagames.com/en-us/newsDetail?id=316",
+      "sources": [
+        "https://silverpalace.elementagames.com/en-us/newsDetail?id=316"
+      ],
+      "reward_summary": "20 выстрелов суждения и 10 выстрелов дедукции"
+    },
+    {
+      "_id": "event-0030",
+      "name": "Особые запасы: стабилизаторы",
+      "type": "reward",
+      "start": "2026-12-16T20:00:00+08:00",
+      "end": "2027-01-25T05:59:00+08:00",
+      "description": "Создайте персонажа и откройте почту до технических работ. Письмо действует 30 дней с получения.",
+      "source_url": "https://silverpalace.elementagames.com/en-us/newsDetail?id=340",
+      "sources": [
+        "https://silverpalace.elementagames.com/en-us/newsDetail?id=340"
+      ],
+      "reward_summary": "10 стабилизаторов"
+    },
+    {
+      "_id": "event-0031",
+      "name": "Компенсация за гарант откровений",
+      "type": "reward",
+      "start": "2026-12-19T18:00:00+08:00",
+      "end": "2027-01-25T05:59:00+08:00",
+      "description": "Подарок в игровой почте после исправления счётчика гаранта. Письмо доступно 30 дней с момента получения.",
+      "source_url": "https://silverpalace.elementagames.com/en-us/newsDetail?id=376",
+      "sources": [
+        "https://silverpalace.elementagames.com/en-us/newsDetail?id=376"
+      ],
+      "reward_summary": "По 10 выстрелов суждения, дедукции и симуляции",
+      "conditions": "Завершить сцену II «Досье» первого акта и открыть откровения."
+    },
+    {
+      "_id": "event-0032",
+      "name": "Выбор персонажа и мотива 5★",
+      "type": "reward",
+      "start": "2026-12-19T18:00:00+08:00",
+      "end": null,
+      "description": "Два предмета для выбора стандартного персонажа и мотива 5★. Получат и будущие игроки, выполнившие условия. Письмо хранится 180 дней с выдачи.",
+      "source_url": "https://silverpalace.elementagames.com/en-us/newsDetail?id=376",
+      "sources": [
+        "https://silverpalace.elementagames.com/en-us/newsDetail?id=376"
+      ],
+      "availability": "permanent",
+      "reward_summary": "Персонаж 5★ и мотив 5★ на выбор",
+      "conditions": "Завершить сцену II первого акта и открыть откровения."
+    },
+    {
+      "_id": "event-0033",
+      "name": "Компенсация за исправления 24 декабря",
+      "type": "reward",
+      "start": "2026-12-24",
+      "end": null,
+      "description": "За исправления персонажей и заданий разработчики отправили 100 кристаллов реактора. Срок получения зависит от письма в игре; проверьте его сейчас.",
+      "source_url": "https://tooltip.gg/silver-palace/patch-notes/",
+      "sources": [
+        "https://tooltip.gg/silver-palace/patch-notes/"
+      ],
+      "reward_summary": "100 кристаллов реактора"
+    },
+    {
+      "_id": "event-0034",
+      "name": "Путеводитель по вылазкам: смена заданий",
+      "type": "event",
+      "start": "2027-01-07T04:00:00+08:00",
+      "end": null,
+      "description": "Последний срок забрать награды первой недели и начало второй группы заданий. Точное время зависит от игрового сервера.",
+      "source_url": "https://x.com/SilverPalace_EN/status/2138122919246983352",
+      "sources": [
+        "https://x.com/SilverPalace_EN/status/2138122919246983352"
+      ],
+      "server_time": true,
+      "availability": "milestone"
+    },
+    {
+      "_id": "event-0035",
+      "name": "Мозговой штурм: ротация января",
+      "type": "event",
+      "start": "2027-01-25",
+      "end": "2027-02-07",
+      "description": "Новая ротация Cognitive Cleansing по календарю следующего обновления.",
+      "source_url": "https://silverpalace.elementagames.com/en-us/newsDetail?id=208",
+      "sources": [
+        "https://silverpalace.elementagames.com/en-us/newsDetail?id=208"
+      ]
+    },
+    {
+      "_id": "event-0036",
+      "name": "Мозговой штурм: ротация февраля",
+      "type": "event",
+      "start": "2027-02-08",
+      "end": "2027-02-18",
+      "description": "Ротация Tidal Effect по календарю следующего обновления.",
+      "source_url": "https://silverpalace.elementagames.com/en-us/newsDetail?id=208",
+      "sources": [
+        "https://silverpalace.elementagames.com/en-us/newsDetail?id=208"
+      ]
+    },
+    {
+      "_id": "event-0037",
+      "name": "Ежедневные запасы: февраль",
+      "type": "event",
+      "start": "2027-02-10",
+      "end": "2027-02-18",
+      "description": "Вторая волна временной активности, правила и награды ещё не объявлены.",
+      "source_url": "https://silverpalace.elementagames.com/en-us/newsDetail?id=208",
+      "sources": [
+        "https://silverpalace.elementagames.com/en-us/newsDetail?id=208"
+      ]
+    },
+    {
+      "_id": "event-0038",
+      "name": "Лента Мёбиуса",
+      "type": "event",
+      "start": "2027-01-25",
+      "end": null,
+      "description": "Новый постоянный режим в следующем обновлении; условия и награды будут уточнены после открытия.",
+      "source_url": "https://silverpalace.elementagames.com/en-us/newsDetail?id=208",
+      "sources": [
+        "https://silverpalace.elementagames.com/en-us/newsDetail?id=208"
+      ],
+      "availability": "permanent"
+    },
+    {
+      "_id": "event-0039",
+      "name": "Тайна спиритического сеанса",
+      "type": "story",
+      "start": "2027-01-25",
+      "end": null,
+      "description": "Новое сюжетное дело, анонсированное в календаре следующего обновления.",
+      "source_url": "https://silverpalace.elementagames.com/en-us/newsDetail?id=208",
+      "sources": [
+        "https://silverpalace.elementagames.com/en-us/newsDetail?id=208"
+      ],
+      "availability": "permanent"
+    },
+    {
+      "_id": "event-0040",
+      "name": "Задание Discord «Be the Detective»",
+      "type": "reward",
+      "start": "2026-12-14",
+      "end": "2026-12-31",
+      "description": "Примите задание в Discord на ПК и проведите в Silver Palace не менее 15 минут. Это награда Discord, а не игровая валюта. Точное время окончания смотрите в самом задании.",
+      "reward_summary": "700 сфер Discord",
+      "source_url": "https://x.com/SilverPalace_EN/status/2132626696004333823",
+      "sources": [
+        "https://x.com/SilverPalace_EN/status/2132626696004333823"
+      ],
+      "link": "https://canary.discord.com/quests/1560148026796933240"
+    },
+    {
+      "_id": "event-0041",
+      "name": "Рождество в Сильвернии",
+      "type": "reward",
+      "start": "2026-12-25",
+      "end": "2027-01-01",
+      "description": "Официальный конкурс вне игры: поделитесь рождественскими планами с #SilverPalace и #XmasInSilvernia. Призы разыгрываются среди участников; это не гарантированные игровые награды.",
+      "reward_summary": "10 акриловых стендов и 10 настенных свитков",
+      "source_url": "https://x.com/SilverPalace_EN/status/2136280784436674869",
+      "sources": [
+        "https://x.com/SilverPalace_EN/status/2136280784436674869"
+      ]
     }
   ]
 }
