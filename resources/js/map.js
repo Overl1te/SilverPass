@@ -1,4 +1,4 @@
-import {MAP_CHANGES_KEY, buildMapUrl, mergeFound, normalizeMapChanges, parseFound, parseMapParams, parseProgress, progressStats, serializeProgress} from './map-data.js';
+import {MAP_CHANGES_KEY, buildMapUrl, mergeFound, normalizeMapChanges, parseFound, parseMapParams, parseMapFilterPreferences, parseProgress, progressStats, serializeProgress} from './map-data.js';
 import '../css/map-enhancements.css';
 
 export function initializeMap() {
@@ -47,7 +47,21 @@ if (root && !root.dataset.initialized) {
     let mapChanges = readMapChanges();
     let knownIds = new Set();
     let currentMarker = null;
-    let active = new Set([5, 22, 26, 27, 28, 29]), data, scale = 1, x = 0, y = 0, drag;
+    const filterPreferencesKey = 'silverpass-map-filter-preferences';
+    const defaultCategories = [5, 22, 26, 27, 28, 29];
+    let storedFilters = null;
+    try { storedFilters = localStorage.getItem(filterPreferencesKey); } catch {}
+    const filterPreferences = parseMapFilterPreferences(storedFilters, defaultCategories, names.length);
+    el('hide-found').checked = filterPreferences.hideFound;
+    let active = new Set(filterPreferences.categories), data, scale = 1, x = 0, y = 0, drag;
+    function persistFilterPreferences() {
+        try {
+            localStorage.setItem(filterPreferencesKey, JSON.stringify({
+                categories: [...active],
+                hideFound: el('hide-found').checked,
+            }));
+        } catch {}
+    }
     function readMapChanges() {
         try { return normalizeMapChanges(JSON.parse(localStorage.getItem(MAP_CHANGES_KEY) || '{}')); } catch { return {}; }
     }
@@ -293,7 +307,7 @@ if (root && !root.dataset.initialized) {
         el('all').textContent = active.size ? 'Скрыть все' : 'Показать все';
         el('filter-total').textContent = `${active.size} / ${names.length}`;
     }
-    function updateFilters() { syncFilters(); hideDetail(); render(); }
+    function updateFilters() { syncFilters(); persistFilterPreferences(); hideDetail(); render(); }
     function createFilters() {
         for (const group of categoryGroups) {
             const section = document.createElement('section'); section.className = 'map-category-group';
@@ -441,7 +455,7 @@ if (root && !root.dataset.initialized) {
         hideDetail();
         render();
     });
-    el('hide-found').onchange = () => { hideDetail(); render(); }; el('reset').onclick = () => { hideDetail(); reset(); };
+    el('hide-found').onchange = () => { persistFilterPreferences(); hideDetail(); render(); }; el('reset').onclick = () => { hideDetail(); reset(); };
     root.querySelectorAll('[data-map-zoom]').forEach(button => button.addEventListener('click', () => zoomBy(button.dataset.mapZoom === 'in' ? 1.25 : 0.8)));
     root.querySelector('[data-map-export]')?.addEventListener('click', () => {
         const blob = new Blob([serializeProgress([...found])], {type: 'application/json'});
