@@ -92,8 +92,13 @@ test.describe('map and tracker on touch viewports', () => {
         await page.setViewportSize({ width: 320, height: 740 });
         await page.goto('/map');
         await dismissNotice(page);
+        await expect(page.locator('[data-map-progress]')).toHaveText(/Найдено 0 из/);
         await page.locator('[data-map-panel-toggle]').tap();
         await expect(page.locator('[data-map-progress]')).toHaveText(/Найдено 0 из/);
+        await expect.poll(async () => {
+            const box = await page.locator('#map-filter-panel').boundingBox();
+            return box ? Math.round(box.x + box.width) : 0;
+        }).toBe(320);
         for (const width of [320, 390]) {
             await page.setViewportSize({ width, height: 740 });
             await checkProgressControls(page, width);

@@ -2,7 +2,144 @@ import { test, expect, devices } from '@playwright/test';
 
 test.use({ ...devices['Pixel 7'] });
 
+async function touchSwipe(client, page, fromX, toX, y, steps = 8) {
+    const touch = (type, x) => client.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }],
+    });
+    await touch('touchStart', fromX);
+    for (let step = 1; step <= steps; step += 1) {
+        await touch('touchMove', fromX + (toX - fromX) * step / steps);
+        await page.waitForTimeout(16);
+    }
+    await touch('touchEnd', toX);
+}
+
 test.describe('Mobile SilverPass', () => {
+
+    test('mobile navigation slides from the left with swipe, button and backdrop controls', async ({ page, context }) => {
+        await page.goto('/calculator');
+        const dismiss = page.locator('[data-cookie-notice]').getByRole('button', { name: 'Только необходимые' });
+        if (await dismiss.isVisible().catch(() => false)) await dismiss.tap();
+        const toggle = page.locator('[data-nav-toggle]');
+        const sidebar = page.locator('.site-sidebar');
+        const backdrop = page.locator('[data-sidebar-backdrop]');
+        await expect(toggle).toBeVisible();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(sidebar).not.toBeInViewport();
+        expect(await page.locator('main').evaluate((element) => element.getBoundingClientRect().top)).toBeLessThan(5);
+        expect(await sidebar.evaluate((element) => getComputedStyle(element).transitionDuration)).toContain('0.34s');
+
+        const client = await context.newCDPSession(page);
+        await touchSwipe(client, page, 170, 330, 300);
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await expect.poll(async () => (await sidebar.boundingBox()).x).toBeGreaterThanOrEqual(-1);
+        await expect(backdrop).toBeVisible();
+
+        await touchSwipe(client, page, 260, 70, 380);
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect.poll(async () => {
+            const box = await sidebar.boundingBox();
+            return box.x + box.width;
+        }).toBeLessThanOrEqual(1);
+
+        await toggle.tap();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await expect.poll(async () => (await sidebar.boundingBox()).x).toBeGreaterThanOrEqual(-1);
+        await page.locator('.site-nav a', { hasText: 'Настройки' }).tap();
+        await expect(page).toHaveURL(/\/settings$/);
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect.poll(async () => {
+            const box = await sidebar.boundingBox();
+            return box.x + box.width;
+        }).toBeLessThanOrEqual(1);
+
+        await toggle.tap();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await expect.poll(async () => (await sidebar.boundingBox()).x).toBeGreaterThanOrEqual(-1);
+        await backdrop.tap({ position: { x: 380, y: 380 } });
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    test('map keeps a small left menu button and uses the full mobile viewport', async ({ page, context }) => {
+        await page.setViewportSize({ width: 320, height: 740 });
+        await page.goto('/map');
+        const dismiss = page.locator('[data-cookie-notice]').getByRole('button', { name: 'Только необходимые' });
+        if (await dismiss.isVisible().catch(() => false)) await dismiss.tap();
+        await expect(page.locator('[data-map-progress]')).toHaveText(/Найдено/);
+        await expect(page.locator('.map-marker').first()).toBeAttached();
+        const toggle = page.locator('[data-nav-toggle]');
+        const panelToggle = page.locator('[data-map-panel-toggle]');
+        const sidebar = page.locator('.site-sidebar');
+        await expect(toggle).toBeVisible();
+        const [toggleBox, panelBox, mapBox] = await Promise.all([
+            toggle.boundingBox(),
+            panelToggle.boundingBox(),
+            page.locator('.map-viewport').boundingBox(),
+        ]);
+        expect(toggleBox.x).toBe(0);
+        expect(toggleBox.x + toggleBox.width).toBeLessThanOrEqual(64);
+        expect(panelBox.y).toBeGreaterThanOrEqual(toggleBox.y + toggleBox.height);
+        expect(mapBox.y).toBe(0);
+        expect(mapBox.height).toBeGreaterThanOrEqual(700);
+
+        const filterPanel = page.locator('#map-filter-panel');
+        const filterBackdrop = page.locator('[data-map-panel-backdrop]');
+        await expect(filterPanel).not.toHaveClass(/is-open/);
+        expect(await filterPanel.evaluate((element) => getComputedStyle(element).transitionDuration)).toContain('0.34s');
+        await panelToggle.tap();
+        await expect(filterPanel).toHaveClass(/is-open/);
+        await expect.poll(async () => {
+            const box = await filterPanel.boundingBox();
+            return Math.round(box.x + box.width);
+        }).toBe(320);
+        await expect.poll(() => filterBackdrop.evaluate((element) => getComputedStyle(element).opacity)).toBe('1');
+        const filterBox = await filterPanel.boundingBox();
+        expect(filterBox.x).toBeGreaterThan(0);
+        expect(filterBox.y).toBe(0);
+        expect(filterBox.height).toBeGreaterThanOrEqual(730);
+        await page.locator('[data-map-panel-close]').tap();
+        await expect(filterPanel).not.toHaveClass(/is-open/);
+        await expect.poll(async () => {
+            const box = await filterPanel.boundingBox();
+            return Math.round(box.x);
+        }).toBeGreaterThanOrEqual(320);
+        await expect.poll(() => filterBackdrop.evaluate((element) => getComputedStyle(element).visibility)).toBe('hidden');
+
+        await toggle.tap();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await expect.poll(async () => (await sidebar.boundingBox()).x).toBeGreaterThanOrEqual(-1);
+        await page.locator('[data-sidebar-backdrop]').tap({ position: { x: 315, y: 380 } });
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(panelToggle).toBeVisible();
+        await expect.poll(async () => {
+            const box = await sidebar.boundingBox();
+            return box.x + box.width;
+        }).toBeLessThanOrEqual(1);
+
+        const client = await context.newCDPSession(page);
+        const swipeY = await page.evaluate(() => {
+            const markers = [...document.querySelectorAll('.map-marker')].map((marker) => marker.getBoundingClientRect());
+            for (let y = 140; y < 700; y += 10) {
+                const element = document.elementFromPoint(20, y);
+                if (!element || element.closest('button, a, input, label, summary')) continue;
+                const nearMarker = markers.some((rect) => 20 >= rect.left - 14 && 20 <= rect.right + 14 && y >= rect.top - 14 && y <= rect.bottom + 14);
+                if (!nearMarker) return y;
+            }
+            return 400;
+        });
+        await touchSwipe(client, page, 20, 160, swipeY);
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await expect.poll(async () => (await sidebar.boundingBox()).x).toBeGreaterThanOrEqual(-1);
+        await page.locator('[data-sidebar-backdrop]').tap({ position: { x: 315, y: 380 } });
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect.poll(async () => {
+            const box = await sidebar.boundingBox();
+            return box.x + box.width;
+        }).toBeLessThanOrEqual(1);
+        await touchSwipe(client, page, 50, 200, swipeY);
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    });
 
     test('navigation, exact stat controls and collection stay usable on a narrow touch viewport', async ({ page, context }) => {
         await page.goto('/database/characters');
