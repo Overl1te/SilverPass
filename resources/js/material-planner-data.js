@@ -34,8 +34,11 @@ export const SKILL_COSTS = [
     [75000, 0, 0, 0, 6, 3, 1],
 ];
 
-// Passive skill and the 12 Methods nodes.
+// Client 1.0.1.5: passive unlock and all 12 Method stat nodes have distinct costs.
+// See https://silverpalace.hanthienhai.com/characters/detective/materials/
+// Columns match the skill material mapping; the boss material is column 5.
 export const PASSIVE_COSTS = [3750, 3, 0, 0, 0, 0, 0];
+export const METHOD_NODE_COSTS = [335750, 6, 6, 14, 14, 14, 0];
 
 export const MATERIALS = {
     'ounce': {id: 'ounce', name: 'Унции', icon: '/images/materials/ounce.webp', group: 'ounce'},
@@ -158,7 +161,7 @@ export const MATERIAL_PLANNER_CHARACTERS = [
         accent: '#FF7A4A',
         portrait: '/images/characters/thumbs/cordelia.webp',
         ascension: [{id: 'ounce', col: 0}, {id: 'rectified-high-temp-concentrate', col: 1}, {id: 'recyclable-whitesand', col: 2}, {id: 'broken-signal-receiver', col: 3}, {id: 'intact-signal-receiver', col: 4}, {id: 'special-signal-receiver', col: 5}, {id: 'customised-signal-receiver', col: 6}],
-        skills: [{id: 'ounce', col: 0}, {id: 'victims-instinct', col: 1}, {id: 'victims-insight', col: 2}, {id: 'victims-gauntlet', col: 3}, {id: 'victims-legacy', col: 4}, {id: 'twin-argent-strands', col: 6}],
+        skills: [{id: 'ounce', col: 0}, {id: 'victims-instinct', col: 1}, {id: 'victims-insight', col: 2}, {id: 'victims-gauntlet', col: 3}, {id: 'victims-legacy', col: 4}, {id: 'embryo-in-a-bottle', col: 5}, {id: 'twin-argent-strands', col: 6}],
     },
     {
         slug: 'cynthia-ii',
@@ -248,7 +251,7 @@ export const MATERIAL_PLANNER_CHARACTERS = [
         accent: '#C98A55',
         portrait: '/images/characters/thumbs/morgane.webp',
         ascension: [{id: 'ounce', col: 0}, {id: 'rectified-ferrugo-concentrate', col: 1}, {id: 'can-conch', col: 2}, {id: 'intern-maid-name-tag', col: 3}, {id: 'official-maid-name-tag', col: 4}, {id: 'advanced-maid-name-tag', col: 5}, {id: 'royal-maid-name-tag', col: 6}],
-        skills: [{id: 'ounce', col: 0}, {id: 'victims-instinct', col: 1}, {id: 'victims-insight', col: 2}, {id: 'victims-gauntlet', col: 3}, {id: 'victims-legacy', col: 4}, {id: 'twin-argent-strands', col: 6}],
+        skills: [{id: 'ounce', col: 0}, {id: 'victims-instinct', col: 1}, {id: 'victims-insight', col: 2}, {id: 'victims-gauntlet', col: 3}, {id: 'victims-legacy', col: 4}, {id: 'embryo-in-a-bottle', col: 5}, {id: 'twin-argent-strands', col: 6}],
     },
     {
         slug: 'red-rose',
@@ -363,6 +366,7 @@ export function characterCosts(character, pickValue) {
     }
     if (pick.extras) {
         addVector(skillTotals, PASSIVE_COSTS);
+        addVector(skillTotals, METHOD_NODE_COSTS);
     }
     return [
         ...character.ascension.map(material => ({...MATERIALS[material.id], col: material.col, qty: ascensionTotals[material.col] ?? 0})),

@@ -17,9 +17,9 @@ test('material planner merges character costs, tracks owned materials and persis
     await page.locator('[data-character="alf"]').click();
     await expect(page.locator('[data-character="alf"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('[data-goal="alf"]')).toBeVisible();
-    await expect(page.locator('[data-goal="alf"] .mp-goal-ounce')).toContainText(/1[\s\u00a0]558[\s\u00a0]750/);
+    await expect(page.locator('[data-goal="alf"] .mp-goal-ounce')).toContainText(/1[\s\u00a0]894[\s\u00a0]500/);
     await expect(page.locator('[data-progress-percent]')).toHaveText('0%');
-    await expect(page.locator('[data-ounce-left]')).toHaveText(/1[\s\u00a0]558[\s\u00a0]750/);
+    await expect(page.locator('[data-ounce-left]')).toHaveText(/1[\s\u00a0]894[\s\u00a0]500/);
     await expect(page.locator('.mp-material')).toHaveCount(13);
 
     await page.locator('[data-goal="alf"] [data-field="break-from"]').selectOption('1');
@@ -57,7 +57,7 @@ test('material planner preselects a character from the query string and supports
     await expect(page.locator('[data-character="cinderella"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('[data-goal="cinderella"]')).toBeVisible();
     await expect(page.locator('[data-goal="cinderella"]')).toContainText('Игнис · Отступник');
-    await expect(page.locator('[data-plan-status]')).toContainText(/360/);
+    await expect(page.locator('[data-plan-status]')).toContainText(/414/);
 
     const stepper = page.locator('.mp-material[data-material="ounce"] .mp-stepper');
     await stepper.getByRole('button', {name: /На одну больше/}).click();
@@ -66,10 +66,27 @@ test('material planner preselects a character from the query string and supports
     await expect(page.locator('[data-owned="ounce"]')).toHaveValue('');
     await page.locator('[data-owned="ounce"]').fill('1500');
     await expect(page.locator('[data-owned="ounce"]')).toHaveValue('1500');
-    await expect(page.locator('[data-ounce-left]')).toHaveText(/1[\s\u00a0]557[\s\u00a0]250/);
+    await expect(page.locator('[data-ounce-left]')).toHaveText(/1[\s\u00a0]893[\s\u00a0]000/);
 
     await page.locator('[data-character="cinderella"]').click();
     await expect(page.locator('.mp-summary-empty')).toContainText('План пуст');
+});
+
+test('all twelve Method nodes and passive contribute to the full budget and correct boss item', async ({page}) => {
+    await page.goto('/planner?character=cordelia');
+    const goal = page.locator('[data-goal="cordelia"]');
+    const extras = goal.locator('[data-field="extras"]');
+    const boss = page.locator('[data-material="embryo-in-a-bottle"]');
+    await expect(extras).toBeChecked();
+    await expect(goal.locator('.mp-goal-ounce')).toContainText(/1[\s\u00a0]894[\s\u00a0]500/);
+    await expect(boss.locator('.mp-material-left')).toHaveText('Осталось: 50');
+    await expect(page.locator('[data-plan-status]')).toContainText(/414/);
+    await extras.uncheck();
+    await expect(goal.locator('.mp-goal-ounce')).toContainText(/1[\s\u00a0]555[\s\u00a0]000/);
+    await expect(boss.locator('.mp-material-left')).toHaveText('Осталось: 36');
+    await expect(page.locator('[data-plan-status]')).toContainText(/357/);
+    await extras.check();
+    await expect(goal.locator('.mp-goal-ounce')).toContainText(/1[\s\u00a0]894[\s\u00a0]500/);
 });
 
 test('FAQ uses collapsible details spoilers', async ({page}) => {
@@ -78,7 +95,7 @@ test('FAQ uses collapsible details spoilers', async ({page}) => {
     await expect(first).not.toHaveAttribute('open', '');
     await first.locator('summary').click();
     await expect(first).toHaveAttribute('open', '');
-    await expect(first.locator('p')).toContainText('1 558 750 унций');
+    await expect(first.locator('p')).toContainText('1 894 500 унций');
 });
 
 test('material planner page has no serious or critical axe violations', async ({page}) => {
