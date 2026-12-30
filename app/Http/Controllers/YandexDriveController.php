@@ -262,9 +262,13 @@ class YandexDriveController extends Controller
             return false;
         }
         $parts = parse_url($url);
+        if (! is_array($parts)) {
+            return false;
+        }
         $host = strtolower($parts['host'] ?? '');
 
-        return ($parts['scheme'] ?? '') === 'https' && ! isset($parts['user']) && ! isset($parts['pass']) && ! isset($parts['port']) && (str_ends_with($host, '.yandex.net') || str_ends_with($host, '.yandex.ru') || str_ends_with($host, '.yandex.com'));
+        // Disk API returns presigned HTTPS URLs with an explicit default port (:443).
+        return ($parts['scheme'] ?? '') === 'https' && ! isset($parts['user']) && ! isset($parts['pass']) && ($parts['port'] ?? 443) === 443 && (str_ends_with($host, '.yandex.net') || str_ends_with($host, '.yandex.ru') || str_ends_with($host, '.yandex.com'));
     }
 
     private function diskError(int $status = 502, string $stage = ''): JsonResponse
