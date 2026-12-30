@@ -1,6 +1,6 @@
 @extends('tool')
 @section('title', 'Гайды')
-@section('description', 'Билды персонажей, прохождения заданий, решения головоломок и игровые механики Silver Palace.')
+@section('description', 'Руководства по Silver Palace.')
 @section('seo_title', 'Гайды по Silver Palace — руководства и советы')
 @section('seo_description', 'Гайды по Silver Palace: билды персонажей, прохождения заданий, решения головоломок, боссы, прокачка и игровые механики.')
 @section('tool')
