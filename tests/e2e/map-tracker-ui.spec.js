@@ -64,6 +64,72 @@ test('map progress controls evenly fit desktop and round-trip real marker IDs', 
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('silverpass-map-found')).sort())).toEqual(['11112401', '11112402']);
 });
 
+
+test('map level selector fits each area and can completely disable marker grouping', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/map');
+    await dismissNotice(page);
+    const menu = page.locator('[data-map-level-menu]');
+    const grouping = page.getByRole('checkbox', { name: 'Группировать', exact: true });
+    const overlay = page.locator('[data-map-overlay]');
+    await expect(page.locator('[data-map-progress]')).toHaveText(/Найдено 0 из/);
+    await expect(menu).toHaveAttribute('open', '');
+    await expect(grouping).toBeChecked();
+    await expect(page.locator('.map-cluster').first()).toBeAttached();
+    const visibleCount = async () => Number((await page.locator('[data-map-count]').textContent()).match(/Показано: (\d+)/)[1]);
+
+    const stage = page.locator('[data-map-stage]');
+    const originalCamera = await stage.evaluate(element => element.style.transform);
+    await grouping.uncheck();
+    await expect(page.locator('.map-cluster')).toHaveCount(0);
+    await expect(page.locator('.map-marker')).toHaveCount(await visibleCount());
+    expect(await stage.evaluate(element => element.style.transform)).toBe(originalCamera);
+
+    await menu.locator('[data-map-subfloor="3"]').click();
+    await expect(page).toHaveURL(/level=1&floor=3$/);
+    await expect(page.locator('[data-map-level-name]')).toHaveText('Тороид · этаж 3');
+    await expect(menu.locator('[data-map-subfloor="3"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(overlay).toHaveAttribute('src', /sewer-toroid-level-3\.webp$/);
+    await expect(overlay).toBeVisible();
+    const centeredOverlay = async () => {
+        const [area, viewport] = await Promise.all([overlay.boundingBox(), page.locator('[data-map-viewport]').boundingBox()]);
+        expect(area).not.toBeNull();
+        expect(Math.abs(area.x + area.width / 2 - viewport.x - viewport.width / 2)).toBeLessThan(3);
+        expect(Math.abs(area.y + area.height / 2 - viewport.y - viewport.height / 2)).toBeLessThan(3);
+        expect(area.width).toBeLessThanOrEqual(viewport.width);
+        expect(area.height).toBeLessThanOrEqual(viewport.height);
+    };
+    await centeredOverlay();
+    await expect(page.locator('.map-cluster')).toHaveCount(0);
+    await menu.locator('[data-map-subfloor="4"]').click();
+    await expect(page).toHaveURL(/level=1&floor=4$/);
+    await expect(overlay).toHaveAttribute('src', /sewer-toroid-level-4\.webp$/);
+    await expect(overlay).toBeVisible();
+
+    for (const [level, file] of [[2, 'sewer-south-church'], [3, 'sewer-north-church'], [4, 'sewer-meadow']]) {
+        await menu.locator('[data-map-level="' + level + '"]').click();
+        await expect(page).toHaveURL(new RegExp('level=' + level + '$'));
+        await expect(overlay).toHaveAttribute('src', new RegExp(file + '\\.webp$'));
+        await expect(overlay).toBeVisible();
+        await centeredOverlay();
+        await expect(menu.locator('[data-map-subfloor][aria-pressed="true"]')).toHaveCount(0);
+        await expect(page.locator('.map-cluster')).toHaveCount(0);
+    }
+
+    await page.reload();
+    await expect(grouping).not.toBeChecked();
+    await expect(overlay).toHaveAttribute('src', /sewer-meadow\.webp$/);
+    await expect(page.locator('[data-map-level="4"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.map-cluster')).toHaveCount(0);
+    await menu.locator('[data-map-level="0"]').click();
+    await expect(page).toHaveURL(/level=0$/);
+    await expect(overlay).toBeHidden();
+    await expect(page.locator('.map-marker')).toHaveCount(await visibleCount());
+    await grouping.check();
+    await expect(page.locator('.map-cluster').first()).toBeAttached();
+    await expect(page.locator('[data-map-progress]')).toHaveText(/Найдено 0 из/);
+});
+
 test('empty tracker import CTA has dark text on gold in every state and opens imports', async ({ page }) => {
     await page.goto('/');
     await dismissNotice(page);
@@ -103,6 +169,41 @@ test.describe('map and tracker on touch viewports', () => {
             await page.setViewportSize({ width, height: 740 });
             await checkProgressControls(page, width);
         }
+    });
+
+
+    test('map levels are directly selectable on a narrow phone', async ({page}) => {
+        await page.setViewportSize({width: 320, height: 740});
+        await page.goto('/map');
+        await dismissNotice(page);
+        await expect(page.locator('.map-marker').first()).toBeAttached();
+        const menu = page.locator('[data-map-level-menu]');
+        const summary = menu.locator('summary');
+        for (const width of [320, 390]) {
+            await page.setViewportSize({width, height: 740});
+            await expect(menu).not.toHaveAttribute('open', '');
+            await summary.tap();
+            await expect(menu).toHaveAttribute('open', '');
+            const bounds = await menu.locator('.map-level-options').boundingBox();
+            expect(bounds.x).toBeGreaterThanOrEqual(0);
+            expect(bounds.x + bounds.width).toBeLessThanOrEqual(width + 1);
+            const floor = menu.locator('[data-map-subfloor="2"]');
+            expect((await floor.boundingBox()).height).toBeGreaterThanOrEqual(44);
+            await floor.tap();
+            await expect(page).toHaveURL(/level=1&floor=2$/);
+            await expect(page.locator('[data-map-level-name]')).toHaveText('Тороид · этаж 2');
+            await expect(menu).not.toHaveAttribute('open', '');
+            await expect(page.locator('[data-map-overlay]')).toBeVisible();
+            await summary.tap();
+            await menu.locator('[data-map-level="0"]').tap();
+            await expect(page).toHaveURL(/level=0$/);
+            await expect(menu).not.toHaveAttribute('open', '');
+        }
+        await page.locator('[data-map-panel-toggle]').tap();
+        const grouping = page.getByRole('checkbox', {name: 'Группировать', exact: true});
+        await expect(grouping).toBeChecked();
+        await grouping.uncheck();
+        await expect(page.locator('.map-cluster')).toHaveCount(0);
     });
 
     test('empty tracker import CTA has readable dark text and fits narrow touch viewports', async ({ page }) => {

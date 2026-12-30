@@ -39,6 +39,9 @@ if (root && !root.dataset.initialized) {
     stage.insertBefore(districtLayer, markers);
     let selectedFloor = 0;
     let selectedSubfloor = 1;
+    const groupToggle = el('group');
+    const groupingKey = 'silverpass-map-group-markers';
+    try { groupToggle.checked = localStorage.getItem(groupingKey) !== 'false'; } catch {}
     let found; try { found = new Set(parseFound(localStorage.getItem('silverpass-map-found') || '[]')); } catch { found = new Set(); }
     let persistedFound = new Set(found);
     let mapChanges = readMapChanges();
@@ -208,7 +211,12 @@ if (root && !root.dataset.initialized) {
         // Build clusters in screen space so their apparent size stays stable while zooming.
         const groups = [], cells = new Map(), radius = 24 / scale;
         for (const point of visible) {
-            const mx = point[2] * 6144, my = point[3] * 4096, cx = Math.floor(mx / radius), cy = Math.floor(my / radius);
+            const mx = point[2] * 6144, my = point[3] * 4096;
+            if (!groupToggle.checked) {
+                groups.push({ x: mx, y: my, points: [point] });
+                continue;
+            }
+            const cx = Math.floor(mx / radius), cy = Math.floor(my / radius);
             let group = null;
             for (let dx = -1; dx <= 1 && !group; dx++) for (let dy = -1; dy <= 1 && !group; dy++) {
                 for (const candidate of cells.get(`${cx + dx},${cy + dy}`) || []) {
@@ -348,21 +356,35 @@ if (root && !root.dataset.initialized) {
         updateProgress();
     }).catch(() => { el('count').textContent = 'Не удалось загрузить данные карты'; });
     const levelMenu = el('level-menu');
-    function selectFloor(floor, {updateLink = true} = {}) {
+    const wideLevelMenu = matchMedia('(min-width: 1101px)');
+    levelMenu.open = wideLevelMenu.matches;
+    wideLevelMenu.addEventListener('change', () => {
+        if (root.isConnected) levelMenu.open = wideLevelMenu.matches;
+    });
+    function selectFloor(floor, {updateLink = true, subfloor = selectedSubfloor, fromMenu = false} = {}) {
+        const changedLevel = floor !== selectedFloor;
         expandedGroupKey = null;
         selectedFloor = floor;
+        if (floor === 1) selectedSubfloor = subfloor;
         el('floor-controls').hidden = floor !== 1;
         const options = root.querySelectorAll('[data-map-level]');
         const selected = [...options].find(option => Number(option.dataset.mapLevel) === floor);
         options.forEach(option => option.setAttribute('aria-pressed', String(option === selected)));
-        el('level-name').textContent = selected.textContent;
-        levelMenu.open = false;
+        root.querySelectorAll('[data-map-subfloor]').forEach(option => option.setAttribute('aria-pressed', String(floor === 1 && Number(option.dataset.mapSubfloor) === selectedSubfloor)));
+        el('level-name').textContent = floor === 1 ? `Тороид · этаж ${selectedSubfloor}` : selected.textContent;
+        if (fromMenu && !wideLevelMenu.matches) {
+            levelMenu.open = false;
+            levelMenu.querySelector('summary').focus();
+        }
         hideDetail();
-        if (data) render();
+        if (data) {
+            if (changedLevel) reset();
+            else render();
+        }
         if (updateLink) updateUrl({level: floor, floor: floor === 1 ? selectedSubfloor : null, marker: null});
     }
     for (const button of root.querySelectorAll('[data-map-level]')) {
-        button.addEventListener('click', () => selectFloor(Number(button.dataset.mapLevel)));
+        button.addEventListener('click', () => selectFloor(Number(button.dataset.mapLevel), {fromMenu: true}));
     }
     function findPoint(id) {
         if (!data) return null;
@@ -392,12 +414,7 @@ if (root && !root.dataset.initialized) {
     function applyDeepLink() {
         const params = parseMapParams(location.search);
         if (params.level !== null && data && params.level < data.floors.length) {
-            selectFloor(params.level, {updateLink: false});
-            if (params.level === 1 && params.floor !== null) {
-                selectedSubfloor = params.floor;
-                root.querySelectorAll('[data-map-subfloor]').forEach(option => option.setAttribute('aria-pressed', String(Number(option.dataset.mapSubfloor) === selectedSubfloor)));
-                render();
-            }
+            selectFloor(params.level, {updateLink: false, subfloor: params.floor ?? selectedSubfloor});
         }
         if (params.marker) openMarkerById(params.marker);
         else updateUrl({level: selectedFloor, floor: selectedFloor === 1 ? selectedSubfloor : null, marker: null});
@@ -414,14 +431,16 @@ if (root && !root.dataset.initialized) {
         transform(); render();
     }
     root.querySelectorAll('[data-map-subfloor]').forEach(button => button.addEventListener('click', () => {
-        selectedSubfloor = Number(button.dataset.mapSubfloor);
-        root.querySelectorAll('[data-map-subfloor]').forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+        selectFloor(1, {subfloor: Number(button.dataset.mapSubfloor), fromMenu: true});
+    }));
+    root.addEventListener('pointerdown', event => { if (!wideLevelMenu.matches && !levelMenu.contains(event.target)) levelMenu.open = false; });
+    levelMenu.addEventListener('keydown', event => { if (event.key === 'Escape') { levelMenu.open = false; levelMenu.querySelector('summary').focus(); } });
+    groupToggle.addEventListener('change', () => {
+        try { localStorage.setItem(groupingKey, String(groupToggle.checked)); } catch {}
+        expandedGroupKey = null;
         hideDetail();
         render();
-        updateUrl({level: selectedFloor, floor: selectedSubfloor, marker: null});
-    }));
-    root.addEventListener('pointerdown', event => { if (!levelMenu.contains(event.target)) levelMenu.open = false; });
-    levelMenu.addEventListener('keydown', event => { if (event.key === 'Escape') { levelMenu.open = false; levelMenu.querySelector('summary').focus(); } });
+    });
     el('hide-found').onchange = () => { hideDetail(); render(); }; el('reset').onclick = () => { hideDetail(); reset(); };
     root.querySelectorAll('[data-map-zoom]').forEach(button => button.addEventListener('click', () => zoomBy(button.dataset.mapZoom === 'in' ? 1.25 : 0.8)));
     root.querySelector('[data-map-export]')?.addEventListener('click', () => {
