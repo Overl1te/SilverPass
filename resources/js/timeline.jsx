@@ -180,7 +180,7 @@ export default function Timeline({ events }) {
 
     return <>
         <div className="timeline-controls">
-            <label><input type="checkbox" checked={useLocalTime} onChange={(event) => setUseLocalTime(event.target.checked)} /> Показывать по местному времени <span>({useLocalTime ? LOCAL_TIME_ZONE : 'UTC+8'})</span></label>
+            <label><input type="checkbox" aria-label="Показывать по местному времени" checked={useLocalTime} onChange={(event) => setUseLocalTime(event.target.checked)} /><span className="timeline-time-long">Показывать по местному времени</span><span className="timeline-time-short" aria-hidden="true">Местное время</span><span className="timeline-time-zone" title={useLocalTime ? LOCAL_TIME_ZONE : 'UTC+8'}>({useLocalTime ? LOCAL_TIME_ZONE : 'UTC+8'})</span></label>
             <div className="timeline-controls-actions">
                 <button type="button" aria-label="На неделю назад" onClick={() => moveByDays(-7)}>←</button>
                 <button type="button" onClick={goToToday}>Сегодня</button>
