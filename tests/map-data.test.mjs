@@ -6,6 +6,7 @@ import {
     mergeFound,
     parseFound,
     parseMapParams,
+    parseMapFilterPreferences,
     parseProgress,
     progressStats,
     serializeProgress,
@@ -50,4 +51,13 @@ test('deep link parameters are parsed and built safely', () => {
     assert.equal(buildMapUrl('https://silverpass.site/map?foo=1', {level: 2, floor: 1, marker: '42'}), '/map?foo=1&level=2&floor=1&marker=42');
     assert.equal(buildMapUrl('https://silverpass.site/map?level=2&marker=42', {level: 0, floor: null, marker: null}), '/map?level=0');
     assert.equal(buildMapUrl('https://silverpass.site/map?foo=1', {}), '/map?foo=1');
+});
+
+
+test('map filters restore valid selections, including an intentionally empty set', () => {
+    const defaults = [5, 22, 26, 27, 28, 29];
+    assert.deepEqual(parseMapFilterPreferences(null, defaults, 30), {categories: defaults, hideFound: false});
+    assert.deepEqual(parseMapFilterPreferences('bad json', defaults, 30), {categories: defaults, hideFound: false});
+    assert.deepEqual(parseMapFilterPreferences('{"categories":[],"hideFound":true}', defaults, 30), {categories: [], hideFound: true});
+    assert.deepEqual(parseMapFilterPreferences('{"categories":[5,5,29,-1,30,"22",null],"hideFound":"true"}', defaults, 30), {categories: [5, 29], hideFound: false});
 });

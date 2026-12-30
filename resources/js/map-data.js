@@ -115,3 +115,13 @@ export function buildMapUrl(currentUrl, {level = null, floor = null, marker = nu
     setOrDelete('marker', marker);
     return url.pathname + url.search + url.hash;
 }
+
+
+export function parseMapFilterPreferences(raw, defaultCategories, categoryCount) {
+    let value = null;
+    try { value = JSON.parse(raw); } catch {}
+    const categories = Array.isArray(value?.categories)
+        ? [...new Set(value.categories.filter(id => Number.isInteger(id) && id >= 0 && id < categoryCount))]
+        : [...defaultCategories];
+    return {categories, hideFound: value?.hideFound === true};
+}

@@ -130,6 +130,49 @@ test('map level selector fits each area and can completely disable marker groupi
     await expect(page.locator('[data-map-progress]')).toHaveText(/Найдено 0 из/);
 });
 
+
+test('map remembers selected categories, hide-found and a completely empty selection', async ({page}) => {
+    await page.setViewportSize({width: 1440, height: 900});
+    await page.goto('/map');
+    await dismissNotice(page);
+    const total = page.locator('[data-map-filter-total]');
+    const all = page.locator('[data-map-all]');
+    const hideFound = page.getByRole('checkbox', {name: 'Скрыть найденные', exact: true});
+    const basic = page.locator('.map-category-card[data-name="обычный"]');
+    const fine = page.locator('.map-category-card[data-name="изысканный"]');
+    await expect(total).toHaveText('6 / 30');
+    await all.click();
+    await expect(total).toHaveText('0 / 30');
+    await expect(page.locator('.map-marker')).toHaveCount(0);
+    await hideFound.check();
+
+    await page.reload();
+    await expect(total).toHaveText('0 / 30');
+    await expect(all).toHaveText('Показать все');
+    await expect(hideFound).toBeChecked();
+    await expect(page.locator('.map-marker')).toHaveCount(0);
+
+    await basic.click();
+    await fine.click();
+    await expect(total).toHaveText('2 / 30');
+    await expect(basic.locator('input')).toBeChecked();
+    await expect(fine.locator('input')).toBeChecked();
+    await expect(page.locator('.map-marker').first()).toBeAttached();
+    await page.goto('/guides');
+    await page.goto('/map');
+    await expect(total).toHaveText('2 / 30');
+    await expect(basic.locator('input')).toBeChecked();
+    await expect(fine.locator('input')).toBeChecked();
+    await expect(hideFound).toBeChecked();
+    await expect(page.locator('.map-category-card input:checked')).toHaveCount(2);
+    await all.click();
+    await all.click();
+    await expect(total).toHaveText('30 / 30');
+    await page.reload();
+    await expect(total).toHaveText('30 / 30');
+    await expect(page.locator('.map-category-card input:checked')).toHaveCount(30);
+});
+
 test('empty tracker import CTA has dark text on gold in every state and opens imports', async ({ page }) => {
     await page.goto('/');
     await dismissNotice(page);
