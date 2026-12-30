@@ -48,7 +48,7 @@ export function formatDate(value,event,timeZone) {
 export function dateRange(event,timeZone) {
     const start=formatDate(event.start,event,timeZone);
     const end=formatDate(event.end,event,timeZone);
-    return end ? start+' — '+end : 'С '+start;
+    return end ? start+' — '+end : event.availability==='milestone'||CATEGORIES[event.type]==='Архив' ? start : 'С '+start;
 }
 export function compactDuration(ms) {
     const sec=Math.max(0,Math.ceil(ms/1000)), hours=Math.floor(sec/3600);

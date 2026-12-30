@@ -689,6 +689,33 @@
         "https://silverpalace.elementagames.com/en-us/newsDetail?id=208"
       ],
       "availability": "permanent"
+    },
+    {
+      "_id": "event-0040",
+      "name": "Задание Discord «Be the Detective»",
+      "type": "reward",
+      "start": "2026-12-14",
+      "end": "2026-12-31",
+      "description": "Примите задание в Discord на ПК и проведите в Silver Palace не менее 15 минут. Это награда Discord, а не игровая валюта. Точное время окончания смотрите в самом задании.",
+      "reward_summary": "700 сфер Discord",
+      "source_url": "https://x.com/SilverPalace_EN/status/2132626696004333823",
+      "sources": [
+        "https://x.com/SilverPalace_EN/status/2132626696004333823"
+      ],
+      "link": "https://canary.discord.com/quests/1560148026796933240"
+    },
+    {
+      "_id": "event-0041",
+      "name": "Рождество в Сильвернии",
+      "type": "reward",
+      "start": "2026-12-25",
+      "end": "2027-01-01",
+      "description": "Официальный конкурс вне игры: поделитесь рождественскими планами с #SilverPalace и #XmasInSilvernia. Призы разыгрываются среди участников; это не гарантированные игровые награды.",
+      "reward_summary": "10 акриловых стендов и 10 настенных свитков",
+      "source_url": "https://x.com/SilverPalace_EN/status/2136280784436674869",
+      "sources": [
+        "https://x.com/SilverPalace_EN/status/2136280784436674869"
+      ]
     }
   ]
 }

@@ -41,11 +41,13 @@ function Card({row,now,timeZone,onSelect}) {
 function Calendar({rows,now,timeZone,onSelect}) {
     const today=calendarDay(now,timeZone);
     const [offset,setOffset]=useState(0);
+    const scroller=useRef(null);
     const first=today-7+offset,last=first+daysInView;
     const days=Array.from({length:daysInView},(_,index)=>first+index);
+    useEffect(()=>{const viewport=scroller.current;if(viewport){const width=viewport.querySelector('.timeline-day')?.getBoundingClientRect().width||0;viewport.scrollLeft=offset===0?7*width:0}},[offset]);
     const inRange=rows.map(row=>{
         const start=eventDay(row.event.start,row.event,timeZone), end=eventDay(row.event.end,row.event,timeZone);
-        return {...row,start,end:end===null?start+1:end+1};
+        return {...row,start,end:end===null?(row.event.availability==='permanent'?last:start+1):end+1};
     }).filter(row=>row.start!==null&&row.start<last&&row.end>first);
     const groups=Object.entries(CATEGORIES).map(([,name])=>name).filter((name,index,all)=>all.indexOf(name)===index);
     return <section className="timeline-calendar" aria-label="Календарь событий">
@@ -53,7 +55,7 @@ function Calendar({rows,now,timeZone,onSelect}) {
             <div><h2>{dateLabel(first)} — {dateLabel(last-1)}</h2><p>Полосы показывают дни события, точные сроки — в подробностях.</p></div>
             <div className="timeline-controls-actions"><button type="button" aria-label="На две недели назад" onClick={()=>setOffset(n=>n-14)}>←</button><button type="button" onClick={()=>setOffset(0)}>Сегодня</button><button type="button" aria-label="На две недели вперёд" onClick={()=>setOffset(n=>n+14)}>→</button></div>
         </div>
-        <div className="timeline-scroll" tabIndex={0} role="region" aria-label="Календарь, прокрутка по горизонтали">
+        <div className="timeline-scroll" ref={scroller} tabIndex={0} role="region" aria-label="Календарь, прокрутка по горизонтали">
             <div className="timeline-chart" style={{'--day-count':daysInView}}>
                 <div className="timeline-days"><span className="timeline-calendar-label">Категория</span>{days.map(day=><span className={'timeline-day'+(day===today?' timeline-day--today':'')} key={day}>{dateLabel(day)}</span>)}</div>
                 {groups.map(group=>{
@@ -135,7 +137,7 @@ export default function Timeline({events}) {
                 {e.server_time&&<p className="tool-note">Указано время игрового сервера. Для разных регионов сверяйте часы в игре.</p>}
                 {!e.end&&selected.state==='unknown'&&<p className="tool-note">Общий срок окончания не объявлен.</p>}
                 <p>{e.description||'Подробности пока не опубликованы.'}</p>
-                {e.reward_summary&&<div className="timeline-dialog-info"><strong>Награды</strong><p>{e.reward_summary}</p></div>}
+                {e.reward_summary&&<div className="timeline-dialog-info"><strong>{e.type.startsWith('banner')?'На баннере':'Награды'}</strong><p>{e.reward_summary}</p></div>}
                 {e.conditions&&<div className="timeline-dialog-info"><strong>Условия участия</strong><p>{e.conditions}</p></div>}
                 {e.status&&<p className="tool-note">{e.status}</p>}
                 <div className="timeline-dialog-links">
