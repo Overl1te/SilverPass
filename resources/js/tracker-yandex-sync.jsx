@@ -106,7 +106,7 @@ export default function TrackerYandexSync() {
     if (!settings) return null;
     return createPortal(<section className="panel" aria-label="Синхронизация данных">
         <h2>Яндекс Диск</h2>
-        <p>История, коллекция, цель планировщика и прогресс карты автоматически сохраняются и объединяются на подключённых устройствах.</p>
+        <p>История, коллекция, цель планировщика и отметки на карте автоматически сохраняются и объединяются на подключённых устройствах.</p>
         {connected ? <button type="button" className="archive-button archive-button--quiet" onClick={disconnect}>Отключить</button> : <a className="archive-button archive-button--quiet" href="/auth/yandex" data-no-navigation>Подключить Яндекс Диск</a>}
         {status && <p role="status">{status}</p>}
     </section>, settings);

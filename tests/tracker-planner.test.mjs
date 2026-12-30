@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {featuredRecord, luckStatistics} from '../resources/js/tracker-data.js';
-import {planGoal, quickCost, parsePlanner, serializePlanner, resolveTargetDate} from '../resources/js/planner-data.js';
+import {planGoal, pullOdds, quickCost, parsePlanner, serializePlanner, resolveTargetDate} from '../resources/js/planner-data.js';
 import {buildShareSummary, shareSummaryLines} from '../resources/js/tracker-share.js';
 
 const pull = (name, rarity, date, banner = 'limited_character') => ({id: `${name}-${date}-${rarity}`, name, account: 'main', rarity, date, banner});
@@ -153,4 +153,60 @@ test('manual choice survives existing version 1 goal backup and invalid dates ca
     const now = new Date(2026, 11, 20, 12);
     assert.equal(planGoal({banner: 'beginner', targetDate: '2026-02-31', dailyIncome: 1000, now}).daysLeft, null);
     assert.equal(planGoal({banner: 'beginner', targetDate: '2026-12-19', dailyIncome: 1000, now}).projectedCrystals, 0);
+});
+
+test('pullOdds matches official reference anchors and hard pity', () => {
+    const lc = pulls => pullOdds({banner: 'limited_character', pity: 0, pulls});
+    assert.ok(Math.abs(lc(10).any - 0.0772) < 0.001);
+    assert.ok(Math.abs(lc(10).featured - 0.0393) < 0.001);
+    assert.ok(Math.abs(lc(70).featured - 0.3389) < 0.001);
+    assert.ok(Math.abs(lc(80).featured - 0.7584) < 0.001);
+    assert.ok(Math.abs(lc(90).featured - 0.9679) < 0.001);
+    assert.equal(lc(100).featured, 1);
+    assert.equal(lc(100).any, 1);
+    assert.equal(lc(100).guaranteed, true);
+    assert.ok(lc(70).any > lc(70).featured);
+
+    const lm = pulls => pullOdds({banner: 'limited_weapon', pity: 0, pulls});
+    assert.ok(Math.abs(lm(70).featured - 0.3521) < 0.001);
+    assert.ok(Math.abs(lm(75).featured - 0.5824) < 0.001);
+    assert.equal(lm(80).featured, 1);
+
+    const standard = pulls => pullOdds({banner: 'standard', pity: 0, pulls});
+    assert.ok(Math.abs(standard(70).any - 0.6167) < 0.001);
+    assert.ok(Math.abs(standard(75).any - 0.8812) < 0.001);
+    assert.equal(standard(80).any, 1);
+    assert.equal(standard(70).featured, standard(70).any);
+    assert.equal(standard(70).hasFeatured, false);
+});
+
+test('pullOdds accounts for current pity, horizon, disabled soft pity and custom soft pity', () => {
+    const fromPity = pullOdds({banner: 'limited_character', pity: 90, pulls: 5});
+    assert.ok(Math.abs(fromPity.featured - 0.7593) < 0.001);
+    assert.ok(fromPity.featured > pullOdds({banner: 'limited_character', pity: 0, pulls: 5}).featured);
+    assert.equal(pullOdds({banner: 'limited_character', pity: 90, pulls: 10}).featured, 1);
+    assert.equal(pullOdds({banner: 'limited_character', pity: 99, pulls: 1}).guaranteed, true);
+    assert.equal(pullOdds({banner: 'limited_character', pity: 99, pulls: 0}).featured, 0);
+    assert.equal(pullOdds({banner: 'limited_character', pity: 0, pulls: 0}).any, 0);
+    assert.equal(pullOdds({banner: 'limited_character', pity: 0, pulls: 150}).pulls, 100);
+    assert.equal(pullOdds({banner: 'beginner', pulls: 10}), null);
+
+    const disabled = pullOdds({banner: 'limited_character', pulls: 70, softPity: null});
+    const custom = pullOdds({banner: 'limited_character', pulls: 70, softPity: 50});
+    assert.ok(Math.abs(disabled.featured - 0.2446) < 0.001);
+    assert.ok(Math.abs(disabled.any - 0.4301) < 0.001);
+    assert.ok(custom.featured > pullOdds({banner: 'limited_character', pulls: 70}).featured);
+    assert.equal(disabled.softPity, null);
+    assert.equal(custom.softPity, 50);
+});
+
+test('pullOdds separates any five star from featured on limited and standard banners', () => {
+    const limited = pullOdds({banner: 'limited_character', pulls: 1});
+    assert.ok(Math.abs(limited.any - 0.008) < 1e-9);
+    assert.ok(Math.abs(limited.featured - 0.004) < 1e-9);
+    assert.equal(limited.hasFeatured, true);
+    const standard = pullOdds({banner: 'standard_weapon', pulls: 1});
+    assert.ok(Math.abs(standard.any - 0.008) < 1e-9);
+    assert.equal(standard.featured, standard.any);
+    assert.equal(standard.hasFeatured, false);
 });

@@ -8,8 +8,60 @@ export const PLANNER_BANNERS = [
     {id: 'beginner', label: 'Новичковый баннер', limit: 50, softPity: null},
 ];
 
+const PLANNER_ODDS = {
+    limited_character: {baseFive: 0.008, baseFeatured: 0.004, topFeatured: 0.30},
+    limited_weapon: {baseFive: 0.008, baseFeatured: 0.004, topFeatured: 0.144},
+    standard: {baseFive: 0.008, baseFeatured: 0.008, topFeatured: 0.358},
+    standard_weapon: {baseFive: 0.008, baseFeatured: 0.008, topFeatured: 0.358},
+};
+
 export function plannerLimit(banner) {
     return PLANNER_BANNERS.find(item => item.id === banner)?.limit ?? null;
+}
+
+function featuredRateAt(pull, limit, softPity, base, top) {
+    if (!softPity || pull < softPity) return base;
+    if (pull >= limit - 1) return top;
+    const steps = limit - softPity;
+    return base + (top - base) * Math.min(1, Math.max(0, (pull - softPity + 1) / steps));
+}
+
+export function pullOdds({banner, pity = 0, pulls = 0, softPity = 66}) {
+    const limit = plannerLimit(banner);
+    const rates = PLANNER_ODDS[banner];
+    if (!limit || !rates) return null;
+    const startPity = Math.min(limit - 1, Math.max(0, Math.floor(nonNegative(pity))));
+    const horizon = Math.floor(nonNegative(pulls));
+    const parsedSoftPity = softPity === null || softPity === '' || softPity === undefined ? NaN : Number(softPity);
+    const softStart = Number.isFinite(parsedSoftPity) && parsedSoftPity >= 1
+        ? Math.min(limit - 1, Math.floor(parsedSoftPity))
+        : null;
+    const effectivePulls = Math.min(horizon, limit - startPity);
+    const hasFeatured = rates.baseFeatured < rates.baseFive;
+    const remaining = limit - startPity;
+    if (effectivePulls <= 0) {
+        return {pulls: 0, remaining, any: 0, featured: 0, guaranteed: false, hasFeatured, softPity: softStart};
+    }
+    if (startPity + effectivePulls >= limit) {
+        return {pulls: effectivePulls, remaining, any: 1, featured: 1, guaranteed: true, hasFeatured, softPity: softStart};
+    }
+    const standardRate = Math.max(0, rates.baseFive - rates.baseFeatured);
+    let noneAny = 1;
+    let noneFeatured = 1;
+    for (let step = 1; step <= effectivePulls; step += 1) {
+        const featuredRate = featuredRateAt(startPity + step, limit, softStart, rates.baseFeatured, rates.topFeatured);
+        noneFeatured *= 1 - featuredRate;
+        noneAny *= 1 - Math.min(1, featuredRate + standardRate);
+    }
+    return {
+        pulls: effectivePulls,
+        remaining,
+        any: 1 - noneAny,
+        featured: hasFeatured ? 1 - noneFeatured : 1 - noneAny,
+        guaranteed: false,
+        hasFeatured,
+        softPity: softStart,
+    };
 }
 
 function nonNegative(value, fallback = 0) {
@@ -156,6 +208,11 @@ export function validatePlannerGoal(value) {
     };
     if (value.manualPity !== null && value.manualPity !== undefined && value.manualPity !== '' && Number.isFinite(Number(value.manualPity))) {
         goal.manualPity = Math.min(plannerLimit(goal.banner) - 1, Math.floor(nonNegative(value.manualPity)));
+    }
+    if (value.softPity === null || value.softPity === '') {
+        goal.softPity = null;
+    } else if (value.softPity !== undefined && Number.isFinite(Number(value.softPity))) {
+        goal.softPity = Math.min(plannerLimit(goal.banner) - 1, Math.max(0, Math.floor(Number(value.softPity))));
     }
     return goal;
 }

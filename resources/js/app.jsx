@@ -10,6 +10,7 @@ import { initializeGlobalSearch } from './global-search';
 import { initializeGuidesFilter } from './guides-filter';
 import { initializeNavigation } from './navigation';
 import '../css/tracker-planner.css';
+import '../css/material-planner.css';
 import { initializeErrorReporter } from './error-reporter';
 import { loadPageData, prefetchPageData } from './page-data';
 import '../css/banner-calendar.css';
@@ -328,6 +329,14 @@ function initializePage() {
     }
     const statsBoard = document.getElementById('character-stats-board');
     if (statsBoard) mountStatsBoard(statsBoard);
+    const materialPlanner = document.getElementById('material-planner');
+    if (materialPlanner) {
+        import('./material-planner').then(({ default: MaterialPlanner }) => {
+            if (!signal.aborted) mount(materialPlanner, <MaterialPlanner />);
+        }).catch(() => {
+            if (!signal.aborted) materialPlanner.textContent = 'Не удалось загрузить планировщик. Обновите страницу.';
+        });
+    }
     const timeline = document.getElementById('timeline');
     if (timeline) {
         const loadTimeline = async () => {

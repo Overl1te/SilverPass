@@ -210,6 +210,25 @@ class YandexDriveController extends Controller
                 return false;
             }
         }
+        $mapChanges = $data['mapChanges'] ?? null;
+        if ($mapChanges !== null) {
+            if (! is_array($mapChanges) || count($mapChanges) > 10000) {
+                return false;
+            }
+            foreach ($mapChanges as $id => $change) {
+                $id = (string) $id;
+                if ($id === '' || strlen($id) > 100) {
+                    return false;
+                }
+                if (! is_array($change) || ! is_bool($change['found'] ?? null)) {
+                    return false;
+                }
+                $at = $change['at'] ?? null;
+                if ((! is_int($at) && ! is_float($at)) || ! is_finite((float) $at) || $at < 0 || $at > 9007199254740991) {
+                    return false;
+                }
+            }
+        }
 
         return true;
     }

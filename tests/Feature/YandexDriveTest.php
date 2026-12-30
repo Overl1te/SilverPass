@@ -164,6 +164,53 @@ class YandexDriveTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_upload_accepts_map_marker_changes_with_preferences(): void
+    {
+        Http::fake([
+            'cloud-api.yandex.net/*' => Http::response(['href' => 'https://uploader.disk.yandex.net/upload']),
+            'uploader.disk.yandex.net/*' => Http::response('', 201),
+        ]);
+        $preferences = json_encode([
+            'format' => 'silver-palace-preferences',
+            'version' => 1,
+            'updatedAt' => '2026-12-20T00:00:00.000Z',
+            'data' => [
+                'collection' => null,
+                'planner' => null,
+                'mapFound' => ['11112401'],
+                'mapChanges' => [
+                    '11112401' => ['found' => true, 'at' => 1767000000000],
+                    '11112402' => ['found' => false, 'at' => 1767000000001],
+                ],
+            ],
+        ]);
+        $this->withCredentials()->withCookie('yandex_disk_access', 'test-token')
+            ->postJson('/tracker/yandex/history', ['device' => '550e8400-e29b-41d4-a716-446655440000', 'preferences' => $preferences])
+            ->assertOk()->assertJsonPath('saved', true);
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'uploader.disk.yandex.net') && $request->body() === $preferences);
+    }
+
+    public function test_upload_rejects_malformed_map_marker_changes(): void
+    {
+        Http::fake();
+        $payloads = [
+            ['11112401' => ['found' => 'yes', 'at' => 1]],
+            ['11112401' => ['found' => true, 'at' => -1]],
+            ['11112401' => ['found' => true, 'at' => 'soon']],
+        ];
+        foreach ($payloads as $mapChanges) {
+            $preferences = json_encode([
+                'format' => 'silver-palace-preferences',
+                'version' => 1,
+                'data' => ['collection' => null, 'planner' => null, 'mapFound' => [], 'mapChanges' => $mapChanges],
+            ]);
+            $this->withCredentials()->withCookie('yandex_disk_access', 'test-token')
+                ->postJson('/tracker/yandex/history', ['device' => '550e8400-e29b-41d4-a716-446655440000', 'preferences' => $preferences])
+                ->assertStatus(422);
+        }
+        Http::assertNothingSent();
+    }
+
     public function test_download_reads_preferences_files_too(): void
     {
         $history = json_encode(['format' => 'silver-palace-history', 'version' => 1, 'entries' => []]);
