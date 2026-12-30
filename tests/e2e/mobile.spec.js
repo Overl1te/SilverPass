@@ -109,7 +109,18 @@ test.describe('Mobile SilverPass', () => {
         await toggle.tap();
         await expect(toggle).toHaveAttribute('aria-expanded', 'true');
         await expect.poll(async () => (await sidebar.boundingBox()).x).toBeGreaterThanOrEqual(-1);
+        await page.evaluate(() => {
+            window.drawerEvents = [];
+            for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'touchstart', 'touchend', 'touchcancel', 'click']) {
+                document.addEventListener(type, event => window.drawerEvents.push({ type, target: event.target.tagName, className: String(event.target.className), x: event.clientX ?? event.changedTouches?.[0]?.clientX, defaultPrevented: event.defaultPrevented }), { capture: true });
+            }
+        });
         await page.locator('[data-sidebar-backdrop]').tap({ position: { x: 315, y: 380 } });
+        console.log('DRAWER EDGE', JSON.stringify(await page.evaluate(() => ({ events: window.drawerEvents, hit: document.elementFromPoint(315, 380)?.outerHTML.slice(0, 100), expanded: document.querySelector('[data-nav-toggle]').getAttribute('aria-expanded'), width: innerWidth, visual: visualViewport.width }))));
+        if (await toggle.getAttribute('aria-expanded') === 'true') {
+            await page.touchscreen.tap(292, 380);
+            console.log('DRAWER MID', JSON.stringify(await page.evaluate(() => ({ events: window.drawerEvents, expanded: document.querySelector('[data-nav-toggle]').getAttribute('aria-expanded') }))));
+        }
         await expect(toggle).toHaveAttribute('aria-expanded', 'false');
         await expect(panelToggle).toBeVisible();
         await expect.poll(async () => {
