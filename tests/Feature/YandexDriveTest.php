@@ -81,6 +81,48 @@ class YandexDriveTest extends TestCase
         Http::assertSent(fn (Request $request) => str_contains($request->url(), 'uploader.disk.yandex.net') && $request->body() === $history && ! $request->hasHeader('Authorization'));
     }
 
+    public function test_upload_accepts_documented_yandex_url_with_explicit_https_port(): void
+    {
+        $url = 'https://uploader1d.dst.yandex.net:443/upload-target/test';
+        Http::fake([
+            'cloud-api.yandex.net/*' => Http::response(['href' => $url, 'method' => 'PUT', 'templated' => false]),
+            'https://uploader1d.dst.yandex.net*' => Http::response('', 201),
+        ]);
+        $history = json_encode(['format' => 'silver-palace-history', 'version' => 1, 'entries' => []]);
+        $preferences = json_encode(['format' => 'silver-palace-preferences', 'version' => 1, 'data' => ['mapFound' => []]]);
+        $this->withCredentials()->withCookie('yandex_disk_access', 'test-token')
+            ->postJson('/tracker/yandex/history', ['device' => '550e8400-e29b-41d4-a716-446655440000', 'history' => $history, 'preferences' => $preferences])
+            ->assertOk()->assertJsonPath('saved', true);
+        Http::assertSent(fn (Request $request) => $request->method() === 'PUT' && str_contains($request->url(), 'uploader1d.dst.yandex.net') && $request->body() === $history && ! $request->hasHeader('Authorization'));
+        Http::assertSent(fn (Request $request) => $request->method() === 'PUT' && str_contains($request->url(), 'uploader1d.dst.yandex.net') && $request->body() === $preferences && ! $request->hasHeader('Authorization'));
+        Http::assertSentCount(4);
+    }
+
+    public function test_upload_rejects_non_https_default_ports_and_lookalike_hosts(): void
+    {
+        $urls = [
+            'https://uploader1d.dst.yandex.net:8443/upload-target/test',
+            'https://uploader1d.dst.yandex.net.attacker.example:443/upload-target/test',
+            'http://uploader1d.dst.yandex.net:443/upload-target/test',
+            'https://user@uploader1d.dst.yandex.net:443/upload-target/test',
+        ];
+        $sequence = Http::sequence();
+        foreach ($urls as $url) {
+            $sequence->push(['href' => $url]);
+        }
+        Http::preventStrayRequests();
+        Http::fake(['cloud-api.yandex.net/*' => $sequence]);
+
+        foreach ($urls as $index => $url) {
+            $this->withCredentials()->withCookie('yandex_disk_access', 'test-token')
+                ->postJson('/tracker/yandex/history', [
+                    'device' => '550e8400-e29b-41d4-a716-446655440000',
+                    'history' => json_encode(['format' => 'silver-palace-history', 'version' => 1, 'entries' => []]),
+                ])->assertStatus(502);
+            Http::assertSentCount($index + 1);
+        }
+    }
+
     public function test_download_reads_each_browser_copy(): void
     {
         $history = json_encode(['format' => 'silver-palace-history', 'version' => 1, 'entries' => []]);
@@ -97,10 +139,10 @@ class YandexDriveTest extends TestCase
     {
         $history = json_encode(['format' => 'silver-palace-history', 'version' => 1, 'entries' => []]);
         Http::fake([
-            'cloud-api.yandex.net/v1/disk/resources/download*' => Http::response(['href' => 'https://downloader.disk.yandex.net/file']),
+            'cloud-api.yandex.net/v1/disk/resources/download*' => Http::response(['href' => 'https://downloader.disk.yandex.net:443/file']),
             'cloud-api.yandex.net/v1/disk/resources?*' => Http::response(['_embedded' => ['total' => 1, 'items' => [['name' => 'history-550e8400-e29b-41d4-a716-446655440000.json', 'type' => 'file']]]]),
-            'downloader.disk.yandex.net/*' => Http::response('', 302, ['Location' => 'https://node.storage.yandex.net/content']),
-            'node.storage.yandex.net/*' => Http::response($history),
+            'https://downloader.disk.yandex.net*' => Http::response('', 302, ['Location' => 'https://node.storage.yandex.net:443/content']),
+            'https://node.storage.yandex.net*' => Http::response($history),
         ]);
         $this->withCredentials()->withCookie('yandex_disk_access', 'test-token')
             ->getJson('/tracker/yandex/history')->assertOk()->assertJsonPath('histories.0', $history);

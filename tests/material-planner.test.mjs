@@ -10,6 +10,7 @@ import {
     MATERIAL_PLANNER_CHARACTERS,
     MATERIAL_PLANNER_KEY,
     PASSIVE_COSTS,
+    METHOD_NODE_COSTS,
     SKILL_COSTS,
     SKILL_LABELS,
     characterCosts,
@@ -44,7 +45,7 @@ test('material planner covers all 20 released characters with local portraits an
         assert.ok(character.identity.length > 0);
         assert.ok(fs.existsSync(publicFile(character.portrait)), `missing portrait ${character.portrait}`);
         assert.deepEqual(character.ascension.map(material => material.col), [0, 1, 2, 3, 4, 5, 6]);
-        assert.ok(character.skills.some(material => material.col === 0));
+        assert.deepEqual(character.skills.map(material => material.col), [0, 1, 2, 3, 4, 5, 6]);
         for (const material of [...character.ascension, ...character.skills]) {
             assert.ok(MATERIALS[material.id], `missing material ${material.id}`);
         }
@@ -59,16 +60,17 @@ test('material planner covers all 20 released characters with local portraits an
     assert.ok(fs.existsSync(publicFile('/images/characters/alf.webp')));
 });
 
-test('full upgrade costs add up to 1,558,750 Ounce and the shared 1.0 material totals', () => {
+test('full upgrade costs add up to 1,894,500 Ounce and the shared 1.0 material totals', () => {
     assert.equal(BREAK_COSTS.length, 6);
     assert.equal(SKILL_COSTS.length, 9);
     assert.equal(SKILL_LABELS.length, 4);
-    assert.equal(PASSIVE_COSTS[0], 3750);
+    assert.deepEqual(PASSIVE_COSTS, [3750, 3, 0, 0, 0, 0, 0]);
+    assert.deepEqual(METHOD_NODE_COSTS, [335750, 6, 6, 14, 14, 14, 0]);
     assert.deepEqual(BREAK_COSTS[0], [6000, 1, 3, 3, 0, 0, 0]);
     assert.deepEqual(SKILL_COSTS[0], [3750, 3, 0, 0, 0, 0, 0]);
 
     const ascensionTotals = [354000, 47, 93, 3, 8, 13, 5];
-    const skillTotals = [1204750, 35, 32, 32, 52, 36, 4];
+    const skillTotals = [1540500, 41, 38, 46, 66, 50, 4];
 
     for (const character of MATERIAL_PLANNER_CHARACTERS) {
         const costs = characterCosts(character, defaultPick());
@@ -86,16 +88,20 @@ test('full upgrade costs add up to 1,558,750 Ounce and the shared 1.0 material t
             assert.equal(matches.length, 1, `${character.slug} skill ${material.id}`);
             assert.equal(matches[0].qty, skillTotals[material.col], `${character.slug} skill ${material.id}`);
         }
-        assert.equal(characterOunceTotal(character, defaultPick()), 1558750);
+        assert.equal(characterOunceTotal(character, defaultPick()), 1894500);
     }
 
-    const cordelia = bySlug('cordelia');
-    assert.ok(!cordelia.skills.some(material => material.col === 5));
-    assert.equal(cordelia.skills.length, 6);
-    assert.equal(characterCosts(cordelia, defaultPick()).filter(item => item.group === 'skill').length, 1);
+    // Verified against client-derived 1.0.1.5 material tables for each character.
+    const embryoUsers = ['argos', 'captain-kaboom', 'cordelia', 'cynthia-ii', 'grimm', 'gucia', 'morgane', 'red-rose'];
+    for (const character of MATERIAL_PLANNER_CHARACTERS) {
+        const boss = embryoUsers.includes(character.slug) ? 'embryo-in-a-bottle' : 'everburning-chainsword';
+        assert.equal(character.skills.find(material => material.col === 5).id, boss, character.slug);
+        assert.equal(findCost(character, defaultPick(), boss)[0].qty, 50, character.slug);
+        assert.equal(planProgress(mergePlanMaterials([character], {[character.slug]: defaultPick()})).totalQty, 414, character.slug);
+    }
 });
 
-test('partial upgrades add only the selected break and skill rows and the passive when enabled', () => {
+test('partial upgrades add only the selected rows plus passive and all stat nodes when enabled', () => {
     const alf = bySlug('alf');
     const firstBreak = characterCosts(alf, {breakFrom: 0, breakTo: 1, skills: SKILL_LABELS.map(() => [1, 1]), extras: false});
     assert.deepEqual(
@@ -126,25 +132,43 @@ test('partial upgrades add only the selected break and skill rows and the passiv
         {ounce: 3750, 'heros-instinct': 3},
     );
 
-    const withPassive = characterCosts(alf, {breakFrom: 0, breakTo: 0, skills: [[1, 2], [1, 1], [1, 1], [1, 1]], extras: true});
+    const withExtras = characterCosts(alf, {breakFrom: 0, breakTo: 0, skills: [[1, 2], [1, 1], [1, 1], [1, 1]], extras: true});
     assert.deepEqual(
-        Object.fromEntries(withPassive.map(item => [item.id, item.qty])),
-        {ounce: 7500, 'heros-instinct': 6},
+        Object.fromEntries(withExtras.map(item => [item.id, item.qty])),
+        {
+            ounce: 343250,
+            'heros-instinct': 12,
+            'heros-insight': 6,
+            'heros-gauntlet': 14,
+            'heros-legacy': 14,
+            'everburning-chainsword': 14,
+        },
     );
 
     const maxedSkills = characterCosts(alf, {breakFrom: 0, breakTo: 0, skills: SKILL_LABELS.map(() => [1, 10]), extras: true});
     assert.deepEqual(
         Object.fromEntries(maxedSkills.map(item => [item.id, item.qty])),
         {
-            ounce: 1204750,
-            'heros-instinct': 35,
-            'heros-insight': 32,
-            'heros-gauntlet': 32,
-            'heros-legacy': 52,
-            'everburning-chainsword': 36,
+            ounce: 1540500,
+            'heros-instinct': 41,
+            'heros-insight': 38,
+            'heros-gauntlet': 46,
+            'heros-legacy': 66,
+            'everburning-chainsword': 50,
             'twin-argent-strands': 4,
         },
     );
+});
+
+test('the extras option adds exactly the passive and all twelve Method nodes for every character', () => {
+    for (const character of MATERIAL_PLANNER_CHARACTERS) {
+        const noUpgrades = {breakFrom: 0, breakTo: 0, skills: SKILL_LABELS.map(() => [1, 1]), extras: false};
+        assert.deepEqual(characterCosts(character, noUpgrades), [], character.slug);
+        const extras = characterCosts(character, {...noUpgrades, extras: true});
+        const expected = new Map([[0, 339500], [1, 9], [2, 6], [3, 14], [4, 14], [5, 14]]);
+        assert.equal(extras.length, expected.size, character.slug);
+        for (const cost of extras) assert.equal(cost.qty, expected.get(cost.col), character.slug);
+    }
 });
 
 test('normalizePick clamps malformed values and keeps legacy boolean picks working', () => {
@@ -187,14 +211,14 @@ test('mergePlanMaterials combines shared materials across characters and subtrac
     const quantities = Object.fromEntries(items.map(item => [item.id, item.qty]));
     const left = Object.fromEntries(items.map(item => [item.id, item.left]));
 
-    assert.equal(quantities.ounce, 3117500);
-    assert.equal(left.ounce, 3017500);
-    assert.equal(quantities['heros-instinct'], 70);
-    assert.equal(left['heros-instinct'], 20);
-    assert.equal(quantities['heros-insight'], 64);
-    assert.equal(quantities['heros-gauntlet'], 64);
-    assert.equal(quantities['heros-legacy'], 104);
-    assert.equal(quantities['everburning-chainsword'], 72);
+    assert.equal(quantities.ounce, 3789000);
+    assert.equal(left.ounce, 3689000);
+    assert.equal(quantities['heros-instinct'], 82);
+    assert.equal(left['heros-instinct'], 32);
+    assert.equal(quantities['heros-insight'], 76);
+    assert.equal(quantities['heros-gauntlet'], 92);
+    assert.equal(quantities['heros-legacy'], 132);
+    assert.equal(quantities['everburning-chainsword'], 100);
     assert.equal(quantities['twin-argent-strands'], 8);
     assert.equal(quantities['crude-metal-blooded-claw'], 6);
     assert.equal(left['crude-metal-blooded-claw'], 0);
@@ -216,14 +240,14 @@ test('planProgress excludes Ounce and reports rounded collected share', () => {
     const alf = bySlug('alf');
     const picks = {alf: defaultPick()};
     const empty = mergePlanMaterials([alf], picks, {});
-    assert.deepEqual(planProgress(empty), {totalQty: 360, totalLeft: 360, collected: 0, percent: 0, ounceLeft: 1558750});
+    assert.deepEqual(planProgress(empty), {totalQty: 414, totalLeft: 414, collected: 0, percent: 0, ounceLeft: 1894500});
 
     const fullOwned = Object.fromEntries(empty.filter(item => item.group !== 'ounce').map(item => [item.id, item.qty]));
     const complete = mergePlanMaterials([alf], picks, fullOwned);
-    assert.deepEqual(planProgress(complete), {totalQty: 360, totalLeft: 0, collected: 360, percent: 100, ounceLeft: 1558750});
+    assert.deepEqual(planProgress(complete), {totalQty: 414, totalLeft: 0, collected: 414, percent: 100, ounceLeft: 1894500});
 
     const partial = mergePlanMaterials([alf], picks, {...fullOwned, 'heros-legacy': 26});
-    assert.deepEqual(planProgress(partial), {totalQty: 360, totalLeft: 26, collected: 334, percent: 93, ounceLeft: 1558750});
+    assert.deepEqual(planProgress(partial), {totalQty: 414, totalLeft: 40, collected: 374, percent: 90, ounceLeft: 1894500});
 
     assert.deepEqual(planProgress([]), {totalQty: 0, totalLeft: 0, collected: 0, percent: 0, ounceLeft: 0});
 });

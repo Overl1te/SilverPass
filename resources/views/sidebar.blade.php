@@ -46,4 +46,4 @@
     <button type="button" class="sidebar-collapse" data-sidebar-collapse aria-pressed="false" aria-label="Свернуть боковую панель" title="Свернуть боковую панель"><span aria-hidden="true">‹</span></button>
     <p class="sidebar-caption">Фанатский архив Silver Palace</p>
 </aside>
-<div class="sidebar-backdrop" data-sidebar-backdrop aria-hidden="true"></div>
+<button type="button" class="sidebar-backdrop" data-sidebar-backdrop tabindex="-1" aria-label="Закрыть меню"></button>

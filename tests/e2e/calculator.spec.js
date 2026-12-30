@@ -45,6 +45,9 @@ test('calculator uses in-game icons for crystals and shots and switches shot ico
     await page.goto('/calculator');
     const form = page.locator('[data-planner-form]');
     await expect(form.locator('.planner-banner-icon img')).toHaveCount(4);
+    await expect(form.locator('label[for="planner-crystals"]')).toHaveText('Кристаллы реактора');
+    const ticketLabel = form.locator('[data-planner-ticket-label]');
+    await expect(ticketLabel).toHaveText('Выстрелы суждения');
     const crystalIcon = form.locator('img.planner-game-icon').first();
     await expect(crystalIcon).toHaveAttribute('src', /reactor-crystal\.webp/);
     expect(await crystalIcon.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
@@ -53,9 +56,14 @@ test('calculator uses in-game icons for crystals and shots and switches shot ico
     expect(await shotIcon.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
     await form.locator('input[name="banner"][value="limited_weapon"]').check();
     await expect(shotIcon).toHaveAttribute('src', /deduction-shot\.webp/);
+    await expect(ticketLabel).toHaveText('Выстрелы дедукции');
+    await expect(form.locator('[data-planner-banner-note]')).toContainText('выстрелы дедукции');
     await expect(form.locator('.planner-metric-icon--shot').first()).toHaveAttribute('src', /deduction-shot\.webp/);
     await form.locator('input[name="banner"][value="standard_weapon"]').check();
     await expect(shotIcon).toHaveAttribute('src', /simulation-shot\.webp/);
+    await expect(ticketLabel).toHaveText('Выстрелы симуляции');
+    await form.locator('input[name="banner"][value="standard"]').check();
+    await expect(ticketLabel).toHaveText('Выстрелы симуляции');
     await expect(form.locator('.planner-metric-icon--shot').first()).toHaveAttribute('src', /simulation-shot\.webp/);
     await expect(form.locator('.planner-metric-icon--crystal')).toHaveAttribute('src', /reactor-crystal\.webp/);
 });
@@ -72,7 +80,7 @@ test('planned pulls quick calculator explains empty input and crystal shortfall'
     await expect(output).toContainText('Укажите число откровений');
     await pulls.fill('10');
     await expect(output).toContainText('Нужно ещё');
-    await expect(output).toContainText('Reactor Crystals');
+    await expect(output).toContainText('кристаллов реактора');
     await pulls.fill('');
     await expect(output).toContainText('Укажите число откровений');
     await form.locator('input[name="crystals"]').fill('1600');
@@ -80,7 +88,7 @@ test('planned pulls quick calculator explains empty input and crystal shortfall'
     await expect(output).toContainText('У вас хватает ресурсов для запланированных откровений');
     await pulls.fill('20');
     await expect(output).toContainText('Нужно ещё');
-    await expect(output).toContainText('Reactor Crystals');
+    await expect(output).toContainText('кристаллов реактора');
     await pulls.fill('');
     await form.getByRole('button', {name: 'Сохранить цель'}).click();
     await expect(form.locator('[data-planner-status]')).toContainText('Цель сохранена');

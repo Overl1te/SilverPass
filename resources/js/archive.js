@@ -232,6 +232,23 @@ if (sidebar && navigationToggle) {
 
     navigationToggle.addEventListener('click', () => setOpen(!isOpen()), { signal });
     sidebarBackdrop?.addEventListener('click', () => { if (isOpen()) setOpen(false); }, { signal });
+    // Touch taps on a narrow map backdrop may not synthesize a click.
+    let backdropTouch = null;
+    sidebarBackdrop?.addEventListener('pointerdown', (event) => {
+        if (event.pointerType === 'touch' && event.isPrimary && isOpen()) {
+            backdropTouch = { id: event.pointerId, x: event.clientX, y: event.clientY };
+        }
+    }, { signal });
+    sidebarBackdrop?.addEventListener('pointercancel', () => { backdropTouch = null; }, { signal });
+    sidebarBackdrop?.addEventListener('pointerup', (event) => {
+        const touch = backdropTouch;
+        backdropTouch = null;
+        if (!touch || event.pointerId !== touch.id || !isOpen()) return;
+        if (Math.hypot(event.clientX - touch.x, event.clientY - touch.y) > dragThreshold) return;
+        event.preventDefault();
+        suppressClickUntil = performance.now() + 350;
+        setOpen(false);
+    }, { signal });
     sidebar.addEventListener('click', (event) => {
         if (isOpen() && event.target.closest('a[href], [data-global-search-open]')) setOpen(false);
     }, { signal });
