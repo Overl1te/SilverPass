@@ -1,4 +1,4 @@
-import {buildMapUrl, mergeFound, parseFound, parseMapParams, parseProgress, progressStats, serializeProgress} from './map-data.js';
+import {MAP_CHANGES_KEY, buildMapUrl, mergeFound, normalizeMapChanges, parseFound, parseMapParams, parseProgress, progressStats, serializeProgress} from './map-data.js';
 import '../css/map-enhancements.css';
 
 export function initializeMap() {
@@ -40,15 +40,31 @@ if (root && !root.dataset.initialized) {
     let selectedFloor = 0;
     let selectedSubfloor = 1;
     let found; try { found = new Set(parseFound(localStorage.getItem('silverpass-map-found') || '[]')); } catch { found = new Set(); }
+    let persistedFound = new Set(found);
+    let mapChanges = readMapChanges();
     let knownIds = new Set();
     let currentMarker = null;
     let active = new Set([5, 22, 26, 27, 28, 29]), data, scale = 1, x = 0, y = 0, drag;
-    function persistFound(notify = true) {
-        try { localStorage.setItem('silverpass-map-found', JSON.stringify([...found])); } catch {}
+    function readMapChanges() {
+        try { return normalizeMapChanges(JSON.parse(localStorage.getItem(MAP_CHANGES_KEY) || '{}')); } catch { return {}; }
+    }
+    function persistFound(notify = true, trackChanges = true) {
+        if (trackChanges) {
+            const at = Date.now();
+            for (const id of found) if (!persistedFound.has(id)) mapChanges[id] = {found: true, at};
+            for (const id of persistedFound) if (!found.has(id)) mapChanges[id] = {found: false, at};
+        }
+        persistedFound = new Set(found);
+        try {
+            localStorage.setItem('silverpass-map-found', JSON.stringify([...found]));
+            if (trackChanges) localStorage.setItem(MAP_CHANGES_KEY, JSON.stringify(mapChanges));
+        } catch {}
         if (notify) window.dispatchEvent(new Event('silverpass-preferences-changed'));
     }
     function reloadFoundFromStorage() {
         try { found = new Set(parseFound(localStorage.getItem('silverpass-map-found') || '[]')); } catch { found = new Set(); }
+        persistedFound = new Set(found);
+        mapChanges = readMapChanges();
     }
     function setProgressStatus(text) {
         const node = el('progress-status');
@@ -166,6 +182,7 @@ if (root && !root.dataset.initialized) {
     }
     let expandedGroupKey = null;
     function render() {
+        if (!data) return;
         const floor = selectedFloor, list = floor === 0 ? data.floors.flat() : data.floors[floor];
         const info = floors[floor]; overlay.hidden = !info; shade.hidden = !info;
         districtLayer.hidden = floor !== 0;
@@ -297,7 +314,7 @@ if (root && !root.dataset.initialized) {
             }
         }
         mapData.floors[0] = surface.filter(point => !matchedSurfaceIds.has(point[0]));
-        persistFound(false);
+        persistFound(false, false);
         return mapData;
     }
     fetch(`${assets}/city.json`).then(response => { if (!response.ok) throw new Error(); return response.json(); }).then(json => {
@@ -429,9 +446,10 @@ if (root && !root.dataset.initialized) {
         updateProgress();
         setProgressStatus('Отметки найденных меток сброшены.');
     });
-    window.addEventListener('silverpass-preferences-synced', () => { reloadFoundFromStorage(); hideDetail(); render(); updateProgress(); });
+    const refreshFromStorage = () => { reloadFoundFromStorage(); if (!data) return; hideDetail(); render(); updateProgress(); };
+    window.addEventListener('silverpass-preferences-synced', refreshFromStorage);
     window.addEventListener('storage', event => {
-        if (event.key === 'silverpass-map-found' || event.key === null) { reloadFoundFromStorage(); hideDetail(); render(); updateProgress(); }
+        if (event.key === 'silverpass-map-found' || event.key === 'silverpass-map-changes' || event.key === null) refreshFromStorage();
     });
     el('search').oninput = e => {
         const query = e.target.value.trim().toLocaleLowerCase('ru');

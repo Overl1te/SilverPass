@@ -4,8 +4,9 @@ test('calculator uses honest automatic ranges, exact manual input, and keeps sav
     await page.goto('/calculator');
     const form = page.locator('[data-planner-form]');
     await expect(form.locator('[data-planner-progress]')).toContainText('История пуста');
-    await expect(form.locator('.planner-metric').first()).toContainText('1–100');
-    await form.locator('select[name="pityMode"]').selectOption('manual');
+    await expect(form.locator('.planner-metric').first()).toContainText('100');
+    await expect(form.locator('input[name="manualPity"]')).toHaveValue('0');
+    await expect(form.locator('input[name="softPity"]')).toHaveValue('66');
     await form.locator('input[name="manualPity"]').fill('90');
     await form.locator('input[name="tickets"]').fill('2');
     await form.locator('input[name="crystals"]').fill('319');
@@ -17,11 +18,125 @@ test('calculator uses honest automatic ranges, exact manual input, and keeps sav
     await expect(form.locator('[data-planner-status]')).toContainText('Цель сохранена');
     await page.reload();
     await expect(form.locator('input[name="manualPity"]')).toHaveValue('90');
-    await expect(form.locator('select[name="pityMode"]')).toHaveValue('manual');
-    await form.locator('input[name="banner"][value="beginner"]').check();
-    await expect(form.locator('select[name="pityMode"]')).toHaveValue('auto');
-    await expect(form.locator('.planner-metric').first()).toContainText('1–50');
+    await expect(form.locator('input[name="pityMode"]')).toHaveValue('manual');
+    await expect(form.locator('input[name="banner"][value="beginner"]')).toHaveCount(0);
+    await form.locator('input[name="banner"][value="standard_weapon"]').check();
+    await expect(form.locator('input[name="pityMode"]')).toHaveValue('auto');
+    await expect(form.locator('.planner-metric').first()).toContainText('80');
+    await expect(form.locator('.planner-soft-note')).toContainText('66');
+});
+
+test('empty history assumes zero pity and shows concrete guarantee numbers', async ({page}) => {
+    await page.goto('/calculator');
+    const form = page.locator('[data-planner-form]');
+    await form.locator('input[name="crystals"]').fill('1600');
+    await expect(page.locator('.planner-gauge-total')).toHaveText('10');
+    await expect(page.locator('.planner-gauge-sub')).toContainText('прогресс 10 / 100');
+    await expect(page.locator('[data-planner-badge]')).toContainText('Не хватает 90');
+    await expect(form.locator('.planner-forecast')).toContainText('Ещё 14');
+    await expect(form.locator('.planner-forecast')).toContainText('Недостаёт 90 откровений');
+    await expect(form.locator('.planner-soft-note')).toContainText('66');
+    await expect(form.locator('.planner-forecast')).not.toContainText('неизвестен');
+    await form.locator('input[name="softPity"]').fill('');
     await expect(form.locator('.planner-soft-note')).toHaveCount(0);
+});
+
+test('calculator uses in-game icons for crystals and shots and switches shot icon with banner', async ({page}) => {
+    await page.goto('/calculator');
+    const form = page.locator('[data-planner-form]');
+    await expect(form.locator('.planner-banner-icon img')).toHaveCount(4);
+    const crystalIcon = form.locator('img.planner-game-icon').first();
+    await expect(crystalIcon).toHaveAttribute('src', /reactor-crystal\.webp/);
+    expect(await crystalIcon.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+    const shotIcon = form.locator('[data-planner-shot-icon]').first();
+    await expect(shotIcon).toHaveAttribute('src', /judgement-shot\.webp/);
+    expect(await shotIcon.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+    await form.locator('input[name="banner"][value="limited_weapon"]').check();
+    await expect(shotIcon).toHaveAttribute('src', /deduction-shot\.webp/);
+    await expect(form.locator('.planner-metric-icon--shot').first()).toHaveAttribute('src', /deduction-shot\.webp/);
+    await form.locator('input[name="banner"][value="standard_weapon"]').check();
+    await expect(shotIcon).toHaveAttribute('src', /simulation-shot\.webp/);
+    await expect(form.locator('.planner-metric-icon--shot').first()).toHaveAttribute('src', /simulation-shot\.webp/);
+    await expect(form.locator('.planner-metric-icon--crystal')).toHaveAttribute('src', /reactor-crystal\.webp/);
+});
+
+test('planned pulls quick calculator explains empty input and crystal shortfall', async ({page}) => {
+    await page.goto('/calculator');
+    const form = page.locator('[data-planner-form]');
+    const pulls = form.locator('input[name="pulls"]');
+    const output = form.locator('[data-quick-output]');
+    await expect(form.locator('label[for="planner-pulls"]')).toContainText('Сколько откровений планируете (необязательно)');
+    await expect(pulls).toHaveValue('');
+    await expect(pulls).toHaveAttribute('placeholder', 'Например, 10');
+    await expect(pulls).not.toHaveAttribute('required', '');
+    await expect(output).toContainText('Укажите число откровений');
+    await pulls.fill('10');
+    await expect(output).toContainText('Нужно ещё');
+    await expect(output).toContainText('Reactor Crystals');
+    await pulls.fill('');
+    await expect(output).toContainText('Укажите число откровений');
+    await form.locator('input[name="crystals"]').fill('1600');
+    await pulls.fill('10');
+    await expect(output).toContainText('У вас хватает ресурсов для запланированных откровений');
+    await pulls.fill('20');
+    await expect(output).toContainText('Нужно ещё');
+    await expect(output).toContainText('Reactor Crystals');
+    await pulls.fill('');
+    await form.getByRole('button', {name: 'Сохранить цель'}).click();
+    await expect(form.locator('[data-planner-status]')).toContainText('Цель сохранена');
+});
+
+test('odds estimator shows any 5-star and featured chances for available pulls', async ({page}) => {
+    await page.goto('/calculator');
+    const form = page.locator('[data-planner-form]');
+    const odds = form.locator('.planner-odds');
+    await expect(odds).toContainText('Оценщик шансов');
+    await expect(odds).toContainText('за 0 откровений');
+    await expect(odds.locator('.planner-odds-value')).toHaveText(['0%', '0%']);
+    await form.locator('input[name="crystals"]').fill('1600');
+    await expect(odds).toContainText('за 10 откровений');
+    await expect(odds.locator('.planner-odds-value')).toHaveText(['7,7%', '3,9%']);
+    await expect(odds).toContainText('включая стандартных');
+    await expect(odds).toContainText('награда баннера');
+    await form.locator('input[name="banner"][value="standard_weapon"]').check();
+    await expect(odds.locator('.planner-odds-value')).toHaveText(['7,7%']);
+    await expect(odds).toContainText('любая награда 5★');
+    await form.locator('input[name="banner"][value="limited_character"]').check();
+    await form.locator('input[name="tickets"]').fill('1');
+    await form.locator('input[name="manualPity"]').fill('99');
+    await expect(odds.locator('.planner-odds-value')).toHaveText(['100%', '100%']);
+});
+
+test('banner slider shows four banners and navigates with arrows', async ({page}) => {
+    await page.setViewportSize({width: 1440, height: 900});
+    await page.goto('/calculator');
+    const panel = page.locator('.planner-panel');
+    await expect(panel.locator('.planner-banner')).toHaveCount(4);
+    const track = panel.locator('[data-planner-banner-track]');
+    const prev = panel.locator('[data-planner-banner-prev]');
+    const next = panel.locator('[data-planner-banner-next]');
+    await expect(prev).toBeDisabled();
+    await expect(next).toBeEnabled();
+    await next.click();
+    await expect.poll(() => track.evaluate(el => Math.round(el.scrollLeft))).toBeGreaterThan(40);
+    await expect(prev).toBeEnabled();
+    await expect(next).toBeDisabled();
+    await prev.click();
+    await expect.poll(() => track.evaluate(el => Math.round(el.scrollLeft))).toBeLessThan(4);
+});
+
+test('banner slider supports mouse drag without changing the selected banner', async ({page}) => {
+    await page.setViewportSize({width: 1440, height: 900});
+    await page.goto('/calculator');
+    const track = page.locator('[data-planner-banner-track]');
+    const box = await track.boundingBox();
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width - 40, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 60, y, {steps: 12});
+    await page.mouse.up();
+    await expect.poll(() => track.evaluate(el => Math.round(el.scrollLeft))).toBeGreaterThan(40);
+    await expect(page.locator('input[name="banner"][value="limited_character"]')).toBeChecked();
 });
 
 for (const width of [320, 390, 1440]) {
@@ -29,10 +144,9 @@ for (const width of [320, 390, 1440]) {
         await page.setViewportSize({width, height: 900});
         await page.goto('/calculator');
         const panel = page.locator('.planner-panel');
-        await expect(panel.locator('.planner-banner')).toHaveCount(5);
+        await expect(panel.locator('.planner-banner')).toHaveCount(4);
         await panel.locator('input[name="banner"][value="standard_weapon"]').check();
         await expect(panel.locator('.planner-soft-note')).toContainText('66');
-        await panel.locator('select[name="pityMode"]').selectOption('manual');
         await expect(panel.locator('input[name="manualPity"]')).toHaveAttribute('max', '79');
         const dimensions = await panel.evaluate(element => ({
             panel: element.scrollWidth,

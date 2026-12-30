@@ -1,6 +1,8 @@
 export const MAP_FOUND_KEY = 'silverpass-map-found';
+export const MAP_CHANGES_KEY = 'silverpass-map-changes';
 export const MAP_PROGRESS_FORMAT = 'silverpass-map-progress';
 const MAX_MARKERS = 5000;
+const MAX_MAP_CHANGES = 10000;
 const MAX_PROGRESS_BYTES = 250000;
 
 function normalizeMarkerId(value) {
@@ -13,6 +15,24 @@ function normalizeMarkerId(value) {
 export function normalizeStoredFound(value) {
     if (!Array.isArray(value)) return [];
     return [...new Set(value.map(normalizeMarkerId).filter(id => id !== null))].slice(0, MAX_MARKERS);
+}
+
+export function normalizeMapChanges(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+    const changes = new Map();
+    for (const [rawId, rawChange] of Object.entries(value)) {
+        const id = normalizeMarkerId(rawId);
+        if (!id || !rawChange || typeof rawChange !== 'object' || Array.isArray(rawChange)) continue;
+        const {found, at} = rawChange;
+        if (typeof found !== 'boolean' || typeof at !== 'number' || !Number.isFinite(at) || at < 0) continue;
+        const previous = changes.get(id);
+        if (!previous || at > previous.at) changes.set(id, {found, at: Math.trunc(at)});
+    }
+    const newest = [...changes.entries()]
+        .sort((a, b) => b[1].at - a[1].at)
+        .slice(0, MAX_MAP_CHANGES)
+        .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+    return Object.fromEntries(newest);
 }
 
 export function parseFound(raw) {
