@@ -42,7 +42,7 @@ if (calculator && !calculator.matches('[data-planner-form]')) {
         const needed = Math.max(0, total - crystals.valueAsNumber);
         calculator.querySelector('output').textContent = needed === 0
             ? 'У вас хватает ресурсов для запланированных откровений.'
-            : `Нужно ещё ${needed.toLocaleString('ru-RU')} Reactor Crystals.`;
+            : `Нужно ещё ${needed.toLocaleString('ru-RU')} кристаллов реактора.`;
     }, {signal});
 }
 

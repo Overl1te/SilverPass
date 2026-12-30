@@ -2,7 +2,7 @@
 @section('title', 'Калькулятор откровений')
 @section('description', 'Спланируйте откровения, проверьте прогресс гаранта и узнайте, сколько ресурсов нужно накопить.')
 @section('seo_title', 'Калькулятор круток Silver Palace — расчёт откровений')
-@section('seo_description', 'Калькулятор круток Silver Palace: узнайте, сколько Reactor Crystals понадобится для откровений, которые игроки также называют молитвами.')
+@section('seo_description', 'Калькулятор круток Silver Palace: узнайте, сколько кристаллов реактора понадобится для откровений, которые игроки также называют молитвами.')
 @section('tool')
 @php
     $banners = [
@@ -55,7 +55,7 @@
                             </label>
                         @endforeach
                     </div>
-                    <p class="planner-banner-note" data-planner-banner-note>Гарант на 100-м откровении. Выстрелы: Judgement Shots.</p>
+                    <p class="planner-banner-note" data-planner-banner-note>Гарант на 100-м откровении. Валюта: выстрелы суждения.</p>
                 </fieldset>
 
                 <fieldset class="planner-card">
@@ -63,7 +63,7 @@
                     <p class="planner-card-title" aria-hidden="true"><span class="planner-step">1</span>Что у вас есть</p>
                     <div class="planner-grid">
                         <div class="planner-field">
-                            <label for="planner-crystals">Reactor Crystals</label>
+                            <label for="planner-crystals">Кристаллы реактора</label>
                             <div class="planner-input">
                                 <img class="planner-game-icon" src="{{ asset('images/items/reactor-crystal.webp') }}" alt="" width="22" height="22">
                                 <input id="planner-crystals" type="number" name="crystals" min="0" max="1000000000" step="1" value="0" required>
@@ -72,7 +72,7 @@
                             </div>
                         </div>
                         <div class="planner-field">
-                            <label for="planner-tickets"><span data-planner-ticket-label>Judgement Shots</span></label>
+                            <label for="planner-tickets"><span data-planner-ticket-label>Выстрелы суждения</span></label>
                             <div class="planner-input">
                                 <img class="planner-game-icon" data-planner-shot-icon src="{{ asset('images/items/judgement-shot.webp') }}" alt="" width="22" height="22">
                                 <input id="planner-tickets" type="number" name="tickets" min="0" max="1000000" step="1" value="0" required>
