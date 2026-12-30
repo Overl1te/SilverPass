@@ -227,6 +227,10 @@ button { cursor: pointer; }
 .timeline-controls button:hover { background: var(--panel); border-color: var(--gold); }
 .timeline-scroll { display: flex; overflow: auto; background: #171e31; scrollbar-color: #7d8295 #19202f; overscroll-behavior-inline: contain; }
 .timeline-scroll:focus-visible { outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) {
+    .timeline-chart { cursor: grab; user-select: none; }
+}
+.timeline-scroll.is-dragging, .timeline-scroll.is-dragging .timeline-chart, .timeline-scroll.is-dragging .timeline-event { cursor: grabbing; user-select: none; }
 .timeline-scroll:has(.timeline-chart) { container-type: size; }
 .timeline-chart { --timeline-day: 40px; --timeline-start: clamp(43px, 13cqh, 83px); --timeline-step: max(42px, min(56px, calc((100cqh - var(--timeline-start) - 4px) / max(1, var(--track-count))))); min-height: calc(var(--timeline-start) + var(--track-count) * var(--timeline-step) + 4px); position: relative; isolation: isolate; flex: none; width: calc(var(--day-count) * var(--timeline-day)); }
 .timeline-days { position: absolute; inset: 0; display: flex; }
