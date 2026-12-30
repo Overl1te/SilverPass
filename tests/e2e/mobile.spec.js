@@ -186,6 +186,17 @@ test.describe('Mobile SilverPass', () => {
         await expect.poll(async () => (await getScroll()).top).toBeGreaterThan(beforeVertical.top + 20);
         await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 
+        // A tap during a Chromium touch fling stops native momentum rather than clicking.
+        // Confirm that both axes have settled before testing a separate menu tap.
+        let previous = await getScroll();
+        let stable = 0;
+        await expect.poll(async () => {
+            const position = await getScroll();
+            stable = Math.abs(position.top - previous.top) < 1 && Math.abs(position.left - previous.left) < 1 ? stable + 1 : 0;
+            previous = position;
+            return stable;
+        }, { intervals: [100], timeout: 5000 }).toBeGreaterThanOrEqual(4);
+        await expect(toggle).toBeInViewport();
         await toggle.tap();
         await expect(toggle).toHaveAttribute('aria-expanded', 'true');
         await toggle.tap();
