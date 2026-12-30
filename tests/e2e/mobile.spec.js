@@ -169,6 +169,10 @@ test.describe('Mobile SilverPass', () => {
             if (width <= 640) {
                 expect(Math.floor(box.width / day.width)).toBeGreaterThanOrEqual(width === 320 ? 11 : 13);
                 expect(row.height).toBe(28);
+                const rowSpacing = await page.locator('.timeline-track').nth(1).evaluate(element => element.offsetTop - element.previousElementSibling.offsetTop);
+                expect(rowSpacing).toBe(32);
+                // The user's actual concern is information density, not only smaller CSS values.
+                expect(Math.floor((box.height - 40) / rowSpacing)).toBeGreaterThanOrEqual(17);
                 expect(box.height).toBeGreaterThanOrEqual(600);
                 expect((await page.locator('.timeline-controls').boundingBox()).height).toBeLessThanOrEqual(48);
                 await expect(page.locator('.timeline-time-short')).toBeVisible();
