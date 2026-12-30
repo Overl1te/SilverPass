@@ -232,23 +232,31 @@ if (sidebar && navigationToggle) {
 
     navigationToggle.addEventListener('click', () => setOpen(!isOpen()), { signal });
     sidebarBackdrop?.addEventListener('click', () => { if (isOpen()) setOpen(false); }, { signal });
-    // Touch taps on a narrow map backdrop may not synthesize a click.
+    // Chromium can target HTML rather than the backdrop at the edge of a touch viewport.
+    // Check the actual hit point while the drawer is open, including those retargeted taps.
     let backdropTouch = null;
-    sidebarBackdrop?.addEventListener('pointerdown', (event) => {
-        if (event.pointerType === 'touch' && event.isPrimary && isOpen()) {
+    const hitsBackdrop = (event) => sidebarBackdrop && (
+        sidebarBackdrop.contains(event.target) ||
+        (event.target === document.documentElement && document.elementFromPoint(event.clientX, event.clientY) === sidebarBackdrop)
+    );
+    document.addEventListener('pointerdown', (event) => {
+        if (event.pointerType === 'touch' && event.isPrimary && isOpen() && hitsBackdrop(event)) {
             backdropTouch = { id: event.pointerId, x: event.clientX, y: event.clientY };
         }
-    }, { signal });
-    sidebarBackdrop?.addEventListener('pointercancel', () => { backdropTouch = null; }, { signal });
-    sidebarBackdrop?.addEventListener('pointerup', (event) => {
+    }, { capture: true, signal });
+    document.addEventListener('pointercancel', (event) => {
+        if (backdropTouch?.id === event.pointerId) backdropTouch = null;
+    }, { capture: true, signal });
+    document.addEventListener('pointerup', (event) => {
+        if (backdropTouch?.id !== event.pointerId) return;
         const touch = backdropTouch;
         backdropTouch = null;
-        if (!touch || event.pointerId !== touch.id || !isOpen()) return;
+        if (!isOpen() || !hitsBackdrop(event)) return;
         if (Math.hypot(event.clientX - touch.x, event.clientY - touch.y) > dragThreshold) return;
         event.preventDefault();
         suppressClickUntil = performance.now() + 350;
         setOpen(false);
-    }, { signal });
+    }, { capture: true, signal });
     sidebar.addEventListener('click', (event) => {
         if (isOpen() && event.target.closest('a[href], [data-global-search-open]')) setOpen(false);
     }, { signal });
