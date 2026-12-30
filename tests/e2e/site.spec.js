@@ -167,6 +167,54 @@ test('timeline preserves the visual calendar and shows current event details', a
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 
+test('timeline can be dragged horizontally with a mouse without opening events', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-30T12:00:00Z'));
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/timeline');
+    const denyCookies = page.locator('[data-cookie-notice]').getByRole('button', { name: 'Только необходимые' });
+    if (await denyCookies.isVisible().catch(() => false)) await denyCookies.click();
+
+    const calendar = page.locator('.timeline-scroll');
+    const event = page.locator('.timeline-slot--version .timeline-event').first();
+    const dialog = page.locator('.timeline-dialog[open]');
+    await expect(event).toBeVisible();
+    await page.getByRole('button', { name: 'Сегодня', exact: true }).click();
+
+    // Start the drag on the visible portion of a real event, not only empty grid space.
+    const gridBox = await calendar.boundingBox();
+    const eventBox = await event.boundingBox();
+    const x = Math.floor(Math.min(gridBox.x + gridBox.width - 30, eventBox.x + eventBox.width - 10));
+    const y = Math.floor(eventBox.y + eventBox.height / 2);
+    expect(await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('.timeline-event'), { x, y })).toBe(true);
+    const scrollLeft = () => calendar.evaluate(element => element.scrollLeft);
+    const before = await scrollLeft();
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 180, y, { steps: 12 });
+    await expect(calendar).toHaveClass(/is-dragging/);
+    await page.mouse.up();
+    await expect.poll(scrollLeft).toBeGreaterThanOrEqual(before + 175);
+    await expect(calendar).not.toHaveClass(/is-dragging/);
+    await expect(dialog).toHaveCount(0);
+
+    const after = await scrollLeft();
+    await page.mouse.move(x - 180, gridBox.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(x - 50, gridBox.y + 20, { steps: 10 });
+    await page.mouse.up();
+    await expect.poll(scrollLeft).toBeLessThanOrEqual(after - 125);
+    await expect(dialog).toHaveCount(0);
+
+    // Normal clicks and keyboard activation still open the event dialog.
+    await event.click();
+    await expect(dialog).toBeVisible();
+    await page.getByRole('button', { name: 'Закрыть', exact: true }).click();
+    await event.focus();
+    await event.press('Enter');
+    await expect(dialog).toBeVisible();
+    await page.getByRole('button', { name: 'Закрыть', exact: true }).click();
+});
+
 test('the timeline omits its footer without removing it from other pages', async ({ page }) => {
     await page.goto('/timeline');
     await expect(page.locator('.site-footer')).toBeHidden();

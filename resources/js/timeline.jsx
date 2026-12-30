@@ -172,6 +172,80 @@ export default function Timeline({ events }) {
         return () => viewport.removeEventListener('wheel', onWheel);
     }, []);
 
+    useEffect(() => {
+        const viewport = scroller.current;
+        if (!viewport) return;
+        let drag = null;
+        let suppressClick = false;
+
+        function finishDrag(event) {
+            if (!drag || (event?.pointerId !== undefined && event.pointerId !== drag.id)) return;
+            const id = drag.id;
+            drag = null;
+            viewport.classList.remove('is-dragging');
+            if (viewport.hasPointerCapture(id)) viewport.releasePointerCapture(id);
+        }
+
+        function onPointerDown(event) {
+            if (!event.isPrimary) return;
+            finishDrag();
+            suppressClick = false;
+            // Keep native touch scrolling and the scrollbar behaviour unchanged.
+            if (event.pointerType !== 'mouse' || event.button !== 0
+                || !event.target.closest('.timeline-chart')) return;
+            drag = { id: event.pointerId, x: event.clientX, y: event.clientY, left: viewport.scrollLeft, active: false };
+        }
+
+        function onPointerMove(event) {
+            if (!drag || drag.id !== event.pointerId) return;
+            if (!(event.buttons & 1)) {
+                finishDrag(event);
+                return;
+            }
+            const dx = event.clientX - drag.x;
+            const dy = event.clientY - drag.y;
+            if (!drag.active) {
+                if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+                if (Math.abs(dx) < Math.abs(dy)) {
+                    finishDrag(event);
+                    return;
+                }
+                drag.active = true;
+                suppressClick = true;
+                viewport.classList.add('is-dragging');
+                viewport.setPointerCapture(event.pointerId);
+            }
+            event.preventDefault();
+            viewport.scrollLeft = drag.left - dx;
+        }
+
+        function onClick(event) {
+            if (!suppressClick || event.detail === 0) return;
+            // A drag started on an event button must not open its detail dialog.
+            suppressClick = false;
+            event.preventDefault();
+            event.stopPropagation();
+        }
+
+        viewport.addEventListener('pointerdown', onPointerDown);
+        viewport.addEventListener('lostpointercapture', finishDrag);
+        viewport.addEventListener('click', onClick, true);
+        window.addEventListener('pointermove', onPointerMove, { passive: false });
+        window.addEventListener('pointerup', finishDrag);
+        window.addEventListener('pointercancel', finishDrag);
+        window.addEventListener('blur', finishDrag);
+        return () => {
+            finishDrag();
+            viewport.removeEventListener('pointerdown', onPointerDown);
+            viewport.removeEventListener('lostpointercapture', finishDrag);
+            viewport.removeEventListener('click', onClick, true);
+            window.removeEventListener('pointermove', onPointerMove);
+            window.removeEventListener('pointerup', finishDrag);
+            window.removeEventListener('pointercancel', finishDrag);
+            window.removeEventListener('blur', finishDrag);
+        };
+    }, []);
+
     useLayoutEffect(() => {
         if (selected && detailDialog.current && !detailDialog.current.open) {
             detailDialog.current.showModal();
