@@ -16,7 +16,7 @@ test.describe('SilverPass smoke', () => {
         await page.fill('input[name="crystals"]', '100');
         await page.fill('input[name="cost"]', '200');
         await page.click('[data-pull-calculator] button[type="submit"]');
-        await expect(page.locator('[data-pull-calculator] output')).toHaveText('Нужно ещё 500 Reactor Crystals.');
+        await expect(page.locator('[data-pull-calculator] output')).toHaveText('Нужно ещё 500 кристаллов реактора.');
     });
 
     test('character catalog filters characters and opens a case dialog', async ({ page }) => {

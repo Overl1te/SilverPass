@@ -124,10 +124,10 @@ export function initializePlanner(signal) {
 
     const range = (min, max) => min === max ? number.format(min) : `${number.format(min)}–${number.format(max)}`;
     const ticketLabels = {
-        limited_character: 'Judgement Shots',
-        limited_weapon: 'Deduction Shots',
-        standard: 'Simulation Shots',
-        standard_weapon: 'Simulation Shots',
+        limited_character: 'Выстрелы суждения',
+        limited_weapon: 'Выстрелы дедукции',
+        standard: 'Выстрелы симуляции',
+        standard_weapon: 'Выстрелы симуляции',
     };
     const ticketLabel = form.querySelector('[data-planner-ticket-label]');
     const resetNote = form.querySelector('[data-planner-reset-note]');
@@ -139,7 +139,7 @@ export function initializePlanner(signal) {
         const shotIcon = currentShotIcon();
         if (shotIcon) form.querySelectorAll('[data-planner-shot-icon]').forEach(icon => { icon.src = shotIcon; });
         ticketLabel.textContent = ticketLabels[fields.banner.value];
-        if (bannerNote) bannerNote.textContent = `Гарант на ${limit}-м откровении. Выстрелы: ${ticketLabels[fields.banner.value]}.`;
+        if (bannerNote) bannerNote.textContent = `Гарант на ${limit}-м откровении. Валюта: ${ticketLabels[fields.banner.value].toLowerCase()}.`;
         if (limitNode) limitNode.textContent = String(limit);
         resetNote.textContent = fields.banner.value.startsWith('limited_')
             ? 'Считайте откровения после получения последней эксклюзивной награды этого типа.'
@@ -431,7 +431,7 @@ export function initializePlanner(signal) {
         } else if (quick.needed === 0) {
             quickOutput.textContent = 'У вас хватает ресурсов для запланированных откровений.';
         } else {
-            quickOutput.textContent = `Нужно ещё ${number.format(quick.needed)} Reactor Crystals.`;
+            quickOutput.textContent = `Нужно ещё ${number.format(quick.needed)} кристаллов реактора.`;
         }
     };
 
