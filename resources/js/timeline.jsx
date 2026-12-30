@@ -133,6 +133,25 @@ export default function Timeline({ events }) {
     useLayoutEffect(goToToday, [timeZone]);
 
     useEffect(() => {
+        const viewport = scroller.current;
+        if (!viewport || !window.ResizeObserver) return;
+        let width = viewport.clientWidth;
+        let column = dayWidth();
+        const observer = new ResizeObserver(() => {
+            const nextWidth = viewport.clientWidth;
+            const nextColumn = dayWidth();
+            if (width && column && nextWidth && nextColumn && (width !== nextWidth || column !== nextColumn)) {
+                const center = (viewport.scrollLeft + width / 2) / column;
+                viewport.scrollLeft = center * nextColumn - nextWidth / 2;
+            }
+            width = nextWidth;
+            column = nextColumn;
+        });
+        observer.observe(viewport);
+        return () => observer.disconnect();
+    }, []);
+
+    useEffect(() => {
         const timer = setInterval(() => setNow(Date.now()), 1000);
         return () => clearInterval(timer);
     }, []);
@@ -142,6 +161,8 @@ export default function Timeline({ events }) {
         if (!viewport) return;
         function onWheel(event) {
             if (event.ctrlKey || event.shiftKey || !event.deltaY || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+            // With tall tracks, keep native vertical scrolling. Horizontal touch gestures stay native.
+            if (viewport.scrollHeight > viewport.clientHeight + 1) return;
             const before = viewport.scrollLeft;
             const multiplier = event.deltaMode === 1 ? 40 : event.deltaMode === 2 ? viewport.clientWidth : 1;
             viewport.scrollLeft += event.deltaY * multiplier;

@@ -134,7 +134,7 @@ if (sidebar && navigationToggle) {
             if (event.target.closest?.('.site-sidebar') && !event.target.closest?.('.sidebar-toggle')) startSwipe(event, 'close');
             return;
         }
-        if (event.target.closest?.(interactiveSelector)) return;
+        if (event.target.closest?.(interactiveSelector) || event.target.closest?.('.timeline-scroll')) return;
         const swipeZone = document.querySelector('#interactive-map') ? 30 : innerWidth / 2;
         if (event.clientX <= swipeZone) {
             startSwipe(event, 'open');

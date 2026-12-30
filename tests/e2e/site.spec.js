@@ -145,6 +145,7 @@ test('timeline version entries render without the removed synthetic city backdro
     await page.goto('/timeline');
     const event = page.locator('.timeline-slot--version .timeline-event').first();
     await expect(event).toBeAttached();
+    await expect(page.locator('.site-footer')).toBeHidden();
     await expect.poll(() => event.evaluate(element => getComputedStyle(element, '::before').backgroundImage)).toBe('none');
     await event.click();
     await expect(page.locator('.timeline-dialog[open] h2')).toBeVisible();
@@ -164,6 +165,17 @@ test('timeline preserves the visual calendar and shows current event details', a
     await page.getByRole('button', {name: 'Закрыть', exact:true}).click();
     await expect(page.locator('.timeline-dialog[open]')).toHaveCount(0);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
+test('the timeline omits its footer without removing it from other pages', async ({ page }) => {
+    await page.goto('/timeline');
+    await expect(page.locator('.site-footer')).toBeHidden();
+    await page.locator('.site-nav a', {hasText:'Калькулятор'}).click();
+    await expect(page).toHaveURL(/\/calculator$/);
+    await expect(page.locator('.site-footer')).toBeVisible();
+    await page.locator('.site-nav a', {hasText:'Лента событий'}).click();
+    await expect(page).toHaveURL(/\/timeline$/);
+    await expect(page.locator('.site-footer')).toBeHidden();
 });
 
 test('Metrika tag is absent until explicit consent and stays off after revocation', async ({}, testInfo) => {
