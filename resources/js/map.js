@@ -122,18 +122,35 @@ if (root && !root.dataset.initialized) {
     };
     const panel = root.querySelector('#map-filter-panel');
     const panelToggle = el('panel-toggle');
-    function setPanelOpen(open) {
-        panel.hidden = !open;
-        panelToggle.setAttribute('aria-expanded', String(open));
-        panelToggle.classList.toggle('is-open', open);
-        if (!open) panelToggle.focus();
-    }
-    panelToggle.addEventListener('click', () => setPanelOpen(panel.hidden));
-    el('panel-close').addEventListener('click', () => setPanelOpen(false));
-    const initiallyOpen = !matchMedia('(max-width: 800px)').matches;
-    panel.hidden = !initiallyOpen;
-    panelToggle.setAttribute('aria-expanded', String(initiallyOpen));
-    panelToggle.classList.toggle('is-open', initiallyOpen);
+    const panelBackdrop = el('panel-backdrop');
+    const mobilePanel = matchMedia('(max-width: 800px)');
+    let panelOpen = !mobilePanel.matches;
+    const applyPanelState = ({ focusToggle = false } = {}) => {
+        panel.classList.toggle('is-open', panelOpen);
+        panelBackdrop?.classList.toggle('is-open', panelOpen);
+        if (mobilePanel.matches) panel.hidden = false;
+        else panel.hidden = !panelOpen;
+        panelToggle.setAttribute('aria-expanded', String(panelOpen));
+        panelToggle.classList.toggle('is-open', panelOpen);
+        if (focusToggle && !panelOpen) panelToggle.focus();
+    };
+    const setPanelOpen = (open, options) => {
+        panelOpen = open;
+        applyPanelState(options);
+    };
+    panelToggle.addEventListener('click', () => setPanelOpen(!panelOpen));
+    el('panel-close').addEventListener('click', () => setPanelOpen(false, { focusToggle: true }));
+    panelBackdrop?.addEventListener('click', () => setPanelOpen(false, { focusToggle: true }));
+    document.addEventListener('keydown', (event) => {
+        if (!root.isConnected || !mobilePanel.matches || !panelOpen || event.key !== 'Escape') return;
+        setPanelOpen(false, { focusToggle: true });
+    });
+    mobilePanel.addEventListener('change', () => {
+        if (!root.isConnected) return;
+        panelOpen = !mobilePanel.matches;
+        applyPanelState();
+    });
+    applyPanelState();
     const detail = el('detail');
     function openMenu(button, points) {
         detail.hidden = false;

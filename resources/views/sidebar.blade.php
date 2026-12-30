@@ -13,10 +13,13 @@
         ['settings', ['settings'], 'Настройки', 'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6'],
     ];
 @endphp
+<script>document.body.classList.add('sidebar-enhanced');</script>
+<button type="button" class="sidebar-toggle" aria-controls="site-navigation" aria-expanded="false" aria-label="Открыть меню" data-nav-toggle hidden>
+    <span class="sidebar-toggle-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+</button>
 <aside class="site-sidebar" aria-label="Боковая панель">
     <div class="sidebar-top">
         <a class="wordmark" href="{{ route('home') }}" aria-label="SilverPass — главная"><img class="brand-icon" src="{{ asset('images/silverpass.svg') }}" alt="" width="160" height="28"></a>
-        <button type="button" class="sidebar-toggle" aria-controls="site-navigation" aria-expanded="false" data-nav-toggle hidden><span aria-hidden="true">☰</span> Меню</button>
     </div>
     <nav id="site-navigation" class="site-nav" aria-label="Основная навигация">
         @foreach($navigation as [$route, $activeRoutes, $label, $icon])
@@ -43,3 +46,4 @@
     <button type="button" class="sidebar-collapse" data-sidebar-collapse aria-pressed="false" aria-label="Свернуть боковую панель" title="Свернуть боковую панель"><span aria-hidden="true">‹</span></button>
     <p class="sidebar-caption">Фанатский архив Silver Palace</p>
 </aside>
+<button type="button" class="sidebar-backdrop" data-sidebar-backdrop tabindex="-1" aria-label="Закрыть меню"></button>
