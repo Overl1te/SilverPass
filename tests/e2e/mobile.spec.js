@@ -141,6 +141,57 @@ test.describe('Mobile SilverPass', () => {
         await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     });
 
+    test('the original event calendar fills narrow screens and can be panned in both directions', async ({ page, context }) => {
+        await page.clock.setFixedTime(new Date('2026-12-30T12:00:00Z'));
+        await page.setViewportSize({ width: 320, height: 740 });
+        await page.goto('/timeline');
+        const dismiss = page.locator('[data-cookie-notice]').getByRole('button', { name: 'Только необходимые' });
+        if (await dismiss.isVisible().catch(() => false)) await dismiss.tap();
+
+        const scroller = page.locator('.timeline-scroll');
+        const today = page.getByRole('button', { name: 'Сегодня', exact: true });
+        const toggle = page.locator('[data-nav-toggle]');
+        await expect(scroller).toBeVisible();
+        await expect(page.locator('.site-footer')).toBeHidden();
+        await expect(page.locator('.timeline-chart')).toHaveCount(1);
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+        for (const width of [320, 390, 820]) {
+            await page.setViewportSize({ width, height: 740 });
+            await expect.poll(async () => Math.round((await scroller.boundingBox()).width)).toBe(width);
+            const box = await scroller.boundingBox();
+            expect(box.height).toBeGreaterThan(400);
+            expect(box.y + box.height).toBeLessThanOrEqual(741);
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+            expect((await today.boundingBox()).height).toBeGreaterThanOrEqual(44);
+        }
+
+        await page.setViewportSize({ width: 320, height: 740 });
+        await today.tap();
+        const getScroll = () => scroller.evaluate(element => ({ left: element.scrollLeft, top: element.scrollTop }));
+        const initial = await getScroll();
+        const client = await context.newCDPSession(page);
+        const box = await scroller.boundingBox();
+        await touchSwipe(client, page, 78, 250, box.y + 48);
+        await expect.poll(async () => (await getScroll()).left).toBeLessThan(initial.left - 20);
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+        const beforeVertical = await getScroll();
+        await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 180, y: box.y + 320, id: 1 }] });
+        for (let step = 1; step <= 8; step += 1) {
+            await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 180, y: box.y + 320 - step * 26, id: 1 }] });
+            await page.waitForTimeout(16);
+        }
+        await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await expect.poll(async () => (await getScroll()).top).toBeGreaterThan(beforeVertical.top + 20);
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+        await toggle.tap();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await toggle.tap();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    });
+
     test('navigation, exact stat controls and collection stay usable on a narrow touch viewport', async ({ page, context }) => {
         await page.goto('/database/characters');
         const menu = page.locator('[data-nav-toggle]');
