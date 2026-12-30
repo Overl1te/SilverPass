@@ -141,7 +141,9 @@ test('interactive map offers contextual help without replacing map filters', asy
 });
 
 test('timeline version entries render without the removed synthetic city backdrop', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-30T12:00:00Z'));
     await page.goto('/timeline');
+    await page.getByRole('button', {name:'Календарь', exact:true}).click();
     const event = page.locator('.timeline-slot--version .timeline-event').first();
     await expect(event).toBeAttached();
     await expect.poll(() => event.evaluate(element => getComputedStyle(element, '::before').backgroundImage)).toBe('none');
@@ -149,6 +151,27 @@ test('timeline version entries render without the removed synthetic city backdro
     await expect(page.locator('.timeline-dialog[open] h2')).toBeVisible();
 });
 
+
+test('timeline cards filter by category and show region-specific event details', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-30T12:00:00Z'));
+    await page.setViewportSize({width: 360, height: 800});
+    await page.goto('/timeline');
+    await expect(page.getByRole('heading', {name:'Сейчас в игре'})).toBeVisible();
+    await page.getByLabel('Поиск', {exact:true}).fill('Путеводитель по вылазкам');
+    await expect(page.getByRole('heading', {name:'Путеводитель по вылазкам',exact:true})).toBeVisible();
+    await page.getByRole('button', {name:'Подробнее: Путеводитель по вылазкам',exact:true}).click();
+    await expect(page.locator('.timeline-dialog[open]')).toContainText('04:00 (сервер)');
+    await expect(page.locator('.timeline-dialog[open]')).toContainText('14 янв.');
+    await expect(page.locator('.timeline-dialog[open]')).toContainText('7 января');
+    await page.getByRole('button', {name:'Закрыть',exact:true}).last().click();
+    await expect(page.locator('.timeline-dialog[open]')).toHaveCount(0);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    await page.getByLabel('Поиск',{exact:true}).fill('Twitch Drops');
+    await expect(page.getByRole('heading',{name:'Twitch Drops',exact:true})).toBeVisible();
+    await page.getByRole('button',{name:'Календарь',exact:true}).click();
+    await expect(page.locator('.timeline-event').first()).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
 
 test('Metrika tag is absent until explicit consent and stays off after revocation', async ({}, testInfo) => {
     // Use the real local Laravel application through a loopback-only browser alias.
@@ -245,3 +268,4 @@ test('official activation link has readable contrast in normal, hover and keyboa
     await expect.poll(() => activation.evaluate(element => element.matches(':focus-visible'))).toBe(true);
     expect(await contrast()).toBeGreaterThanOrEqual(4.5);
 });
+
