@@ -140,37 +140,37 @@ test('map remembers selected categories, hide-found and a completely empty selec
     const hideFound = page.getByRole('checkbox', {name: 'Скрыть найденные', exact: true});
     const basic = page.locator('.map-category-card[data-name="обычный"]');
     const fine = page.locator('.map-category-card[data-name="изысканный"]');
-    await expect(total).toHaveText('6 / 34');
+    await expect(total).toHaveText('6 / 35');
     await all.click();
-    await expect(total).toHaveText('0 / 34');
+    await expect(total).toHaveText('0 / 35');
     await expect(page.locator('.map-marker')).toHaveCount(0);
     await hideFound.check();
 
     await page.reload();
-    await expect(total).toHaveText('0 / 34');
+    await expect(total).toHaveText('0 / 35');
     await expect(all).toHaveText('Показать все');
     await expect(hideFound).toBeChecked();
     await expect(page.locator('.map-marker')).toHaveCount(0);
 
     await basic.click();
     await fine.click();
-    await expect(total).toHaveText('2 / 34');
+    await expect(total).toHaveText('2 / 35');
     await expect(basic.locator('input')).toBeChecked();
     await expect(fine.locator('input')).toBeChecked();
     await expect(page.locator('.map-marker').first()).toBeAttached();
     await page.goto('/guides');
     await page.goto('/map');
-    await expect(total).toHaveText('2 / 34');
+    await expect(total).toHaveText('2 / 35');
     await expect(basic.locator('input')).toBeChecked();
     await expect(fine.locator('input')).toBeChecked();
     await expect(hideFound).toBeChecked();
     await expect(page.locator('.map-category-card input:checked')).toHaveCount(2);
     await all.click();
     await all.click();
-    await expect(total).toHaveText('34 / 34');
+    await expect(total).toHaveText('35 / 35');
     await page.reload();
-    await expect(total).toHaveText('34 / 34');
-    await expect(page.locator('.map-category-card input:checked')).toHaveCount(34);
+    await expect(total).toHaveText('35 / 35');
+    await expect(page.locator('.map-category-card input:checked')).toHaveCount(35);
 });
 
 test('empty tracker import CTA has dark text on gold in every state and opens imports', async ({ page }) => {
@@ -325,15 +325,25 @@ test('material deep links temporarily select the category and navigation landmar
     await page.addInitScript(() => localStorage.setItem('silverpass-map-filter-preferences',JSON.stringify({categories:[5],hideFound:false})));
     await page.goto('/map?category=33');
     await dismissNotice(page);
-    await expect(page.locator('[data-map-filter-total]')).toHaveText('1 / 34');
+    await expect(page.locator('[data-map-filter-total]')).toHaveText('1 / 35');
     await expect(page.locator('.map-category-card').filter({hasText:'Жидкое серебро'}).locator('input')).toBeChecked();
-    await expect(page.locator('[data-map-progress]')).toContainText('3795');
+    await expect(page.locator('[data-map-progress]')).toContainText('3976');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('silverpass-map-filter-preferences')).categories)).toEqual([5]);
     await page.goto('/map?level=0&marker=5000011112704');
     const detail=page.locator('[data-map-detail]');
     await expect(detail).toContainText('Навигационный ориентир');
     await expect(detail.getByRole('button',{name:'Отметить найденным'})).toHaveCount(0);
     await page.goto('/map');
-    await expect(page.locator('[data-map-filter-total]')).toHaveText('1 / 34');
+    await expect(page.locator('[data-map-filter-total]')).toHaveText('1 / 35');
     await expect(page.locator('.map-category-card').filter({hasText:'Обычный'}).locator('input')).toBeChecked();
+});
+
+test('additional item crates open with verified loot, including underground points', async ({page})=>{
+    await page.goto('/map?level=1&marker=5000020031608');
+    await dismissNotice(page);
+    const detail=page.locator('[data-map-detail]');
+    await expect(detail).toContainText('Ящик с предметами');
+    await expect(detail.locator('.map-point-rewards')).toContainText('Простой овсяный батончик ×1');
+    await expect(detail.locator('.map-point-rewards')).toContainText(/Унции ×2\s?000/);
+    await expect(page.locator('[data-map-level-name]')).toContainText('Тороид');
 });

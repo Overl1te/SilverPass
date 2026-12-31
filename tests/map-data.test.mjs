@@ -81,7 +81,8 @@ test('nearest route respects distance, already found IDs, duplicates and limit',
 
 test('resource category links preserve saved preferences and liftways are not collectible', () => {
     assert.equal(parseMapParams('?category=33').category,33);
-    assert.equal(parseMapParams('?category=34').category,undefined);
+    assert.equal(parseMapParams('?category=34').category,34);
+    assert.equal(parseMapParams('?category=35').category,undefined);
     assert.equal(buildMapUrl('https://silverpass.site/map?category=33',{level:0, marker:null}),'/map?category=33&level=0');
     assert.equal(buildMapUrl('https://silverpass.site/map?category=33',{level:0,category:null}),'/map?level=0');
     assert.equal(isTrackableMapPoint(['a',30]),false);
