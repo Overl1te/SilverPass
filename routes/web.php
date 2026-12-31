@@ -26,7 +26,7 @@ Route::get('/sitemap.xml', function () {
     $baseUrl = rtrim(config('app.public_url'), '/');
     $staticRoutes = [
         'home', 'tracker.import', 'characters.index', 'tier-list', 'guides', 'promocodes',
-        'calculator', 'planner', 'map', 'timeline', 'banner-schedule', 'catalog.motives', 'catalog.agnisias', 'catalog.insights', 'catalog.catalysts', 'achievements', 'quests',
+        'calculator', 'planner', 'map', 'timeline', 'banner-schedule', 'catalog.motives', 'catalog.agnisias', 'catalog.insights', 'catalog.catalysts', 'catalog.gifts', 'achievements', 'quests',
     ];
     $urls = collect($staticRoutes)->mapWithKeys(fn (string $name): array => [$name => ['url' => $baseUrl.route($name, [], false), 'lastmod' => null]]);
     $urls->put('map', ['url' => $baseUrl.route('map', [], false), 'lastmod' => '2026-12-29']);
@@ -59,6 +59,7 @@ Route::get('/sitemap.xml', function () {
             'agnisia' => 'catalog.agnisias',
             'insight' => 'catalog.insights',
             'catalyst' => 'catalog.catalysts',
+            'gift' => 'catalog.gifts',
             default => null,
         };
         if ($indexName !== null && $lastmod !== null && $lastmod > ($urls[$indexName]['lastmod'] ?? '')) {
@@ -101,6 +102,7 @@ Route::get('/database/motives', fn (LibraryController $library) => $library->cat
 Route::get('/database/agnisias', fn (LibraryController $library) => $library->catalog('agnisia'))->name('catalog.agnisias');
 Route::get('/database/insights', fn (LibraryController $library) => $library->catalog('insight'))->name('catalog.insights');
 Route::get('/database/catalysts', fn (LibraryController $library) => $library->catalog('catalyst'))->name('catalog.catalysts');
+Route::get('/database/gifts', fn (LibraryController $library) => $library->catalog('gift'))->name('catalog.gifts');
 
 Route::redirect('/tracker', '/')->name('tracker');
 

@@ -1,0 +1,7 @@
+.gift-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:10px; padding:14px; margin-block:12px; background:#201e25; border:1px solid var(--line); border-radius:6px; }
+.gift-filters[hidden],.gift-catalog [hidden],[data-gift-empty][hidden] { display:none!important; }
+.gift-filters label { display:block; font-size:.8rem; color:var(--muted); margin-bottom:5px; }
+.gift-filters input,.gift-filters select { box-sizing:border-box; width:100%; min-height:44px; padding:8px; border:1px solid var(--line); background:#141d27; color:var(--ink); font:inherit; border-radius:4px; }
+.gift-filters p { grid-column:1/-1; margin:0; font-size:.85rem; }
+.gift-catalog .character-card .character-art { height:126px; display:grid; place-items:center; }
+.gift-catalog .character-card .character-art img { width:110px; height:110px; object-fit:contain; object-position:center; transform:none; }

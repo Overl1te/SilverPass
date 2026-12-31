@@ -10,7 +10,7 @@ class LibraryController extends Controller
 {
     public function catalog(string $type): View
     {
-        $titles = ['motive' => 'Мотивы', 'agnisia' => 'Инсигнии', 'insight' => 'Озарения', 'catalyst' => 'Катализаторы'];
+        $titles = ['motive' => 'Мотивы', 'agnisia' => 'Инсигнии', 'insight' => 'Озарения', 'catalyst' => 'Катализаторы', 'gift' => 'Подарки'];
         abort_unless(isset($titles[$type]), 404);
 
         $entries = DB::table('content_entries')->join('content_translations', 'content_entries.id', '=', 'content_translations.content_entry_id')
@@ -18,7 +18,9 @@ class LibraryController extends Controller
             ->where('content_translations.locale', 'ru')->orderBy('content_translations.title')
             ->get(['content_entries.slug', 'content_entries.cover_image', 'content_translations.title', 'content_translations.summary']);
 
-        return view('catalog', ['entries' => $entries, 'type' => $type, 'title' => $titles[$type]]);
+        $giftMetadata = $type === 'gift' ? \Illuminate\Support\Facades\File::json(database_path('seeders/data/gift-metadata.json')) : [];
+
+        return view('catalog', ['entries' => $entries, 'type' => $type, 'title' => $titles[$type], 'giftMetadata' => $giftMetadata]);
     }
 
     public function tierList(): View
