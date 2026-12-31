@@ -14,16 +14,18 @@ class SearchIndexController extends Controller
         'guide' => 'Гайд',
         'promo' => 'Промокод',
         'motive' => 'Мотив',
-        'agnisia' => 'Агнистия',
+        'agnisia' => 'Инсигния',
         'insight' => 'Озарение',
+        'catalyst' => 'Катализатор',
     ];
 
     public function __invoke(): JsonResponse
     {
-        $index = Cache::remember('search.index.v1', 300, function (): array {
+        $index = Cache::remember('search.index.v2', 300, function (): array {
             $pages = [
                 ['type' => 'page', 'typeLabel' => 'Раздел', 'title' => 'Трекер откровений', 'summary' => 'История круток, статистика, прогресс гаранта и синхронизация.', 'url' => route('home', [], false), 'keywords' => 'трекер крутки откровения история гарант статистика импорт'],
                 ['type' => 'page', 'typeLabel' => 'Раздел', 'title' => 'Персонажи', 'summary' => 'Каталог героев Silver Palace: резонанс, роль, редкость и навыки.', 'url' => route('characters.index', [], false), 'keywords' => 'персонажи герои каталог база данных'],
+                ['type' => 'page', 'typeLabel' => 'Раздел', 'title' => 'Катализаторы', 'summary' => 'Эффекты, получение и рекомендации по катализаторам.', 'url' => route('catalog.catalysts', [], false), 'keywords' => 'катализатор реактор тактическая атака'],
                 ['type' => 'page', 'typeLabel' => 'Раздел', 'title' => 'Тир-лист', 'summary' => 'Распределение персонажей по ролям и уровням.', 'url' => route('tier-list', [], false), 'keywords' => 'тир лист рейтинг мета'],
                 ['type' => 'page', 'typeLabel' => 'Раздел', 'title' => 'Калькулятор и планировщик накоплений', 'summary' => 'Расчёт Reactor Crystals и планирование цели на баннер.', 'url' => route('calculator', [], false), 'keywords' => 'калькулятор планировщик кристаллы крутки накопления'],
                 ['type' => 'page', 'typeLabel' => 'Раздел', 'title' => 'Планировщик материалов', 'summary' => 'Материалы повышения потенциала и навыков, общие запасы и оставшиеся унции.', 'url' => route('planner', [], false), 'keywords' => 'планировщик материалов прорывы потенциал навыки методы унции калькулятор'],

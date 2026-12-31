@@ -18,7 +18,7 @@ use Illuminate\Validation\Rule;
 
 class AdminController extends Controller
 {
-    private const TYPES = ['character', 'motive', 'agnisia', 'insight', 'equipment', 'item', 'event', 'banner', 'guide', 'promo', 'mechanic'];
+    private const TYPES = ['character', 'motive', 'agnisia', 'insight', 'catalyst', 'equipment', 'item', 'event', 'banner', 'guide', 'promo', 'mechanic'];
 
     public function sourceBanners()
     {

@@ -66,6 +66,11 @@ class RelatedContent
         return self::equipmentMentioned('insight', $body);
     }
 
+    public static function catalystsMentioned(string $body): Collection
+    {
+        return self::equipmentMentioned('catalyst', $body);
+    }
+
     private static function equipmentMentioned(string $type, string $body): Collection
     {
         if (trim($body) === '') {

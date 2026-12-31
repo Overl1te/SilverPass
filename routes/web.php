@@ -26,7 +26,7 @@ Route::get('/sitemap.xml', function () {
     $baseUrl = rtrim(config('app.public_url'), '/');
     $staticRoutes = [
         'home', 'tracker.import', 'characters.index', 'tier-list', 'guides', 'promocodes',
-        'calculator', 'planner', 'map', 'timeline', 'banner-schedule', 'catalog.motives', 'catalog.agnisias', 'catalog.insights',
+        'calculator', 'planner', 'map', 'timeline', 'banner-schedule', 'catalog.motives', 'catalog.agnisias', 'catalog.insights', 'catalog.catalysts',
     ];
     $urls = collect($staticRoutes)->mapWithKeys(fn (string $name): array => [$name => ['url' => $baseUrl.route($name, [], false), 'lastmod' => null]]);
     $urls->put('map', ['url' => $baseUrl.route('map', [], false), 'lastmod' => '2026-12-29']);
@@ -58,6 +58,7 @@ Route::get('/sitemap.xml', function () {
             'motive' => 'catalog.motives',
             'agnisia' => 'catalog.agnisias',
             'insight' => 'catalog.insights',
+            'catalyst' => 'catalog.catalysts',
             default => null,
         };
         if ($indexName !== null && $lastmod !== null && $lastmod > ($urls[$indexName]['lastmod'] ?? '')) {
@@ -99,6 +100,7 @@ Route::get('/characters/data', [LibraryController::class, 'characterList'])->nam
 Route::get('/database/motives', fn (LibraryController $library) => $library->catalog('motive'))->name('catalog.motives');
 Route::get('/database/agnisias', fn (LibraryController $library) => $library->catalog('agnisia'))->name('catalog.agnisias');
 Route::get('/database/insights', fn (LibraryController $library) => $library->catalog('insight'))->name('catalog.insights');
+Route::get('/database/catalysts', fn (LibraryController $library) => $library->catalog('catalyst'))->name('catalog.catalysts');
 
 Route::redirect('/tracker', '/')->name('tracker');
 
@@ -128,6 +130,7 @@ Route::get('/promocodes', function () {
 
 Route::get('/map', function () {
     return view('map', [
+        'publishedCatalysts' => DB::table('content_entries')->where('type', 'catalyst')->where('status', 'published')->pluck('slug')->all(),
         'relatedEntries' => RelatedContent::guides(['vse-kody-ot-seyfov-v-silver-palace', 'reputaciya-uroven-ugrozy-silver-palace', 'puls-goroda-silver-palace', 'ezhednevnye-zadaniya-zapas-sil-silver-palace']),
     ]);
 })->name('map');
@@ -177,6 +180,7 @@ Route::get('/library/{type}/{slug}', function (string $type, string $slug) {
         },
         'mentionedMotives' => in_array($type, ['guide', 'character'], true) ? RelatedContent::motivesMentioned($entry->body ?? '') : collect(),
         'mentionedInsights' => in_array($type, ['guide', 'character'], true) ? RelatedContent::insightsMentioned($entry->body ?? '') : collect(),
+        'mentionedCatalysts' => in_array($type, ['guide', 'character'], true) ? RelatedContent::catalystsMentioned($entry->body ?? '') : collect(),
         'mentionedAgnisias' => in_array($type, ['guide', 'character'], true) ? RelatedContent::agnisiasMentioned($entry->body ?? '') : collect(),
     ]);
 })->where(['type' => '[a-z]+', 'slug' => '[a-z0-9-]+'])->name('library.show');

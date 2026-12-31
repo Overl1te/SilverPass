@@ -9,7 +9,7 @@
     <meta name="twitter:image" content="{{ rtrim(config('app.public_url'), '/') }}/images/map/overview.webp">
 @endsection
 @section('content')
-<section class="map-page" id="interactive-map" data-assets="{{ asset('images/map') }}">
+<section class="map-page" id="interactive-map" data-assets="{{ asset('images/map') }}" data-catalysts='@json($publishedCatalysts ?? [])'>
 <h1 class="map-screen-title">Интерактивная карта Silver Palace — Сильверния</h1>
 <div class="map-layout"><button class="map-panel-toggle" type="button" data-map-panel-toggle aria-controls="map-filter-panel" aria-expanded="true"><span aria-hidden="true">☰</span> Метки</button><aside id="map-filter-panel" class="map-filters" aria-label="Фильтры меток">
     <div class="map-filter-head"><div><span class="map-filter-kicker">КАРТА СИЛЬВЕРНИИ</span><h2>Метки</h2></div><span class="map-filter-total" data-map-filter-total></span><button class="map-panel-close" type="button" data-map-panel-close aria-label="Скрыть панель меток">×</button></div>
@@ -26,6 +26,21 @@
         <p class="map-progress-status" data-map-progress-status role="status"></p>
     </div>
     <div class="map-filter-list" data-map-categories tabindex="0" aria-label="Категории меток">
+    <details class="map-extra-panel" data-map-district-panel hidden>
+        <summary>Прогресс по кварталам</summary>
+        <label for="map-district-select">Квартал</label>
+        <select id="map-district-select" data-map-district aria-label="Квартал карты"><option value="all">Все кварталы</option></select>
+        <p data-map-district-progress></p>
+        <p class="map-extra-note">Учитываются метки с подтверждённым кварталом; не равно проценту исследования в игре. <a href="https://silverpalace.life/ru/map/" target="_blank" rel="noopener noreferrer">Источник сверки</a>.</p>
+    </details>
+    <details class="map-extra-panel" data-map-route-panel>
+        <summary>Маршрут сбора</summary>
+        <p class="map-extra-note">До 12 ближайших ненайденных меток выбранных категорий на текущем уровне. Порядок по прямой, без учёта дорог и препятствий.</p>
+        <button type="button" data-map-route-build>Построить от центра карты</button>
+        <button type="button" data-map-route-clear hidden>Очистить маршрут</button>
+        <p data-map-route-status role="status"></p>
+        <ol data-map-route-list></ol>
+    </details>
         <details class="map-guide-details">
             <summary>Карта Silver Palace: сундуки, сейфы и ресурсы</summary>
             <p>Интерактивная карта Сильвернии объединяет свыше 3 500 меток в 30 категориях. Выберите нужные объекты, нажмите на метку для подробностей и отметьте найденное.</p>

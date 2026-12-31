@@ -1,4 +1,4 @@
-import {MAP_CHANGES_KEY, buildMapUrl, mergeFound, normalizeMapChanges, parseFound, parseMapParams, parseMapFilterPreferences, parseProgress, progressStats, serializeProgress} from './map-data.js';
+import {MAP_CHANGES_KEY, buildMapUrl, districtForMarker, nearestMapRoute, mergeFound, normalizeMapChanges, parseFound, parseMapParams, parseMapFilterPreferences, parseProgress, progressStats, serializeProgress} from './map-data.js';
 import '../css/map-enhancements.css';
 
 export function initializeMap() {
@@ -37,6 +37,21 @@ if (root && !root.dataset.initialized) {
         label.style.left = `${px * 6144}px`; label.style.top = `${py * 4096}px`; districtLayer.append(label);
     }
     stage.insertBefore(districtLayer, markers);
+    let metadata = {districts: [], markerDistricts: {}, catalysts: {}};
+    const publishedCatalysts = new Set(JSON.parse(root.dataset.catalysts || '[]'));
+    const districtSelect = el('district');
+    let district = 'all';
+    const districtKey = 'silverpass-map-district';
+    let route = [];
+    const districtOf = point => districtForMarker(point[0], metadata.markerDistricts, metadata.districts.length);
+    const inDistrict = point => district === 'all' || districtOf(point) === district;
+    const guideByMarker = {
+        '5000025200101': 'kamennyy-put-silver-palace-vse-sunduki',
+        '5000025200201': 'zhivotvoryashchie-iskry-silver-palace-vse-sunduki',
+        '5000025200301': 'progulka-sredi-oblakov-silver-palace-vse-sunduki',
+        '5000025200401': 'luch-sveta-vo-tme-silver-palace-golovolomki',
+        '5000025200501': 'ostorozhnyy-shag-silver-palace-vse-sunduki',
+    };
     let selectedFloor = 0;
     let selectedSubfloor = 1;
     const groupToggle = el('group');
@@ -87,12 +102,52 @@ if (root && !root.dataset.initialized) {
         const node = el('progress-status');
         if (node) node.textContent = text;
     }
+    function updateDistrictProgress() {
+        if (!metadata.districts.length || !data) return;
+        const totals = new Map();
+        const seen = new Set();
+        for (const point of data.floors.flat()) {
+            if (seen.has(point[0])) continue;
+            seen.add(point[0]);
+            const key = districtOf(point);
+            const entry = totals.get(key) || {total: 0, found: 0};
+            entry.total++;
+            if (found.has(point[0])) entry.found++;
+            totals.set(key, entry);
+        }
+        for (const option of districtSelect.options) {
+            if (option.value === 'all') continue;
+            const entry = totals.get(option.value) || {total: 0, found: 0};
+            const name = option.value === 'unknown' ? 'Квартал не указан' : metadata.districts[Number(option.value)];
+            option.textContent = `${name} · ${entry.found}/${entry.total}`;
+        }
+        const entry = totals.get(district);
+        const unknown = totals.get('unknown')?.total || 0;
+        el('district-progress').textContent = entry ? `Найдено ${entry.found} из ${entry.total} меток квартала` : `Квартал известен у ${seen.size - unknown} из ${seen.size} меток`;
+    }
+    function updateRoute() {
+        const list = el('route-list');
+        list.replaceChildren();
+        for (const point of route) {
+            const li = document.createElement('li');
+            const button = document.createElement('button'); button.type = 'button';
+            const done = found.has(String(point[0]));
+            button.textContent = `${done ? '✓ ' : ''}${point[4] || names[point[1]]}`;
+            button.classList.toggle('is-found', done);
+            button.addEventListener('click', () => { openMarkerById(String(point[0])); if (mobilePanel.matches) setPanelOpen(false); });
+            li.append(button); list.append(li);
+        }
+        el('route-clear').hidden = !route.length;
+        el('route-status').textContent = route.length ? `Отмечено ${route.filter(p => found.has(String(p[0]))).length} из ${route.length}` : '';
+    }
     function updateProgress() {
         const stats = progressStats(found, knownIds);
         const progress = el('progress');
         if (progress) progress.textContent = stats.total ? `Найдено ${stats.found} из ${stats.total} (${stats.percent}%)` : 'Прогресс пока недоступен';
         const bar = el('progress-bar');
         if (bar) bar.style.width = `${stats.percent}%`;
+        updateDistrictProgress();
+        updateRoute();
         return stats;
     }
     function updateUrl({level = selectedFloor, floor = selectedFloor === 1 ? selectedSubfloor : null, marker = currentMarker} = {}) {
@@ -194,6 +249,18 @@ if (root && !root.dataset.initialized) {
             const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'map-detail-action'; toggle.textContent = found.has(id) ? 'Вернуть на карту' : 'Отметить найденным';
             toggle.onclick = () => { found.has(id) ? found.delete(id) : found.add(id); persistFound(); hideDetail(); render(); };
             item.append(identity, toggle);
+            const districtName = metadata.districts[Number(districtOf([id]))];
+            if (districtName) { const place = document.createElement('small'); place.className = 'map-detail-travel'; place.textContent = districtName; item.append(place); }
+            const reward = metadata.catalysts[id];
+            if (reward) {
+                const row = document.createElement('div'); row.className = 'map-detail-reward'; row.textContent = 'Награда за противника: ';
+                if (publishedCatalysts.has(reward.slug)) {
+                    const link = document.createElement('a'); link.href = `/library/catalyst/${reward.slug}`; link.textContent = reward.name; row.append(link);
+                } else row.append(reward.name);
+                item.append(row);
+            }
+            const guideSlug = guideByMarker[id] || (type === 29 ? 'vse-kody-ot-seyfov-v-silver-palace' : type === 15 ? 'groznye-protivniki-silver-palace-vse-12' : null);
+            if (guideSlug) { const link = document.createElement('a'); link.className = 'map-detail-guide'; link.href = `/library/guide/${guideSlug}`; link.textContent = 'Открыть прохождение'; item.append(link); }
             if (selectedFloor === 1) { const note = document.createElement('small'); note.className = 'map-floor-note'; note.textContent = 'Этаж этой метки не указан'; item.append(note); }
             if (points.length === 1 && type !== 22) {
                 const nearest = data.floors[0].filter(point => point[1] === 22).reduce((best, point) => {
@@ -221,7 +288,7 @@ if (root && !root.dataset.initialized) {
         const info = floors[floor]; overlay.hidden = !info; shade.hidden = !info;
         districtLayer.hidden = floor !== 0;
         if (info) { const imageName = floor === 1 ? `sewer-toroid-level-${selectedSubfloor}` : info[0]; const imageUrl = `${assets}/${imageName}.webp`; if (overlay.getAttribute('src') !== imageUrl) { overlay.style.visibility = 'hidden'; overlay.onload = () => { overlay.style.visibility = 'visible'; }; overlay.src = imageUrl; } Object.assign(overlay.style, {left:`${info[1]}px`,top:`${info[2]}px`,width:`${info[3]}px`,height:`${info[4]}px`}); }
-        const visible = list.filter(point => active.has(point[1]) && !(el('hide-found').checked && found.has(point[0])));
+        const visible = list.filter(point => inDistrict(point) && active.has(point[1]) && !(el('hide-found').checked && found.has(point[0])));
         // Build clusters in screen space so their apparent size stays stable while zooming.
         const groups = [], cells = new Map(), radius = 24 / scale;
         for (const point of visible) {
@@ -356,7 +423,21 @@ if (root && !root.dataset.initialized) {
         persistFound(false, false);
         return mapData;
     }
-    fetch(`${assets}/city.json`).then(response => { if (!response.ok) throw new Error(); return response.json(); }).then(json => {
+    Promise.all([
+        fetch(`${assets}/city.json`).then(response => { if (!response.ok) throw new Error(); return response.json(); }),
+        fetch(`${assets}/details.json`).then(response => response.ok ? response.json() : null).catch(() => null),
+    ]).then(([json, details]) => {
+        if (details && Array.isArray(details.districts) && details.markerDistricts && details.catalysts) {
+            metadata = details;
+            for (const [i, name] of metadata.districts.entries()) districtSelect.add(new Option(name, String(i)));
+            districtSelect.add(new Option('Квартал не указан', 'unknown'));
+            try {
+                const saved = localStorage.getItem(districtKey);
+                if ([...districtSelect.options].some(option => option.value === saved)) district = saved;
+            } catch {}
+            districtSelect.value = district;
+            el('district-panel').hidden = false;
+        }
         // The game dataset uses numeric IDs; progress backups and storage use strings.
         for (const floor of json.floors) {
             for (const point of floor) point[0] = String(point[0]);
@@ -418,6 +499,10 @@ if (root && !root.dataset.initialized) {
         const match = findPoint(id);
         if (!match) return false;
         if (selectedFloor !== match.floor) selectFloor(match.floor, {updateLink: false});
+        if (!inDistrict(match.point)) {
+            district = 'all'; districtSelect.value = district;
+            try { localStorage.setItem(districtKey, district); } catch {}
+        }
         centerOnPoint(match.point[2], match.point[3]);
         currentMarker = String(match.point[0]);
         render();
@@ -501,9 +586,23 @@ if (root && !root.dataset.initialized) {
     window.addEventListener('storage', event => {
         if (event.key === 'silverpass-map-found' || event.key === 'silverpass-map-changes' || event.key === null) refreshFromStorage();
     });
+    districtSelect.addEventListener('change', () => {
+        district = districtSelect.value;
+        try { localStorage.setItem(districtKey, district); } catch {}
+        route = []; hideDetail(); render();
+    });
+    el('route-build').addEventListener('click', () => {
+        if (!data) return;
+        const rect = viewport.getBoundingClientRect();
+        const start = [(rect.width / 2 - x) / scale / 6144, (rect.height / 2 - y) / scale / 4096];
+        route = nearestMapRoute(data.floors[selectedFloor].filter(point => inDistrict(point) && active.has(point[1])), start, found);
+        updateRoute();
+        if (!route.length) el('route-status').textContent = 'Нет ненайденных меток выбранных категорий.';
+    });
+    el('route-clear').addEventListener('click', () => { route = []; updateRoute(); });
     el('search').oninput = e => {
         const query = e.target.value.trim().toLocaleLowerCase('ru');
-        for (const section of el('categories').children) {
+        for (const section of el('categories').querySelectorAll(':scope > .map-category-group')) {
             let matched = false;
             for (const card of section.querySelectorAll('.map-category-card')) { card.hidden = !card.dataset.name.includes(query); matched ||= !card.hidden; }
             section.hidden = !matched;

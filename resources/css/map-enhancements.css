@@ -48,3 +48,20 @@
     .map-page .map-level-menu summary { min-width: 0; width: 108px; padding: 4px 6px; gap: 4px; }
     .map-page .map-level-menu summary strong { font-size: .68rem; line-height: 1.15; overflow-wrap: anywhere; }
 }
+
+.map-extra-panel { flex: none; margin: 0 0 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: #201e25; font-size: 12px; color: var(--ink); }
+.map-extra-panel[hidden] { display: none; }
+.map-extra-panel summary { cursor: pointer; color: var(--gold); padding-block: 4px; }
+.map-extra-panel label { display: block; margin: 7px 0 4px; }
+.map-extra-panel select, .map-extra-panel button { box-sizing: border-box; max-width: 100%; padding: 7px 8px; min-height: 36px; border: 1px solid var(--line); border-radius: 4px; background: #141d27; color: var(--ink); font: inherit; }
+.map-extra-panel select { width: 100%; }
+.map-extra-panel button { cursor: pointer; }
+.map-extra-panel p { margin: 6px 0; overflow-wrap: anywhere; }
+.map-extra-note { color: var(--muted); line-height: 1.4; }
+.map-extra-panel ol { margin: 6px 0 0; padding-left: 22px; max-height: 180px; overflow-y: auto; }
+.map-extra-panel ol:empty { display: none; }
+.map-extra-panel li { margin: 4px 0; }
+.map-extra-panel li button { width: 100%; text-align: left; }
+.map-extra-panel li button.is-found { opacity: .7; }
+.map-detail-reward, .map-detail-guide { display: block; margin-top: 6px; color: var(--gold); font-size: 12px; }
+@media (max-width: 800px) { .map-extra-panel select, .map-extra-panel button { min-height: 44px; } }
