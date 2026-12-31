@@ -12,7 +12,7 @@ class StructuredData
     {
         $siteUrl = rtrim(config('app.public_url'), '/').'/';
         $site = ['@type' => 'WebSite', 'name' => 'SilverPass', 'url' => $siteUrl];
-        $collectionRoutes = ['characters.index', 'tier-list', 'guides', 'promocodes', 'timeline', 'banner-schedule', 'catalog.motives', 'catalog.agnisias', 'catalog.insights', 'catalog.catalysts', 'catalog.gifts', 'catalog.materials'];
+        $collectionRoutes = ['characters.index', 'tier-list', 'guides', 'promocodes', 'timeline', 'banner-schedule', 'catalog.motives', 'catalog.agnisias', 'catalog.insights', 'catalog.catalysts', 'catalog.gifts', 'catalog.materials', 'catalog.enemies'];
         $data = [
             '@context' => 'https://schema.org',
             '@type' => $route === 'home' ? 'WebSite' : (in_array($route, $collectionRoutes, true) ? 'CollectionPage' : 'WebPage'),
@@ -38,10 +38,10 @@ class StructuredData
                 $data['mainEntity']['featureList'] = ['Сундуки и сейфы', 'Материалы и находки', 'Уровни канализации', 'Фильтры меток и прогресс исследования'];
                 $data['mainEntity']['image'] = $siteUrl.'images/map/overview.webp';
             }
-        } elseif (in_array($route, ['characters.index', 'guides', 'promocodes', 'catalog.motives', 'catalog.agnisias', 'catalog.insights', 'catalog.catalysts', 'catalog.gifts', 'catalog.materials'], true) && $entries !== null && $entries->isNotEmpty()) {
+        } elseif (in_array($route, ['characters.index', 'guides', 'promocodes', 'catalog.motives', 'catalog.agnisias', 'catalog.insights', 'catalog.catalysts', 'catalog.gifts', 'catalog.materials', 'catalog.enemies'], true) && $entries !== null && $entries->isNotEmpty()) {
             $type = match ($route) {
                 'characters.index' => 'character', 'guides' => 'guide',
-                'catalog.motives' => 'motive', 'catalog.agnisias' => 'agnisia', 'catalog.insights' => 'insight', 'catalog.catalysts' => 'catalyst', 'catalog.gifts' => 'gift', 'catalog.materials' => 'material',
+                'catalog.motives' => 'motive', 'catalog.agnisias' => 'agnisia', 'catalog.insights' => 'insight', 'catalog.catalysts' => 'catalyst', 'catalog.gifts' => 'gift', 'catalog.materials' => 'material', 'catalog.enemies' => 'enemy',
                 default => 'promo'
             };
             $items = $entries->map(function (object $item, int $index) use ($type, $siteUrl): array {
@@ -57,7 +57,7 @@ class StructuredData
                     }
                     $entity['image'] = $siteUrl.'images/characters/'.$item->slug.'.webp';
                 }
-                if (in_array($type, ['motive', 'agnisia', 'insight', 'catalyst', 'gift', 'material'], true) && ! empty($item->cover_image)) {
+                if (in_array($type, ['motive', 'agnisia', 'insight', 'catalyst', 'gift', 'material', 'enemy'], true) && ! empty($item->cover_image)) {
                     $entity['image'] = rtrim($siteUrl, '/').$item->cover_image;
                 }
                 if ($type !== 'character' && ! empty($item->summary)) {
@@ -113,6 +113,7 @@ class StructuredData
                 'catalyst' => ['Катализаторы', 'catalog.catalysts'],
                 'gift' => ['Подарки', 'catalog.gifts'],
                 'material' => ['Материалы', 'catalog.materials'],
+                'enemy' => ['Враги и боссы', 'catalog.enemies'],
                 default => null,
             };
             if ($parent !== null) {
@@ -161,7 +162,7 @@ class StructuredData
                     $entity['image'] = rtrim($siteUrl, '/').$entry->cover_image;
                 }
                 $data['mainEntity'] = $entity;
-            } elseif (in_array($entry->type, ['motive', 'agnisia', 'insight', 'catalyst', 'gift', 'material'], true)) {
+            } elseif (in_array($entry->type, ['motive', 'agnisia', 'insight', 'catalyst', 'gift', 'material', 'enemy'], true)) {
                 $entity = ['@type' => 'Thing', 'name' => $name, 'url' => $url, 'description' => $description];
                 if (! empty($entry->cover_image)) {
                     $entity['image'] = rtrim($siteUrl, '/').$entry->cover_image;

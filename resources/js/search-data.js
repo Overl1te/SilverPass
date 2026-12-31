@@ -9,10 +9,11 @@ export const GROUP_LABELS = {
     catalyst: 'Катализаторы',
     gift: 'Подарки',
     material: 'Материалы',
+    enemy: 'Враги и боссы',
     event: 'События',
 };
 
-const GROUP_ORDER = ['page', 'character', 'motive', 'guide', 'promo', 'agnisia', 'insight', 'catalyst', 'gift', 'material', 'event'];
+const GROUP_ORDER = ['page', 'character', 'motive', 'guide', 'promo', 'agnisia', 'insight', 'catalyst', 'gift', 'material', 'enemy', 'event'];
 
 export function normalizeQuery(value) {
     return String(value ?? '')

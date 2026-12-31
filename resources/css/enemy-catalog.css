@@ -1,0 +1,9 @@
+.enemy-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:10px; padding:14px; margin-block:12px; background:#201e25; border:1px solid var(--line); border-radius:6px; }
+.enemy-filters[hidden],.enemy-catalog [hidden],[data-enemy-empty][hidden] { display:none!important; }
+.enemy-filters label { display:block; font-size:.8rem; color:var(--muted); margin-bottom:5px; }
+.enemy-filters input,.enemy-filters select { box-sizing:border-box; width:100%; min-height:44px; padding:8px; border:1px solid var(--line); background:#141d27; color:var(--ink); font:inherit; border-radius:4px; }
+.enemy-filters p { grid-column:1/-1; margin:0; font-size:.85rem; }
+.enemy-catalog .character-card .character-art { height:160px; display:grid; place-items:center; }
+.enemy-catalog .character-card .character-art img { width:145px; height:145px; object-fit:contain; object-position:center; transform:none; }
+.enemy-filters .enemy-spoilers { display:flex; align-items:center; gap:8px; min-height:44px; margin:0; }
+.enemy-filters .enemy-spoilers input { width:auto; min-height:0; }

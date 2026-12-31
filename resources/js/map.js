@@ -42,6 +42,7 @@ if (root && !root.dataset.initialized) {
     let rewardData = null;
     const rewardFormat = new Intl.NumberFormat('ru-RU');
     const publishedCatalysts = new Set(JSON.parse(root.dataset.catalysts || '[]'));
+    const publishedEnemies = new Set(JSON.parse(root.dataset.enemies || '[]'));
     const districtSelect = el('district');
     let district = 'all';
     const districtKey = 'silverpass-map-district';
@@ -290,6 +291,7 @@ if (root && !root.dataset.initialized) {
                 item.append(row);
             }
             const bossDetail = metadata.bossDetails?.[id];
+            if (bossDetail?.enemySlug && publishedEnemies.has(bossDetail.enemySlug)) { const link = document.createElement('a'); link.className = 'map-detail-guide'; link.href = `/library/enemy/${bossDetail.enemySlug}`; link.textContent = 'Противник в базе'; item.append(link); }
             const guideSlug = bossDetail?.guide || guideByMarker[id] || (type === 29 ? 'vse-kody-ot-seyfov-v-silver-palace' : type === 15 ? 'groznye-protivniki-silver-palace-vse-12' : null);
             if (bossDetail && /^\/editor-media\/\d+$/.test(bossDetail.image)) {
                 const figure = document.createElement('figure'); figure.className = 'map-detail-photo';

@@ -202,6 +202,9 @@ function initializePage() {
     initializeGlobalSearch(signal);
     initializeGuidesFilter(signal);
     initializeChecklist(signal);
+    if (document.querySelector('[data-enemy-catalog]')) {
+        import('./enemy-catalog').then(({initializeEnemyCatalog}) => { if (!signal.aborted) initializeEnemyCatalog(signal); }).catch(() => {});
+    }
     if (document.querySelector('[data-material-catalog]')) {
         import('./material-catalog').then(({initializeMaterialCatalog}) => { if (!signal.aborted) initializeMaterialCatalog(signal); }).catch(() => {});
     }

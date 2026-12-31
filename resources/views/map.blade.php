@@ -9,7 +9,7 @@
     <meta name="twitter:image" content="{{ rtrim(config('app.public_url'), '/') }}/images/map/overview.webp">
 @endsection
 @section('content')
-<section class="map-page" id="interactive-map" data-assets="{{ asset('images/map') }}" data-catalysts='@json($publishedCatalysts ?? [])'>
+<section class="map-page" id="interactive-map" data-assets="{{ asset('images/map') }}" data-catalysts='@json($publishedCatalysts ?? [])' data-enemies='@json($publishedEnemies ?? [])'>
 <h1 class="map-screen-title">Интерактивная карта Silver Palace — Сильверния</h1>
 <div class="map-layout"><button class="map-panel-toggle" type="button" data-map-panel-toggle aria-controls="map-filter-panel" aria-expanded="true"><span aria-hidden="true">☰</span> Метки</button><aside id="map-filter-panel" class="map-filters" aria-label="Фильтры меток">
     <div class="map-filter-head"><div><span class="map-filter-kicker">КАРТА СИЛЬВЕРНИИ</span><h2>Метки</h2></div><span class="map-filter-total" data-map-filter-total></span><button class="map-panel-close" type="button" data-map-panel-close aria-label="Скрыть панель меток">×</button></div>
