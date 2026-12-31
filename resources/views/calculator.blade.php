@@ -23,7 +23,7 @@
         </div>
         <div class="planner-heading-rule" aria-hidden="true"></div>
     </header>
-    <form class="tracker-form planner-form" data-pull-calculator data-planner-form data-crystal-icon="{{ asset('images/items/reactor-crystal.webp') }}" data-schedule-url="{{ route('tracker.banner-schedule') }}">
+    <form class="tracker-form planner-form" data-pull-calculator data-planner-form data-crystal-icon="{{ asset('images/items/reactor-crystal.webp') }}" data-reward-url="{{ route('calculator.reward-data') }}" data-schedule-url="{{ route('tracker.banner-schedule') }}">
         <div class="planner-layout">
             <div class="planner-inputs">
                 <fieldset class="planner-banners">
@@ -163,6 +163,34 @@
                             <p class="planner-field-note">Быстрый расчёт: сколько кристаллов докупить на это количество с учётом выстрелов и кристаллов. Основной план и оценщик шансов считаются по вашим ресурсам.</p>
                         </div>
                     </div>
+                </fieldset>
+                <fieldset class="planner-card">
+                    <legend class="planner-sr-only">Неполученные награды</legend>
+                    <p class="planner-card-title" aria-hidden="true"><span class="planner-step">3</span>Неполученные награды</p>
+                    <p class="planner-field-note">Выберите только то, что ещё не получили и собираетесь собрать. В баланс эти кристаллы не добавляются: они учитываются только в прогнозе.</p>
+                    <p class="planner-field-note" data-reward-status role="status">Проверяем отмеченный прогресс…</p>
+                    <div class="planner-grid" data-reward-fields>
+                        @foreach ([
+                            ['map', 'Исследование карты', route('map')],
+                            ['achievements', 'Достижения', route('achievements')],
+                            ['quests', 'Журнальные задания', route('quests')],
+                            ['jaunts-first', 'Путеводитель по вылазкам', url('/library/guide/putevoditel-po-vylazkam-silver-palace-zadaniya-nagrady')],
+                        ] as [$key, $label, $href])
+                            <div class="planner-field" data-reward-row="{{ $key }}">
+                                <label for="reward-{{ $key }}">{{ $label }}</label>
+                                <div class="planner-input">
+                                    <img class="planner-game-icon" src="{{ asset('images/items/reactor-crystal.webp') }}" alt="" width="22" height="22">
+                                    <input id="reward-{{ $key }}" type="number" min="0" max="0" step="1" value="0" data-reward-amount="{{ $key }}" disabled>
+                                    <span class="planner-input-unit">в план</span>
+                                </div>
+                                <p class="planner-field-note"><span data-reward-limit="{{ $key }}">—</span> · <a href="{{ $href }}">Открыть</a></p>
+                                @if ($key === 'jaunts-first')
+                                    <p class="planner-field-note">Первая группа до 7 января, 04:00 (UTC+8). Проверьте срок на своём сервере.</p>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                    <p class="planner-field-note">Неотмеченные записи могут быть уже получены в игре. Не включайте одни и те же награды в ежедневный доход и этот план. Точные награды, которых пока нет в базе, здесь не подсчитываются.</p>
                 </fieldset>
             </div>
 

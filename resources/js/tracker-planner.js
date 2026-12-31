@@ -2,6 +2,8 @@ import localizedNames from './tracker-names.json';
 import {guaranteeProgress, parseBackup} from './tracker-data.js';
 import {planGoal, PLANNER_BANNERS, plannerLimit, pullOdds, quickCost, readPlanner, savePlanner} from './planner-data.js';
 
+import {REWARD_SOURCES, clampRewardPlan, readRewardPlan, rewardLimits, saveRewardPlan} from './planner-reward-data.js';
+
 const STORAGE_KEY = 'silver-palace.history.v1';
 const number = new Intl.NumberFormat('ru-RU');
 const percentFormat = new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 1});
@@ -74,6 +76,41 @@ export function initializePlanner(signal) {
     let schedule = [];
     let entries = readHistory();
     let lastBanner = fields.banner.value;
+    let rewardData = null;
+    let rewardAccount = null;
+    const rewardInputs = Object.fromEntries([...form.querySelectorAll('[data-reward-amount]')].map(input => [input.dataset.rewardAmount, input]));
+    const rewardStatus = form.querySelector('[data-reward-status]');
+    const rewardStorage = (() => { try { return window.localStorage; } catch { return null; } })();
+    const syncRewardLimits = () => {
+        if (!rewardData) return {};
+        const limits = rewardLimits(rewardData, rewardStorage);
+        for (const key of REWARD_SOURCES) {
+            const input = rewardInputs[key];
+            if (!input) continue;
+            input.max = limits[key];
+            input.disabled = limits[key] === 0;
+            const label = form.querySelector(`[data-reward-limit="${key}"]`);
+            label.textContent = key === 'jaunts-first' && limits[key] === 0
+                ? 'Период завершён' : `Неотмечено: до ${number.format(limits[key])}`;
+        }
+        return limits;
+    };
+    const rewardAmounts = () => Object.fromEntries(Object.entries(rewardInputs).map(([key, input]) => [key, input.valueAsNumber || 0]));
+    const updateRewardPlan = (normalize = false, write = false) => {
+        if (!rewardData) return 0;
+        const limits = syncRewardLimits();
+        const account = accountSelect.value;
+        const accountChanged = rewardAccount !== account;
+        const amounts = clampRewardPlan(accountChanged ? readRewardPlan(rewardStorage, account) : rewardAmounts(), limits);
+        rewardAccount = account;
+        if (normalize || accountChanged) {
+            for (const [key, amount] of Object.entries(amounts)) if (rewardInputs[key]) rewardInputs[key].value = amount;
+            if (write) saveRewardPlan(rewardStorage, account, amounts);
+        }
+        const total = Object.values(amounts).reduce((sum, amount) => sum + amount, 0);
+        if (rewardStatus) rewardStatus.textContent = `В прогноз: +${number.format(total)} кристаллов. Доступный максимум зависит от ваших отметок.`;
+        return total;
+    };
 
     const defaultSoftPity = (bannerId) => {
         const softPity = PLANNER_BANNERS.find(item => item.id === bannerId)?.softPity;
@@ -261,7 +298,7 @@ export function initializePlanner(signal) {
         configurePity();
         const {hasEntries, progress, rawProgress} = currentProgress();
         const goal = collectGoal();
-        const plan = planGoal({...goal, progress});
+        const plan = planGoal({...goal, progress, oneTimeIncome: updateRewardPlan()});
         if (!plan) return;
         const softPity = readSoftPity();
         const manual = goal.manualPity !== null;
@@ -289,7 +326,7 @@ export function initializePlanner(signal) {
         const pityText = actual ? range(plan.progressMin, plan.progressMax) : 'Неизвестен';
         const covered = plan.projectedShortfallMax === 0;
         const badgeText = covered
-            ? (plan.daysLeft !== null && plan.available < plan.remainingMax ? 'К дате хватит' : 'Гарант покрыт')
+            ? (plan.available < plan.remainingMax ? (plan.daysLeft !== null ? 'По прогнозу к дате хватит' : 'После сбора хватит') : 'Гарант покрыт')
             : plan.missingPullsMin === 0
                 ? `Нужно ещё до ${number.format(plan.missingPullsMax)}`
                 : `Не хватает ${range(plan.missingPullsMin, plan.missingPullsMax)}`;
@@ -305,8 +342,8 @@ export function initializePlanner(signal) {
         const metrics = create('div', 'planner-metrics');
         metrics.append(
             metric('До гаранта', range(plan.remainingMin, plan.remainingMax), 'откровений', 'shot'),
-            metric(plan.daysLeft === null ? 'Доступно сейчас' : 'Доступно к дате', number.format(plan.projectedAvailable), plan.daysLeft === null ? 'откровений' : `сейчас: ${number.format(plan.available)}`, 'shot'),
-            metric('Остаток кристаллов', number.format(plan.projectedRemainder), plan.daysLeft === null ? 'кристаллов' : `сейчас: ${number.format(plan.crystalRemainder)}`, 'crystal'),
+            metric(plan.daysLeft === null ? (plan.plannedRewards ? 'После сбора' : 'Доступно сейчас') : 'Доступно к дате', number.format(plan.projectedAvailable), plan.daysLeft === null && !plan.plannedRewards ? 'откровений' : `сейчас: ${number.format(plan.available)}`, 'shot'),
+            metric('Остаток кристаллов', number.format(plan.projectedRemainder), plan.daysLeft === null && !plan.plannedRewards ? 'кристаллов' : `сейчас: ${number.format(plan.crystalRemainder)}`, 'crystal'),
         );
         result.append(metrics);
         const barSection = create('div', 'planner-bar-section');
@@ -361,9 +398,7 @@ export function initializePlanner(signal) {
             const odds = create('div', 'planner-odds');
             const oddsHead = create('div', 'planner-odds-head');
             oddsHead.append(create('span', 'planner-eyebrow', 'Оценщик шансов'));
-            const scope = plan.daysLeft !== null && plan.projectedAvailable !== plan.available
-                ? `за ${number.format(oddsPulls)} ${pluralPulls(oddsPulls)} к дате`
-                : `за ${number.format(oddsPulls)} ${pluralPulls(oddsPulls)}`;
+            const scope = `за ${number.format(oddsPulls)} ${pluralPulls(oddsPulls)}${plan.daysLeft !== null && plan.projectedAvailable !== plan.available ? ' к дате' : plan.plannedRewards ? ' после сбора' : ''}`;
             oddsHead.append(create('span', 'planner-odds-pulls', scope));
             const formatOdds = (low, high) => {
                 const lo = percent(low);
@@ -399,12 +434,13 @@ export function initializePlanner(signal) {
         }
         const forecast = create('div', 'planner-forecast');
         forecast.dataset.state = plan.projectedShortfallMax === 0 ? 'ready' : 'missing';
-        forecast.append(create('span', 'planner-eyebrow', plan.daysLeft === null ? 'РЕСУРСЫ СЕЙЧАС' : 'ПРОГНОЗ К ДАТЕ ЦЕЛИ'));
+        forecast.append(create('span', 'planner-eyebrow', plan.daysLeft === null ? (plan.plannedRewards ? 'ПРОГНОЗ ПОСЛЕ СБОРА' : 'РЕСУРСЫ СЕЙЧАС') : 'ПРОГНОЗ К ДАТЕ ЦЕЛИ'));
         if (plan.projectedShortfallMax === 0) {
             forecast.append(create('strong', '', 'Ресурсов достаточно'), create('p', '', `Запас сверх максимального гаранта: ${number.format(plan.sparePulls)} откровений.`));
         } else {
             forecast.append(create('strong', '', `Ещё ${range(plan.projectedShortfallMin, plan.projectedShortfallMax)} кристаллов`), create('p', '', `Недостаёт ${range(plan.missingPullsMin, plan.missingPullsMax)} откровений.`));
         }
+        if (plan.plannedRewards) forecast.append(create('small', '', `Условный прогноз: +${number.format(plan.plannedRewards)} кристаллов при сборе выбранных наград. Это не текущий баланс.`));
         if (plan.remainingMin !== plan.remainingMax) forecast.append(create('small', '', 'Точный остаток неизвестен. Верхняя граница — безопасный план накоплений.'));
         result.append(forecast);
         const breakdown = create('details', 'planner-breakdown');
@@ -414,6 +450,10 @@ export function initializePlanner(signal) {
         appendLine(details, 'Кристаллы сейчас', number.format(plan.ownedCrystals));
         appendLine(details, 'Откровения из кристаллов сейчас', number.format(plan.crystalPulls));
         appendLine(details, 'Остаток кристаллов сейчас', number.format(plan.crystalRemainder));
+        if (plan.plannedRewards) {
+            appendLine(details, 'Разовые награды в плане', number.format(plan.plannedRewards));
+            if (plan.daysLeft === null) appendLine(details, 'Кристаллы после сбора', number.format(plan.projectedCrystals));
+        }
         if (plan.daysLeft !== null) {
             appendLine(details, 'До даты цели', `${plan.daysLeft} дн.`);
             appendLine(details, 'Кристаллы к дате', number.format(plan.projectedCrystals));
@@ -436,6 +476,7 @@ export function initializePlanner(signal) {
     };
 
     const persist = (showStatus = true) => {
+        updateRewardPlan(true, true);
         try {
             savePlanner(collectGoal());
             if (showStatus) statusNode.textContent = 'Цель сохранена в браузере.';
@@ -583,9 +624,31 @@ export function initializePlanner(signal) {
         fillAccounts(accountSelect.value);
         render();
     };
-    window.addEventListener('storage', refreshHistory, {signal});
+    window.addEventListener('storage', event => {
+        if (event.key === 'silverpass-planned-rewards-v1') rewardAccount = null;
+        updateRewardPlan(true);
+        refreshHistory();
+    }, {signal});
     window.addEventListener('tracker-history-synced', refreshHistory, {signal});
-    window.addEventListener('silverpass-preferences-synced', () => { applyGoal(readPlanner()); lastBanner = fields.banner.value; render(); }, {signal});
+    window.addEventListener('silverpass-preferences-synced', () => { applyGoal(readPlanner()); lastBanner = fields.banner.value; updateRewardPlan(true); render(); }, {signal});
+
+    if (form.dataset.rewardUrl && rewardStatus) {
+        fetch(form.dataset.rewardUrl, {headers: {Accept: 'application/json'}, signal})
+            .then(response => response.ok ? response.json() : Promise.reject())
+            .then(data => {
+                if (!data.map?.markers || !Array.isArray(data.achievements) || !Array.isArray(data.quests)) throw new Error('Invalid reward data');
+                rewardData = data;
+                updateRewardPlan(true);
+                render();
+            })
+            .catch(() => {
+                if (!signal?.aborted) rewardStatus.textContent = 'Не удалось загрузить награды. Текущий баланс и обычный калькулятор работают без них.';
+            });
+    }
+    const refreshRewards = () => { if (rewardData) { updateRewardPlan(true); render(); } };
+    window.addEventListener('focus', refreshRewards, {signal});
+    const rewardTimer = window.setInterval(refreshRewards, 60000);
+    signal?.addEventListener('abort', () => window.clearInterval(rewardTimer), {once: true});
 
     fetch(form.dataset.scheduleUrl, {headers: {Accept: 'application/json'}, signal})
         .then(response => response.ok ? response.json() : Promise.reject())

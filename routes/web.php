@@ -110,6 +110,23 @@ Route::get('/calculator', function () {
     return view('calculator', ['costPerPull' => $rules['cost_crystals_per_pull']]);
 })->name('calculator');
 
+Route::get('/calculator/reward-data', function () {
+    $rows = fn (string $kind) => array_map(fn (array $row) => [
+        'id' => $row['id'], 'crystals' => $row['crystals'], 'unconfirmed' => $row['unconfirmed'],
+    ], File::json(database_path('seeders/data/'.$kind.'.json')));
+
+    return response()->json([
+        'map' => File::json(public_path('images/map/rewards.json')),
+        'achievements' => $rows('achievements'),
+        'quests' => $rows('quests'),
+        'event' => [
+            'id' => 'jaunts-first', 'crystals' => 120,
+            'startsAt' => '2026-12-31T04:00:00+08:00',
+            'expiresAt' => '2027-01-07T04:00:00+08:00',
+        ],
+    ]);
+})->name('calculator.reward-data');
+
 Route::view('/planner', 'planner')->name('planner');
 
 Route::get('/achievements', function () {
