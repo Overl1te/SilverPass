@@ -127,6 +127,19 @@ Route::get('/calculator/reward-data', function () {
     ]);
 })->name('calculator.reward-data');
 
+Route::get('/dossier', function () {
+    $entries = DB::table('content_entries')
+        ->join('content_translations', 'content_entries.id', '=', 'content_translations.content_entry_id')
+        ->whereIn('content_entries.type', ['character', 'motive'])
+        ->where('content_entries.status', 'published')
+        ->where('content_translations.locale', 'ru')
+        ->whereNotIn('content_entries.slug', ['hugin', 'munin'])
+        ->orderBy('content_translations.title')
+        ->get(['content_entries.type', 'content_entries.slug', 'content_entries.cover_image', 'content_translations.title']);
+
+    return view('dossier', ['entries' => $entries]);
+})->name('dossier');
+
 Route::view('/planner', 'planner')->name('planner');
 
 Route::get('/achievements', function () {
