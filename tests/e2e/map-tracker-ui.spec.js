@@ -140,37 +140,37 @@ test('map remembers selected categories, hide-found and a completely empty selec
     const hideFound = page.getByRole('checkbox', {name: 'Скрыть найденные', exact: true});
     const basic = page.locator('.map-category-card[data-name="обычный"]');
     const fine = page.locator('.map-category-card[data-name="изысканный"]');
-    await expect(total).toHaveText('6 / 30');
+    await expect(total).toHaveText('6 / 34');
     await all.click();
-    await expect(total).toHaveText('0 / 30');
+    await expect(total).toHaveText('0 / 34');
     await expect(page.locator('.map-marker')).toHaveCount(0);
     await hideFound.check();
 
     await page.reload();
-    await expect(total).toHaveText('0 / 30');
+    await expect(total).toHaveText('0 / 34');
     await expect(all).toHaveText('Показать все');
     await expect(hideFound).toBeChecked();
     await expect(page.locator('.map-marker')).toHaveCount(0);
 
     await basic.click();
     await fine.click();
-    await expect(total).toHaveText('2 / 30');
+    await expect(total).toHaveText('2 / 34');
     await expect(basic.locator('input')).toBeChecked();
     await expect(fine.locator('input')).toBeChecked();
     await expect(page.locator('.map-marker').first()).toBeAttached();
     await page.goto('/guides');
     await page.goto('/map');
-    await expect(total).toHaveText('2 / 30');
+    await expect(total).toHaveText('2 / 34');
     await expect(basic.locator('input')).toBeChecked();
     await expect(fine.locator('input')).toBeChecked();
     await expect(hideFound).toBeChecked();
     await expect(page.locator('.map-category-card input:checked')).toHaveCount(2);
     await all.click();
     await all.click();
-    await expect(total).toHaveText('30 / 30');
+    await expect(total).toHaveText('34 / 34');
     await page.reload();
-    await expect(total).toHaveText('30 / 30');
-    await expect(page.locator('.map-category-card input:checked')).toHaveCount(30);
+    await expect(total).toHaveText('34 / 34');
+    await expect(page.locator('.map-category-card input:checked')).toHaveCount(34);
 });
 
 test('empty tracker import CTA has dark text on gold in every state and opens imports', async ({ page }) => {
@@ -319,4 +319,21 @@ test('sixth nightmare opens on the correct underground level, with its own rewar
     await expect(detail.locator('.map-point-rewards')).toContainText('Кристалл реактора ×20');
     await expect(detail.getByRole('link',{name:'Открыть прохождение'})).toHaveAttribute('href','/library/guide/ozhivshee-proshloe-silver-palace-statui-sunduki');
     await expect(page.locator('[data-map-level-name]')).toContainText('Северная церковь');
+});
+
+test('material deep links temporarily select the category and navigation landmarks do not inflate progress', async ({page}) => {
+    await page.addInitScript(() => localStorage.setItem('silverpass-map-filter-preferences',JSON.stringify({categories:[5],hideFound:false})));
+    await page.goto('/map?category=33');
+    await dismissNotice(page);
+    await expect(page.locator('[data-map-filter-total]')).toHaveText('1 / 34');
+    await expect(page.locator('.map-category-card').filter({hasText:'Жидкое серебро'}).locator('input')).toBeChecked();
+    await expect(page.locator('[data-map-progress]')).toContainText('3795');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('silverpass-map-filter-preferences')).categories)).toEqual([5]);
+    await page.goto('/map?level=0&marker=5000011112704');
+    const detail=page.locator('[data-map-detail]');
+    await expect(detail).toContainText('Навигационный ориентир');
+    await expect(detail.getByRole('button',{name:'Отметить найденным'})).toHaveCount(0);
+    await page.goto('/map');
+    await expect(page.locator('[data-map-filter-total]')).toHaveText('1 / 34');
+    await expect(page.locator('.map-category-card').filter({hasText:'Обычный'}).locator('input')).toBeChecked();
 });

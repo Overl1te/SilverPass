@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
+import {isTrackableMapPoint, 
     MAP_PROGRESS_FORMAT,
     buildMapUrl,
     districtForMarker,
@@ -77,4 +77,14 @@ test('nearest route respects distance, already found IDs, duplicates and limit',
     const points = [['a', 5, .2, .2], ['b', 5, .1, .1], ['c', 5, .11, .1], ['d', 5, .3, .3], ['c', 5, .11, .1]];
     assert.deepEqual(nearestMapRoute(points, [.1, .1], new Set(['b']), 2).map(p => p[0]), ['c', 'a']);
     assert.deepEqual(nearestMapRoute(points, [.1, .1], new Set(['a','b','c','d'])), []);
+});
+
+test('resource category links preserve saved preferences and liftways are not collectible', () => {
+    assert.equal(parseMapParams('?category=33').category,33);
+    assert.equal(parseMapParams('?category=34').category,undefined);
+    assert.equal(buildMapUrl('https://silverpass.site/map?category=33',{level:0, marker:null}),'/map?category=33&level=0');
+    assert.equal(buildMapUrl('https://silverpass.site/map?category=33',{level:0,category:null}),'/map?level=0');
+    assert.equal(isTrackableMapPoint(['a',30]),false);
+    assert.equal(isTrackableMapPoint(['b',33]),true);
+    assert.deepEqual(nearestMapRoute([['a',30,0,0],['b',33,0.2,0.2]],[0,0],new Set()),[['b',33,0.2,0.2]]);
 });
