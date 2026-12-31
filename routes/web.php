@@ -26,7 +26,7 @@ Route::get('/sitemap.xml', function () {
     $baseUrl = rtrim(config('app.public_url'), '/');
     $staticRoutes = [
         'home', 'tracker.import', 'characters.index', 'tier-list', 'guides', 'promocodes',
-        'calculator', 'planner', 'map', 'timeline', 'banner-schedule', 'catalog.motives', 'catalog.agnisias', 'catalog.insights', 'catalog.catalysts',
+        'calculator', 'planner', 'map', 'timeline', 'banner-schedule', 'catalog.motives', 'catalog.agnisias', 'catalog.insights', 'catalog.catalysts', 'achievements', 'quests',
     ];
     $urls = collect($staticRoutes)->mapWithKeys(fn (string $name): array => [$name => ['url' => $baseUrl.route($name, [], false), 'lastmod' => null]]);
     $urls->put('map', ['url' => $baseUrl.route('map', [], false), 'lastmod' => '2026-12-29']);
@@ -111,6 +111,14 @@ Route::get('/calculator', function () {
 })->name('calculator');
 
 Route::view('/planner', 'planner')->name('planner');
+
+Route::get('/achievements', function () {
+    return view('checklist', ['kind' => 'achievements', 'title' => 'Достижения', 'description' => 'Все 265 известных достижений Silver Palace: условия, медали, кристаллы и сохранение личного прогресса.', 'rows' => File::json(database_path('seeders/data/achievements.json'))]);
+})->name('achievements');
+
+Route::get('/quests', function () {
+    return view('checklist', ['kind' => 'quests', 'title' => 'Задания', 'description' => 'Журнальные задания Silver Palace: крупные и малые дела, городские поручения, награды и чек-лист прохождения.', 'rows' => File::json(database_path('seeders/data/quests.json'))]);
+})->name('quests');
 
 Route::get('/guides', function () {
     return view('guides', ['entries' => DB::table('content_entries')->join('content_translations', 'content_entries.id', '=', 'content_translations.content_entry_id')

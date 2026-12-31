@@ -26,8 +26,8 @@ class StructuredData
             $data['isPartOf'] = $site;
         }
 
-        if (in_array($route, ['home', 'calculator', 'planner', 'map'], true)) {
-            $names = ['home' => 'Трекер круток Silver Palace', 'calculator' => 'Калькулятор круток', 'planner' => 'Планировщик материалов Silver Palace', 'map' => 'Интерактивная карта Сильвернии'];
+        if (in_array($route, ['home', 'calculator', 'planner', 'map', 'achievements', 'quests'], true)) {
+            $names = ['home' => 'Трекер круток Silver Palace', 'calculator' => 'Калькулятор круток', 'planner' => 'Планировщик материалов Silver Palace', 'map' => 'Интерактивная карта Сильвернии', 'achievements' => 'Чек-лист достижений Silver Palace', 'quests' => 'Чек-лист заданий Silver Palace'];
             $data['mainEntity'] = ['@type' => 'WebApplication', 'name' => $names[$route], 'description' => $description, 'url' => $url, 'inLanguage' => 'ru'];
             if ($route === 'home') {
                 $data['mainEntity']['featureList'] = ['Импорт истории Revelation', 'Статистика круток'];

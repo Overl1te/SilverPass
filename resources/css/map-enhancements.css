@@ -65,3 +65,8 @@
 .map-extra-panel li button.is-found { opacity: .7; }
 .map-detail-reward, .map-detail-guide { display: block; margin-top: 6px; color: var(--gold); font-size: 12px; }
 @media (max-width: 800px) { .map-extra-panel select, .map-extra-panel button { min-height: 44px; } }
+
+.map-progress-rewards { font-size: 11px; color: var(--gold); margin: 8px 0 0; line-height: 1.4; }
+.map-point-rewards { margin-top: 6px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; font-size: 12px; line-height: 1.45; }
+.map-point-rewards strong { color: var(--gold); font-weight: 600; }
+.map-point-rewards ul { margin: 4px 0 0; padding: 0 0 0 16px; }

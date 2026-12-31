@@ -298,6 +298,8 @@ test('district progress and farming route preserve the map controls and guide li
     await expect(page.locator('[data-map-route-list] li')).toHaveCount(0);
     await page.goto('/map?marker=5000011240901');
     await expect(page.locator('[data-map-detail]')).toContainText('Вольфрамит');
+    await expect(page.locator('[data-map-detail] .map-point-rewards')).toContainText(/Кристалл реактора ×30/);
+    await expect(page.locator('[data-map-crystal-progress]')).toContainText(/6\s?295/);
     await expect(page.locator('[data-map-detail] a', {hasText: 'Открыть прохождение'})).toHaveAttribute('href', '/library/guide/groznye-protivniki-silver-palace-vse-12');
     const guide = page.locator('.map-guide-details');
     const search = page.getByRole('searchbox', {name: 'Поиск категорий'});

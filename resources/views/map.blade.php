@@ -24,6 +24,7 @@
             <input type="file" accept="application/json,.json" data-map-import hidden>
         </div>
         <p class="map-progress-status" data-map-progress-status role="status"></p>
+        <p class="map-progress-rewards" data-map-crystal-progress hidden></p>
     </div>
     <div class="map-filter-list" data-map-categories tabindex="0" aria-label="Категории меток">
     <details class="map-extra-panel" data-map-district-panel hidden>
@@ -53,6 +54,8 @@
             </ul>
             <h2>Город и канализация</h2>
             <p>В меню уровней доступны город, Центральный тороид (четыре схемы этажей), Южная и Северная церкви и Луга. Выбирайте нужную схему в переключателе уровней. При выборе уровня карта сразу перемещается к нему. Снимите флажок «Группировать», чтобы показать все выбранные метки по отдельности. На схеме отмечены районы Риверсайд, Бриджхед, Мэдоу, Феликс, Модный и Финансовый кварталы и другие части города.</p>
+            <h2>Награды за находки</h2>
+            <p>Показываем награды только у меток, которые удалось сопоставить с игровыми данными по идентификатору и координатам. Сумма неотмеченных кристаллов не включает неподтверждённые места. Источники: <a href="https://silverpalace.life/ru/map/" target="_blank" rel="noopener noreferrer">SilverPalace.life</a> и <a href="https://tooltip.gg/ru/silver-palace/map/" target="_blank" rel="noopener noreferrer">Tooltip</a>.</p>
             <h2>Как сохранить прогресс</h2>
             <p>Включите «Скрыть найденные», чтобы оставить только ещё не посещённые метки. Прогресс сохраняется в браузере. В панели меток можно выгрузить JSON и импортировать его на другом устройстве; ссылка на выбранную точку копируется из карточки объекта.</p>
             @include('related-links', ['relatedEntries' => $relatedEntries, 'relatedTools' => ['guides' => 'Все гайды Silver Palace', 'characters.index' => 'База персонажей', 'promocodes' => 'Промокоды и награды']])

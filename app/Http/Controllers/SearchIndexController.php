@@ -21,7 +21,7 @@ class SearchIndexController extends Controller
 
     public function __invoke(): JsonResponse
     {
-        $index = Cache::remember('search.index.v2', 300, function (): array {
+        $index = Cache::remember('search.index.v3', 300, function (): array {
             $pages = [
                 ['type' => 'page', 'typeLabel' => 'Раздел', 'title' => 'Трекер откровений', 'summary' => 'История круток, статистика, прогресс гаранта и синхронизация.', 'url' => route('home', [], false), 'keywords' => 'трекер крутки откровения история гарант статистика импорт'],
                 ['type' => 'page', 'typeLabel' => 'Раздел', 'title' => 'Персонажи', 'summary' => 'Каталог героев Silver Palace: резонанс, роль, редкость и навыки.', 'url' => route('characters.index', [], false), 'keywords' => 'персонажи герои каталог база данных'],
@@ -32,6 +32,8 @@ class SearchIndexController extends Controller
                 ['type' => 'page', 'typeLabel' => 'Раздел', 'title' => 'Интерактивная карта', 'summary' => 'Карта Сильвернии с метками, уровнями и прогрессом исследования.', 'url' => route('map', [], false), 'keywords' => 'карта сильверния метки сундуки исследование'],
                 ['type' => 'page', 'typeLabel' => 'Раздел', 'title' => 'Лента событий', 'summary' => 'События и баннеры Silver Palace в хронологическом порядке.', 'url' => route('timeline', [], false), 'keywords' => 'лента события таймлайн хронология'],
                 ['type' => 'page', 'typeLabel' => 'Раздел', 'title' => 'Расписание баннеров', 'summary' => 'Текущие и будущие баннеры персонажей и мотивов.', 'url' => route('banner-schedule', [], false), 'keywords' => 'баннеры расписание баннер персонажи мотивы'],
+                ['type' => 'page', 'typeLabel' => 'Раздел', 'title' => 'Достижения', 'summary' => 'Условия, медали, кристаллы реактора и личные отметки.', 'url' => route('achievements', [], false), 'keywords' => 'достижения награды медали прогресс'],
+                ['type' => 'page', 'typeLabel' => 'Раздел', 'title' => 'Задания', 'summary' => 'Журнальные задания, дела и награды.', 'url' => route('quests', [], false), 'keywords' => 'квесты задания прохождение прогресс'],
                 ['type' => 'page', 'typeLabel' => 'Раздел', 'title' => 'Гайды', 'summary' => 'Руководства и полезные материалы по Silver Palace.', 'url' => route('guides', [], false), 'keywords' => 'гайды руководства советы'],
                 ['type' => 'page', 'typeLabel' => 'Раздел', 'title' => 'Промокоды', 'summary' => 'Промокоды Silver Palace и награды за активацию.', 'url' => route('promocodes', [], false), 'keywords' => 'промокоды коды награды'],
             ];
