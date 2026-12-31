@@ -1,4 +1,4 @@
-import {MAP_CHANGES_KEY, buildMapUrl, districtForMarker, nearestMapRoute, mergeFound, normalizeMapChanges, parseFound, parseMapParams, parseMapFilterPreferences, parseProgress, progressStats, serializeProgress} from './map-data.js';
+import {MAP_CHANGES_KEY, buildMapUrl, districtForMarker, isTrackableMapPoint, nearestMapRoute, mergeFound, normalizeMapChanges, parseFound, parseMapParams, parseMapFilterPreferences, parseProgress, progressStats, serializeProgress} from './map-data.js';
 import '../css/map-enhancements.css';
 import {mapCrystalTotals} from './map-reward-data';
 
@@ -6,8 +6,8 @@ export function initializeMap() {
 const root = document.querySelector('#interactive-map');
 if (root && !root.dataset.initialized) {
     root.dataset.initialized = 'true';
-    const names = ['Омела','Ракушка','Электрическое ядро','Белый песок','Места сбора','Обычный','Праздничные сундуки','Потерянные посылки','Унции','Документы','Еда и предметы','Загадки','Почтовые ящики','Уличные слухи','Порча','Сильные противники','Очистка','Спасение заложников','Совместный патруль','Особое реагирование','Кошмары','Поручения','Точки перемещения','Входы в канализацию','Магазины','Торговые автоматы','Достопримечательности','Изысканный','Великолепный','Сейфы'];
-    const keys = ['gold-mistletoe','can-conch','electrified-core','whitesand','material-site','chest-basic','festive-chest','lost-package','ounce','document','food','puzzle','postbox','streetside-gossip','boss','powerful-adversary','contamination-clearance','rescue-hostages','joint-patrol','special-response','collective-nightmares','commission','teleporter','sewer','shop','auto-vendor','landmark','chest-fine','chest-luxury','safe'];
+    const names = ['Омела','Ракушка','Электрическое ядро','Белый песок','Места сбора','Обычный','Праздничные сундуки','Потерянные посылки','Унции','Документы','Еда и предметы','Загадки','Почтовые ящики','Уличные слухи','Порча','Сильные противники','Очистка','Спасение заложников','Совместный патруль','Особое реагирование','Кошмары','Поручения','Точки перемещения','Входы в канализацию','Магазины','Торговые автоматы','Достопримечательности','Изысканный','Великолепный','Сейфы','Подъёмники','Перезапуск подъёмника','Контуры','Жидкое серебро'];
+    const keys = ['gold-mistletoe','can-conch','electrified-core','whitesand','material-site','chest-basic','festive-chest','lost-package','ounce','document','food','puzzle','postbox','streetside-gossip','boss','powerful-adversary','contamination-clearance','rescue-hostages','joint-patrol','special-response','collective-nightmares','commission','teleporter','sewer','shop','auto-vendor','landmark','chest-fine','chest-luxury','safe','liftway','restart-liftway','liftway-circuit','liquid-silver'];
     const chestCategories = new Set([5, 6, 27, 28]);
     const clusterType = category => chestCategories.has(category) ? 'chest' : category;
     const floors = [null,['sewer-central-toroid',1943.2,1960.1,1572.9,1572.9],['sewer-south-church',3873.5,2159,524.3,524.3],['sewer-north-church',4499.1,157.1,524.3,1572.9],['sewer-meadow',2095.8,492.7,1572.9,524.3]];
@@ -111,7 +111,7 @@ if (root && !root.dataset.initialized) {
         const totals = new Map();
         const seen = new Set();
         for (const point of data.floors.flat()) {
-            if (seen.has(point[0])) continue;
+            if (!isTrackableMapPoint(point) || seen.has(point[0])) continue;
             seen.add(point[0]);
             const key = districtOf(point);
             const entry = totals.get(key) || {total: 0, found: 0};
@@ -159,8 +159,8 @@ if (root && !root.dataset.initialized) {
         updateRoute();
         return stats;
     }
-    function updateUrl({level = selectedFloor, floor = selectedFloor === 1 ? selectedSubfloor : null, marker = currentMarker} = {}) {
-        try { history.replaceState(null, '', buildMapUrl(location.href, {level, floor, marker})); } catch {}
+    function updateUrl({level = selectedFloor, floor = selectedFloor === 1 ? selectedSubfloor : null, marker = currentMarker, category = undefined} = {}) {
+        try { history.replaceState(null, '', buildMapUrl(location.href, {level, floor, marker, category})); } catch {}
     }
     function hideDetail() {
         detail.hidden = true;
@@ -254,10 +254,18 @@ if (root && !root.dataset.initialized) {
             const identity = document.createElement('div'); identity.className = 'map-detail-identity';
             const icon = document.createElement('img'); icon.src = `${assets}/icons/${keys[type]}.webp`; icon.alt = '';
             const text = document.createElement('div'); const label = document.createElement('strong'); label.textContent = title || names[type];
-            const status = document.createElement('small'); status.textContent = found.has(id) ? 'Найдено' : 'Не найдено'; text.append(label, status); identity.append(icon, text);
+            const trackable = isTrackableMapPoint([id,type]);
+            const status = document.createElement('small'); status.textContent = trackable ? (found.has(id) ? 'Найдено' : 'Не найдено') : 'Навигационный ориентир'; text.append(label, status); identity.append(icon, text);
             const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'map-detail-action'; toggle.textContent = found.has(id) ? 'Вернуть на карту' : 'Отметить найденным';
             toggle.onclick = () => { found.has(id) ? found.delete(id) : found.add(id); persistFound(); hideDetail(); render(); };
-            item.append(identity, toggle);
+            item.append(identity);
+            if (trackable) item.append(toggle);
+            else { const info = document.createElement('p'); info.className = 'map-detail-travel'; info.textContent = 'Подъёмник: подъедьте верхом к входу, чтобы подняться в воздух. Это ориентир, не находка.'; item.append(info); }
+            const transportNote = type === 31 ? 'Для перезапуска подъемника требуется 5 000 старинных монет.'
+                : type === 32 ? 'Для открытия контура требуется 60% прогресса исследования. Проверьте условие в игре.'
+                : type === 33 ? 'Возобновляемый ресурс. Отметка нужна для личного маршрута, не для одноразовой награды.'
+                : null;
+            if (transportNote) { const note = document.createElement('p'); note.className = 'map-detail-travel'; note.textContent = transportNote; item.append(note); }
             const districtName = metadata.districts[Number(districtOf([id]))];
             if (districtName) { const place = document.createElement('small'); place.className = 'map-detail-travel'; place.textContent = districtName; item.append(place); }
             const pointKind = rewardData?.kinds?.[rewardData?.markers?.[id]?.kind];
@@ -391,9 +399,10 @@ if (root && !root.dataset.initialized) {
     }
     const categoryGroups = [
         { name: 'Места', categories: [22, 23, 24, 25, 26] },
+        { name: 'Подъёмники и контуры', categories: [30, 31, 32] },
         { name: 'Сундуки', categories: [5, 27, 28] },
         { name: 'Сокровища и находки', categories: [6, 7, 8, 9, 10, 11, 29] },
-        { name: 'Материалы', categories: [0, 1, 2, 3, 4] },
+        { name: 'Материалы', categories: [0, 1, 2, 3, 4, 33] },
         { name: 'Почта и слухи', categories: [12, 13] },
         { name: 'Сражения', categories: [14, 15, 16, 17, 18, 19, 20] },
         { name: 'Поручения', categories: [21] },
@@ -404,7 +413,7 @@ if (root && !root.dataset.initialized) {
         el('all').textContent = active.size ? 'Скрыть все' : 'Показать все';
         el('filter-total').textContent = `${active.size} / ${names.length}`;
     }
-    function updateFilters() { syncFilters(); persistFilterPreferences(); hideDetail(); render(); }
+    function updateFilters() { syncFilters(); persistFilterPreferences(); hideDetail(); updateUrl({category: null}); render(); }
     function createFilters() {
         for (const group of categoryGroups) {
             const section = document.createElement('section'); section.className = 'map-category-group';
@@ -418,7 +427,7 @@ if (root && !root.dataset.initialized) {
             actions.append(select, clear); header.append(heading, actions);
             const grid = document.createElement('div'); grid.className = 'map-category-grid';
             for (const i of group.categories) {
-                const label = document.createElement('label'); label.className = 'map-category-card'; label.dataset.name = names[i].toLocaleLowerCase('ru');
+                const label = document.createElement('label'); label.className = 'map-category-card'; label.dataset.name = names[i].toLocaleLowerCase('ru').replace(/ё/g, 'е');
                 const input = document.createElement('input'); input.type = 'checkbox'; input.checked = active.has(i); categoryInputs.set(i, input);
                 input.onchange = () => { input.checked ? active.add(i) : active.delete(i); updateFilters(); };
                 const icon = document.createElement('img'); icon.src = `${assets}/icons/${keys[i]}.webp`; icon.alt = '';
@@ -475,7 +484,7 @@ if (root && !root.dataset.initialized) {
             for (const point of floor) point[0] = String(point[0]);
         }
         data = reconcileUndergroundDuplicates(json);
-        knownIds = new Set(data.floors.flat().map(point => point[0]));
+        knownIds = new Set(data.floors.flat().filter(isTrackableMapPoint).map(point => point[0]));
         found = new Set([...found].filter(id => knownIds.has(id)));
         createFilters();
         reset(true);
@@ -544,6 +553,11 @@ if (root && !root.dataset.initialized) {
     }
     function applyDeepLink() {
         const params = parseMapParams(location.search);
+        if (params.category !== undefined && params.category < names.length) {
+            active = new Set([params.category]);
+            district = 'all'; districtSelect.value = 'all';
+            syncFilters(); render(); // Deep links never overwrite the saved filters.
+        }
         if (params.level !== null && data && params.level < data.floors.length) {
             selectFloor(params.level, {updateLink: false, subfloor: params.floor ?? selectedSubfloor});
         }
@@ -613,7 +627,7 @@ if (root && !root.dataset.initialized) {
         updateProgress();
         setProgressStatus('Отметки найденных меток сброшены.');
     });
-    const refreshFromStorage = () => { reloadFoundFromStorage(); if (!data) return; hideDetail(); render(); updateProgress(); };
+    const refreshFromStorage = () => { reloadFoundFromStorage(); if (!data) return; found = new Set([...found].filter(id => knownIds.has(id))); hideDetail(); render(); updateProgress(); };
     window.addEventListener('silverpass-preferences-synced', refreshFromStorage);
     window.addEventListener('storage', event => {
         if (event.key === 'silverpass-map-found' || event.key === 'silverpass-map-changes' || event.key === null) refreshFromStorage();
@@ -633,7 +647,7 @@ if (root && !root.dataset.initialized) {
     });
     el('route-clear').addEventListener('click', () => { route = []; updateRoute(); });
     el('search').oninput = e => {
-        const query = e.target.value.trim().toLocaleLowerCase('ru');
+        const query = e.target.value.trim().toLocaleLowerCase('ru').replace(/ё/g, 'е');
         for (const section of el('categories').querySelectorAll(':scope > .map-category-group')) {
             let matched = false;
             for (const card of section.querySelectorAll('.map-category-card')) { card.hidden = !card.dataset.name.includes(query); matched ||= !card.hidden; }

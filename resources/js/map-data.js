@@ -101,10 +101,12 @@ export function parseMapParams(search = '') {
     const level = /^[0-4]$/.test(levelRaw ?? '') ? Number(levelRaw) : null;
     const floor = /^[1-4]$/.test(floorRaw ?? '') ? Number(floorRaw) : null;
     const marker = /^\d{1,20}$/.test(markerRaw ?? '') ? markerRaw : null;
-    return {level, floor, marker};
+    const categoryRaw = params.get('category');
+    const category = /^\d{1,2}$/.test(categoryRaw ?? '') && Number(categoryRaw) < 34 ? Number(categoryRaw) : null;
+    return category === null ? {level, floor, marker} : {level, floor, marker, category};
 }
 
-export function buildMapUrl(currentUrl, {level = null, floor = null, marker = null}) {
+export function buildMapUrl(currentUrl, {level = null, floor = null, marker = null, category = undefined}) {
     const url = new URL(currentUrl);
     const setOrDelete = (name, value) => {
         if (value === null || value === undefined || value === '') url.searchParams.delete(name);
@@ -113,6 +115,7 @@ export function buildMapUrl(currentUrl, {level = null, floor = null, marker = nu
     setOrDelete('level', level);
     setOrDelete('floor', floor);
     setOrDelete('marker', marker);
+    if (category !== undefined) setOrDelete('category', category);
     return url.pathname + url.search + url.hash;
 }
 
@@ -132,8 +135,11 @@ export function districtForMarker(id, assignments = {}, districtCount = 12) {
     return Number.isInteger(value) && value >= 0 && value < districtCount ? String(value) : 'unknown';
 }
 
+// Liftways are navigational landmarks, not one-time collectible points.
+export function isTrackableMapPoint(point) { return Number(point[1]) !== 30; }
+
 export function nearestMapRoute(points, start, found, limit = 12) {
-    const candidates = points.filter(point => !found.has(String(point[0])) && Number.isFinite(point[2]) && Number.isFinite(point[3]));
+    const candidates = points.filter(point => isTrackableMapPoint(point) && !found.has(String(point[0])) && Number.isFinite(point[2]) && Number.isFinite(point[3]));
     const unique = [...new Map(candidates.map(point => [String(point[0]), point])).values()];
     const ordered = [];
     let [x, y] = start;
