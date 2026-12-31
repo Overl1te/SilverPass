@@ -26,7 +26,7 @@ Route::get('/sitemap.xml', function () {
     $baseUrl = rtrim(config('app.public_url'), '/');
     $staticRoutes = [
         'home', 'tracker.import', 'characters.index', 'tier-list', 'guides', 'promocodes',
-        'calculator', 'planner', 'map', 'timeline', 'banner-schedule', 'catalog.motives', 'catalog.agnisias', 'catalog.insights', 'catalog.catalysts', 'catalog.gifts', 'achievements', 'quests',
+        'calculator', 'planner', 'map', 'timeline', 'banner-schedule', 'catalog.motives', 'catalog.agnisias', 'catalog.insights', 'catalog.catalysts', 'catalog.gifts', 'catalog.materials', 'achievements', 'quests',
     ];
     $urls = collect($staticRoutes)->mapWithKeys(fn (string $name): array => [$name => ['url' => $baseUrl.route($name, [], false), 'lastmod' => null]]);
     $urls->put('map', ['url' => $baseUrl.route('map', [], false), 'lastmod' => '2026-12-29']);
@@ -60,6 +60,7 @@ Route::get('/sitemap.xml', function () {
             'insight' => 'catalog.insights',
             'catalyst' => 'catalog.catalysts',
             'gift' => 'catalog.gifts',
+            'material' => 'catalog.materials',
             default => null,
         };
         if ($indexName !== null && $lastmod !== null && $lastmod > ($urls[$indexName]['lastmod'] ?? '')) {
@@ -103,6 +104,7 @@ Route::get('/database/agnisias', fn (LibraryController $library) => $library->ca
 Route::get('/database/insights', fn (LibraryController $library) => $library->catalog('insight'))->name('catalog.insights');
 Route::get('/database/catalysts', fn (LibraryController $library) => $library->catalog('catalyst'))->name('catalog.catalysts');
 Route::get('/database/gifts', fn (LibraryController $library) => $library->catalog('gift'))->name('catalog.gifts');
+Route::get('/database/materials', fn (LibraryController $library) => $library->catalog('material'))->name('catalog.materials');
 
 Route::redirect('/tracker', '/')->name('tracker');
 
@@ -142,7 +144,10 @@ Route::get('/dossier', function () {
     return view('dossier', ['entries' => $entries]);
 })->name('dossier');
 
-Route::view('/planner', 'planner')->name('planner');
+Route::get('/planner', function () {
+    $publishedMaterials = DB::table('content_entries')->where('type', 'material')->where('status', 'published')->pluck('slug')->all();
+    return view('planner', ['publishedMaterials' => $publishedMaterials]);
+})->name('planner');
 
 Route::get('/achievements', function () {
     return view('checklist', ['kind' => 'achievements', 'title' => 'Достижения', 'description' => 'Все 265 известных достижений Silver Palace: условия, медали, кристаллы и сохранение личного прогресса.', 'rows' => File::json(database_path('seeders/data/achievements.json'))]);

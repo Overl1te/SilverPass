@@ -119,7 +119,8 @@ function ProgressRing({percent, children}) {
     );
 }
 
-export default function MaterialPlanner() {
+export default function MaterialPlanner({publishedMaterials = []} = {}) {
+    const knownMaterials = new Set(publishedMaterials);
     const [state, setState] = useState(() => loadPlannerState());
     const {picks, owned} = state;
     const rootRef = useRef(null);
@@ -461,7 +462,7 @@ export default function MaterialPlanner() {
                                                                 <img src={item.icon} alt="" width="34" height="34" loading="lazy" />
                                                             </span>
                                                             <span className="mp-material-main">
-                                                                <span className="mp-material-name">{item.name}</span>
+                                                                {knownMaterials.has(item.id) ? <a className="mp-material-name" href={`/library/material/${encodeURIComponent(item.id)}`}>{item.name}</a> : <span className="mp-material-name">{item.name}</span>}
                                                                 <span className="mp-material-bar-row">
                                                                     <span className="mp-material-bar" aria-hidden="true">
                                                                         <span style={{width: `${Math.min(100, ratio * 100)}%`}} />

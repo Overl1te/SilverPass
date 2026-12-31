@@ -7,7 +7,7 @@
     "securitySchemes": {"editorToken": {"type": "http", "scheme": "bearer"}},
     "schemas": {
       "Entry": {"type": "object", "required": ["type", "slug", "locale", "verification_status", "title"], "properties": {
-        "type": {"type": "string", "enum": ["guide", "promo", "character", "motive", "agnisia", "insight", "catalyst", "gift", "equipment", "item", "event", "banner", "mechanic"]},
+        "type": {"type": "string", "enum": ["guide", "promo", "character", "motive", "agnisia", "insight", "catalyst", "gift", "material", "equipment", "item", "event", "banner", "mechanic"]},
         "slug": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 160},
         "locale": {"type": "string", "enum": ["ru"]}, "verification_status": {"type": "string", "enum": ["unverified", "preliminary", "verified"]},
         "title": {"type": "string", "maxLength": 255}, "summary": {"type": "string", "nullable": true}, "body": {"type": "string", "nullable": true},

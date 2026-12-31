@@ -18,14 +18,16 @@ class SearchIndexController extends Controller
         'insight' => 'Озарение',
         'catalyst' => 'Катализатор',
         'gift' => 'Подарок',
+        'material' => 'Материал',
     ];
 
     public function __invoke(): JsonResponse
     {
-        $index = Cache::remember('search.index.v4', 300, function (): array {
+        $index = Cache::remember('search.index.v5', 300, function (): array {
             $pages = [
                 ['type' => 'page', 'typeLabel' => 'Раздел', 'title' => 'Трекер откровений', 'summary' => 'История круток, статистика, прогресс гаранта и синхронизация.', 'url' => route('home', [], false), 'keywords' => 'трекер крутки откровения история гарант статистика импорт'],
                 ['type' => 'page', 'typeLabel' => 'Раздел', 'title' => 'Персонажи', 'summary' => 'Каталог героев Silver Palace: резонанс, роль, редкость и навыки.', 'url' => route('characters.index', [], false), 'keywords' => 'персонажи герои каталог база данных'],
+                ['type' => 'page', 'typeLabel' => 'Раздел', 'title' => 'Материалы', 'summary' => 'Материалы прокачки, применение, источники и количество для персонажей.', 'url' => route('catalog.materials', [], false), 'keywords' => 'материалы фарм прокачка опыт методы потенциал валюта'],
                 ['type' => 'page', 'typeLabel' => 'Раздел', 'title' => 'Подарки', 'summary' => 'Любимые подарки персонажей, доверие и способы получения.', 'url' => route('catalog.gifts', [], false), 'keywords' => 'подарки доверие любимый подарок персонаж'],
                 ['type' => 'page', 'typeLabel' => 'Раздел', 'title' => 'Катализаторы', 'summary' => 'Эффекты, получение и рекомендации по катализаторам.', 'url' => route('catalog.catalysts', [], false), 'keywords' => 'катализатор реактор тактическая атака'],
                 ['type' => 'page', 'typeLabel' => 'Раздел', 'title' => 'Тир-лист', 'summary' => 'Распределение персонажей по ролям и уровням.', 'url' => route('tier-list', [], false), 'keywords' => 'тир лист рейтинг мета'],

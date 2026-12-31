@@ -1,6 +1,6 @@
 @extends('layout')
-@section('title', $type === 'gift' ? 'Подарки Silver Palace — кому что дарить и где купить' : $title.' — база данных Silver Palace')
-@section('description', $type === 'gift' ? 'Список подарков Silver Palace: любимые предметы персонажей, бонусы доверия, цены и способы получения.' : $title.' в базе данных Silver Palace на SilverPass.')
+@section('title', match ($type) { 'gift' => 'Подарки Silver Palace — кому что дарить и где купить', 'material' => 'Материалы Silver Palace — где получить и кому нужны', default => $title.' — база данных Silver Palace' })
+@section('description', match ($type) { 'gift' => 'Список подарков Silver Palace: любимые предметы персонажей, бонусы доверия, цены и способы получения.', 'material' => 'Материалы повышения потенциала, методов, мотивов и уровня в Silver Palace: источники, редкость и количество для персонажей.', default => $title.' в базе данных Silver Palace на SilverPass.' })
 @section('content')
 <div class="page-heading"><p class="section-label">База данных</p><h1>{{ $title }}</h1></div>
 @include('catalog-tabs')
@@ -26,13 +26,38 @@
     <p data-gift-count role="status"></p>
 </div>
 @endif
+@if($type === 'material')
+<p>Материалы повышения потенциала, навыков, мотивов, опыта и другие предметы. Выберите персонажа или категорию, чтобы найти нужные ресурсы и способы получения.</p>
+<p class="tool-links"><a href="{{ route('planner') }}">Рассчитать количество в планировщике</a></p>
+@php
+    $materialCharacters = [];
+    $materialGroups = [];
+    foreach ($entries as $materialEntry) {
+        $meta = $materialMetadata[$materialEntry->slug] ?? [];
+        if (isset($meta['group'])) $materialGroups[$meta['group']] = $meta['group'];
+        foreach (($meta['characters'] ?? []) as $i => $slug) {
+            $materialCharacters[$slug] = $meta['names'][$i];
+        }
+    }
+    asort($materialCharacters, SORT_NATURAL);
+    asort($materialGroups, SORT_NATURAL);
+@endphp
+<div data-material-filters class="material-filters" hidden>
+    <div><label for="material-query">Поиск материалов</label><input id="material-query" type="search" placeholder="Название или персонаж"></div>
+    <div><label for="material-character">Персонаж</label><select id="material-character"><option value="">Все персонажи</option>@foreach($materialCharacters as $slug => $name)<option value="{{ $slug }}">{{ $name }}</option>@endforeach</select></div>
+    <div><label for="material-group">Категория</label><select id="material-group"><option value="">Все категории</option>@foreach($materialGroups as $group)<option value="{{ $group }}">{{ $group }}</option>@endforeach</select></div>
+    <div><label for="material-rarity">Редкость</label><select id="material-rarity"><option value="">Любая</option>@foreach([5,4,3,2,1] as $rarity)<option value="{{ $rarity }}">{{ $rarity }}★</option>@endforeach</select></div>
+    <p data-material-count role="status"></p>
+</div>
+@endif
 @if($type === 'motive')
 <div class="collection-toolbar" data-collection-toolbar data-collection-type="motive"></div>
 @endif
-<div class="catalog-grid character-grid{{ $type === 'gift' ? ' gift-catalog' : '' }}" @if($type === 'gift') data-gift-catalog @endif>
+<div class="catalog-grid character-grid{{ $type === 'gift' ? ' gift-catalog' : ($type === 'material' ? ' material-catalog' : '') }}" @if($type === 'gift') data-gift-catalog @endif @if($type === 'material') data-material-catalog @endif>
     @forelse($entries as $item)
         @php($gift = $type === 'gift' ? ($giftMetadata[$item->slug] ?? []) : [])
-        <a class="character-card" @if($type === 'gift') data-gift-card data-gift-slugs="{{ implode(' ', $gift['slugs'] ?? []) }}" data-gift-rarity="{{ $gift['rarity'] ?? '' }}" data-gift-universal="{{ isset($gift['slugs']) && $gift['slugs'] === [] && ($gift['confirmed'] ?? false) ? 'true' : 'false' }}" @endif @if($type === 'motive') data-collection-item data-collection-type="motive" data-collection-slug="{{ $item->slug }}" data-collection-title="{{ $item->title }}" @endif href="{{ route('library.show', ['type' => $type, 'slug' => $item->slug]) }}">
+        @php($material = $type === 'material' ? ($materialMetadata[$item->slug] ?? []) : [])
+        <a class="character-card" @if($type === 'material') data-material-card data-material-characters="{{ implode(' ', $material['characters'] ?? []) }}" data-material-names="{{ implode(' ', $material['names'] ?? []) }}" data-material-group="{{ $material['group'] ?? '' }}" data-material-rarity="{{ $material['rarity'] ?? '' }}" data-material-universal="{{ in_array($material['id'] ?? '', ['1','11201001','11201002','11201003','11201004'], true) ? 'true' : 'false' }}" @endif @if($type === 'gift') data-gift-card data-gift-slugs="{{ implode(' ', $gift['slugs'] ?? []) }}" data-gift-rarity="{{ $gift['rarity'] ?? '' }}" data-gift-universal="{{ isset($gift['slugs']) && $gift['slugs'] === [] && ($gift['confirmed'] ?? false) ? 'true' : 'false' }}" @endif @if($type === 'motive') data-collection-item data-collection-type="motive" data-collection-slug="{{ $item->slug }}" data-collection-title="{{ $item->title }}" @endif href="{{ route('library.show', ['type' => $type, 'slug' => $item->slug]) }}">
             @if($item->cover_image)<span class="character-art"><img src="{{ $item->cover_image }}" alt="" loading="lazy"></span>@endif
             <span class="character-card-copy"><strong>{{ $item->title }}</strong>@if($item->summary)<span>{{ $item->summary }}</span>@endif</span>
         </a>
@@ -41,4 +66,5 @@
     @endforelse
 </div>
 @if($type === 'gift')<p data-gift-empty hidden>Подходящих подарков не найдено. Измените фильтры.</p>@endif
+@if($type === 'material')<p data-material-empty hidden>Подходящих материалов не найдено. Измените фильтры.</p>@endif
 @endsection
