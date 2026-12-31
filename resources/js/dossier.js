@@ -73,16 +73,17 @@ export function initializeDossier(signal) {
         for (const item of roster) {
             const own = isItemOwned(item, collection, keys);
             const plannerChar = plannerCharacters.get(item.slug);
-            const card = make('article',null,'dossier-character');
+            const displayName = plannerChar?.name || (item.slug === 'bunsen' ? 'Бунзен' : item.title);
+            const card = make('article',null,'dossier-character'); card.dataset.dossierSlug = item.slug;
             const portrait = make('img'); portrait.alt = ''; portrait.loading='lazy';
             const image = plannerChar?.portrait || item.cover_image;
             if (typeof image === 'string' && /^\/(?:images\/|editor-media\/)/.test(image)) portrait.src = image;
             const body = make('div');
-            const title = make('h3'); title.append(link(`/library/character/${encodeURIComponent(item.slug)}`,item.title));
+            const title = make('h3'); title.append(link(`/library/character/${encodeURIComponent(item.slug)}`,displayName));
             body.append(title,make('p',own.auto ? 'Получено по истории откровений' : own.manual ? 'Есть · отмечено вручную' : 'Не отмечен'));
             if (own.owned) {
                 const label = make('label','Текущий уровень');
-                const select = make('select'); select.setAttribute('aria-label', `Текущий уровень: ${item.title}`);
+                const select = make('select'); select.setAttribute('aria-label', `Текущий уровень: ${displayName}`);
                 select.add(new Option('Не указан',''));
                 DOSSIER_LEVELS.forEach(level => select.add(new Option(String(level),String(level))));
                 select.value = levels[item.slug] ?? '';
@@ -94,7 +95,7 @@ export function initializeDossier(signal) {
             }
             if (!own.auto) {
                 const toggle = make('button', own.manual ? 'Убрать отметку' : 'Отметить как получено');
-                toggle.type='button'; toggle.setAttribute('aria-label', `${toggle.textContent}: ${item.title}`);
+                toggle.type='button'; toggle.setAttribute('aria-label', `${toggle.textContent}: ${displayName}`);
                 toggle.addEventListener('click', () => {
                     try {
                         if (!storage) throw new Error();
