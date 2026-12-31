@@ -7,10 +7,11 @@ export const GROUP_LABELS = {
     agnisia: 'Инсигнии',
     insight: 'Озарения',
     catalyst: 'Катализаторы',
+    gift: 'Подарки',
     event: 'События',
 };
 
-const GROUP_ORDER = ['page', 'character', 'motive', 'guide', 'promo', 'agnisia', 'insight', 'catalyst', 'event'];
+const GROUP_ORDER = ['page', 'character', 'motive', 'guide', 'promo', 'agnisia', 'insight', 'catalyst', 'gift', 'event'];
 
 export function normalizeQuery(value) {
     return String(value ?? '')
