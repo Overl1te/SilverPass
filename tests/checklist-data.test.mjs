@@ -22,8 +22,21 @@ test('checklists verify unique game identifiers and exclude disputed or unconfir
 test('map reward estimates deduplicate source identifiers and only count verified positive crystals', () => {
     const rewards = data('../public/images/map/rewards.json');
     const result = mapCrystalTotals(rewards, []);
-    assert.equal(result.total, 6295);
-    assert.equal(result.remaining, 6295);
-    assert.equal(mapCrystalTotals(rewards, ['5000011240901']).remaining, 6265);
+    assert.equal(result.total, 6315);
+    assert.equal(result.remaining, 6315);
+    assert.equal(mapCrystalTotals(rewards, ['5000011240901']).remaining, 6285);
     assert.deepEqual(mapCrystalTotals({markers:{one:{sourceId:'a',kind:'chest'},two:{sourceId:'a',kind:'chest'}}, kinds:{chest:{gives:[['770002',5]]}}}, ['two']), {total:5,remaining:0,sources:1});
+});
+
+test('sixth nightmare is an independent underground marker with one-time reward and guide metadata', () => {
+    const city = data('../public/images/map/city.json');
+    const details = data('../public/images/map/details.json');
+    const rewards = data('../public/images/map/rewards.json');
+    const id = 5000025200601;
+    assert.equal(city.floors.flat().filter(point => point[0] === id).length, 1);
+    assert.deepEqual(city.floors[3].find(point => point[0] === id).slice(0,4), [id,20,0.78158,0.2207]);
+    assert.equal(details.markerDistricts[id], 10);
+    assert.equal(Object.keys(details.bossDetails).length, 12);
+    assert.equal(rewards.markers[id].sourceId, 'nightmare:25200601');
+    assert.equal(mapCrystalTotals(rewards, [String(id)]).remaining, 6295);
 });

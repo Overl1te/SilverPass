@@ -70,3 +70,6 @@
 .map-point-rewards { margin-top: 6px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; font-size: 12px; line-height: 1.45; }
 .map-point-rewards strong { color: var(--gold); font-weight: 600; }
 .map-point-rewards ul { margin: 4px 0 0; padding: 0 0 0 16px; }
+.map-detail-photo { margin: 8px 0 0; min-width: 0; }
+.map-detail-photo > img { display: block; width: 100%; max-height: 145px; height: auto; object-fit: contain; border-radius: 4px; background: #141d27; }
+.map-detail-photo figcaption { margin-top: 3px; color: var(--muted); font-size: 11px; }
