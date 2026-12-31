@@ -6,8 +6,8 @@ export function initializeMap() {
 const root = document.querySelector('#interactive-map');
 if (root && !root.dataset.initialized) {
     root.dataset.initialized = 'true';
-    const names = ['Омела','Ракушка','Электрическое ядро','Белый песок','Места сбора','Обычный','Праздничные сундуки','Потерянные посылки','Унции','Документы','Еда и предметы','Загадки','Почтовые ящики','Уличные слухи','Порча','Сильные противники','Очистка','Спасение заложников','Совместный патруль','Особое реагирование','Кошмары','Поручения','Точки перемещения','Входы в канализацию','Магазины','Торговые автоматы','Достопримечательности','Изысканный','Великолепный','Сейфы','Подъёмники','Перезапуск подъёмника','Контуры','Жидкое серебро'];
-    const keys = ['gold-mistletoe','can-conch','electrified-core','whitesand','material-site','chest-basic','festive-chest','lost-package','ounce','document','food','puzzle','postbox','streetside-gossip','boss','powerful-adversary','contamination-clearance','rescue-hostages','joint-patrol','special-response','collective-nightmares','commission','teleporter','sewer','shop','auto-vendor','landmark','chest-fine','chest-luxury','safe','liftway','restart-liftway','liftway-circuit','liquid-silver'];
+    const names = ['Омела','Ракушка','Электрическое ядро','Белый песок','Места сбора','Обычный','Праздничные сундуки','Потерянные посылки','Унции','Документы','Еда и предметы','Загадки','Почтовые ящики','Уличные слухи','Порча','Сильные противники','Очистка','Спасение заложников','Совместный патруль','Особое реагирование','Кошмары','Поручения','Точки перемещения','Входы в канализацию','Магазины','Торговые автоматы','Достопримечательности','Изысканный','Великолепный','Сейфы','Подъёмники','Перезапуск подъёмника','Контуры','Жидкое серебро','Ящики с предметами'];
+    const keys = ['gold-mistletoe','can-conch','electrified-core','whitesand','material-site','chest-basic','festive-chest','lost-package','ounce','document','food','puzzle','postbox','streetside-gossip','boss','powerful-adversary','contamination-clearance','rescue-hostages','joint-patrol','special-response','collective-nightmares','commission','teleporter','sewer','shop','auto-vendor','landmark','chest-fine','chest-luxury','safe','liftway','restart-liftway','liftway-circuit','liquid-silver','ounce'];
     const chestCategories = new Set([5, 6, 27, 28]);
     const clusterType = category => chestCategories.has(category) ? 'chest' : category;
     const floors = [null,['sewer-central-toroid',1943.2,1960.1,1572.9,1572.9],['sewer-south-church',3873.5,2159,524.3,524.3],['sewer-north-church',4499.1,157.1,524.3,1572.9],['sewer-meadow',2095.8,492.7,1572.9,524.3]];
@@ -40,6 +40,7 @@ if (root && !root.dataset.initialized) {
     stage.insertBefore(districtLayer, markers);
     let metadata = {districts: [], markerDistricts: {}, catalysts: {}};
     let rewardData = null;
+    let crystalRewardData = null;
     const rewardFormat = new Intl.NumberFormat('ru-RU');
     const publishedCatalysts = new Set(JSON.parse(root.dataset.catalysts || '[]'));
     const publishedEnemies = new Set(JSON.parse(root.dataset.enemies || '[]'));
@@ -152,7 +153,7 @@ if (root && !root.dataset.initialized) {
         const bar = el('progress-bar');
         if (bar) bar.style.width = `${stats.percent}%`;
         if (rewardData) {
-            const totals = mapCrystalTotals(rewardData, found, knownIds);
+            const totals = mapCrystalTotals(crystalRewardData, found, knownIds);
             el('crystal-progress').hidden = false;
             el('crystal-progress').textContent = `По сверенным меткам: ${rewardFormat.format(totals.remaining)} из ${rewardFormat.format(totals.total)} кристаллов ещё не отмечены`;
         }
@@ -403,7 +404,7 @@ if (root && !root.dataset.initialized) {
         { name: 'Места', categories: [22, 23, 24, 25, 26] },
         { name: 'Подъёмники и контуры', categories: [30, 31, 32] },
         { name: 'Сундуки', categories: [5, 27, 28] },
-        { name: 'Сокровища и находки', categories: [6, 7, 8, 9, 10, 11, 29] },
+        { name: 'Сокровища и находки', categories: [6, 7, 8, 9, 10, 11, 29, 34] },
         { name: 'Материалы', categories: [0, 1, 2, 3, 4, 33] },
         { name: 'Почта и слухи', categories: [12, 13] },
         { name: 'Сражения', categories: [14, 15, 16, 17, 18, 19, 20] },
@@ -470,6 +471,14 @@ if (root && !root.dataset.initialized) {
         fetch(`${assets}/rewards.json`).then(response => response.ok ? response.json() : null).catch(() => null),
     ]).then(([json, details, rewards]) => {
         rewardData = rewards;
+        if (rewards) {
+            const crystalKinds = Object.fromEntries(Object.entries(rewards.kinds || {}).filter(([, kind]) =>
+                kind.gives?.some(([id, amount]) => String(id) === '770002' && amount > 0)));
+            crystalRewardData = {
+                kinds: crystalKinds,
+                markers: Object.fromEntries(Object.entries(rewards.markers || {}).filter(([, marker]) => Object.hasOwn(crystalKinds, marker.kind))),
+            };
+        }
         if (details && Array.isArray(details.districts) && details.markerDistricts && details.catalysts) {
             metadata = details;
             for (const [i, name] of metadata.districts.entries()) districtSelect.add(new Option(name, String(i)));

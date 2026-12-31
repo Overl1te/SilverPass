@@ -121,8 +121,22 @@ Route::get('/calculator/reward-data', function () {
         'id' => $row['id'], 'crystals' => $row['crystals'], 'unconfirmed' => $row['unconfirmed'],
     ], File::json(database_path('seeders/data/'.$kind.'.json')));
 
+    // The calculator needs only one-time crystal rewards. Keep ordinary pickups
+    // out of this mobile payload; the map still reads the complete static data.
+    $map = File::json(public_path('images/map/rewards.json'));
+    $crystalKinds = array_filter($map['kinds'], function (array $kind): bool {
+        foreach ($kind['gives'] as [$id, $amount]) {
+            if ((string) $id === '770002' && $amount > 0) {
+                return true;
+            }
+        }
+
+        return false;
+    });
+    $crystalMarkers = array_filter($map['markers'], fn (array $marker): bool => isset($crystalKinds[$marker['kind']]));
+
     return response()->json([
-        'map' => File::json(public_path('images/map/rewards.json')),
+        'map' => ['kinds' => $crystalKinds, 'markers' => $crystalMarkers],
         'achievements' => $rows('achievements'),
         'quests' => $rows('quests'),
         'event' => [

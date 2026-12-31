@@ -102,7 +102,7 @@ export function parseMapParams(search = '') {
     const floor = /^[1-4]$/.test(floorRaw ?? '') ? Number(floorRaw) : null;
     const marker = /^\d{1,20}$/.test(markerRaw ?? '') ? markerRaw : null;
     const categoryRaw = params.get('category');
-    const category = /^\d{1,2}$/.test(categoryRaw ?? '') && Number(categoryRaw) < 34 ? Number(categoryRaw) : null;
+    const category = /^\d{1,2}$/.test(categoryRaw ?? '') && Number(categoryRaw) < 35 ? Number(categoryRaw) : null;
     return category === null ? {level, floor, marker} : {level, floor, marker, category};
 }
 

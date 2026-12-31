@@ -40,3 +40,19 @@ test('sixth nightmare is an independent underground marker with one-time reward 
     assert.equal(rewards.markers[id].sourceId, 'nightmare:25200601');
     assert.equal(mapCrystalTotals(rewards, [String(id)]).remaining, 6295);
 });
+
+test('additional crates preserve prior crystal totals and expose only verified item rewards', () => {
+    const city = data('../public/images/map/city.json');
+    const details = data('../public/images/map/details.json');
+    const rewards = data('../public/images/map/rewards.json');
+    const extra = city.floors.flat().filter(point=>point[1]===34);
+    assert.equal(extra.length,181);
+    assert.equal(city.floors[1].filter(point=>point[1]===34).length,3);
+    assert.equal(details.additionalSources['crate-items'].existingUndergroundCratesMoved,62);
+    assert.equal(rewards.markers['5000020031608'].kind,'crate:3');
+    assert.equal(Object.keys(rewards.markers).length,3358);
+    assert.equal(Object.values(rewards.markers).filter(m => /^crate:[01246]$/.test(m.kind)).length,852);
+    assert.equal(rewards.items['21206001'],'Простой овсяный батончик');
+    assert.equal(mapCrystalTotals(rewards,[]).total,6315);
+    assert.equal(Object.values(rewards.markers).filter(m => rewards.kinds[m.kind].gives.some(([id])=>id==='770002')).length,656);
+});
