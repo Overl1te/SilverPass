@@ -4,6 +4,9 @@
 @section('content')
 <div class="page-heading"><p class="section-label">База данных</p><h1>{{ $title }}</h1></div>
 @include('catalog-tabs')
+@if($type === 'catalyst')
+<p>Катализаторы реактора: эффекты тактической атаки, место получения и синергии. Три ячейки на персонажа расходуют 1, 2 и 4 единицы мощности команды. Один катализатор нельзя экипировать дважды.</p>
+@endif
 @if($type === 'motive')
 <div class="collection-toolbar" data-collection-toolbar data-collection-type="motive"></div>
 @endif

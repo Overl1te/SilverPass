@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
     MAP_PROGRESS_FORMAT,
     buildMapUrl,
+    districtForMarker,
+    nearestMapRoute,
     mergeFound,
     parseFound,
     parseMapParams,
@@ -60,4 +62,19 @@ test('map filters restore valid selections, including an intentionally empty set
     assert.deepEqual(parseMapFilterPreferences('bad json', defaults, 30), {categories: defaults, hideFound: false});
     assert.deepEqual(parseMapFilterPreferences('{"categories":[],"hideFound":true}', defaults, 30), {categories: [], hideFound: true});
     assert.deepEqual(parseMapFilterPreferences('{"categories":[5,5,29,-1,30,"22",null],"hideFound":"true"}', defaults, 30), {categories: [5, 29], hideFound: false});
+});
+
+
+test('district data never guesses unverified marker districts', () => {
+    const assignments = {'11': 0, '22': 11, '33': 12};
+    assert.equal(districtForMarker(11, assignments), '0');
+    assert.equal(districtForMarker('22', assignments), '11');
+    assert.equal(districtForMarker('33', assignments), 'unknown');
+    assert.equal(districtForMarker('abc', assignments), 'unknown');
+});
+
+test('nearest route respects distance, already found IDs, duplicates and limit', () => {
+    const points = [['a', 5, .2, .2], ['b', 5, .1, .1], ['c', 5, .11, .1], ['d', 5, .3, .3], ['c', 5, .11, .1]];
+    assert.deepEqual(nearestMapRoute(points, [.1, .1], new Set(['b']), 2).map(p => p[0]), ['c', 'a']);
+    assert.deepEqual(nearestMapRoute(points, [.1, .1], new Set(['a','b','c','d'])), []);
 });

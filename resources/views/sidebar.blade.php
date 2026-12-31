@@ -26,7 +26,7 @@
             @php
                 $librarySection = request()->routeIs('library.show') ? match (request()->route('type')) {
                     'character' => 'characters.index',
-                    'motive', 'agnisia', 'insight' => 'characters.index',
+                    'motive', 'agnisia', 'insight', 'catalyst' => 'characters.index',
                     'guide' => 'guides',
                     'promo' => 'promocodes',
                     default => null,

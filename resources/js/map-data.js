@@ -125,3 +125,29 @@ export function parseMapFilterPreferences(raw, defaultCategories, categoryCount)
         : [...defaultCategories];
     return {categories, hideFound: value?.hideFound === true};
 }
+
+// Only accept verified district assignments. Missing/ambiguous points remain unknown.
+export function districtForMarker(id, assignments = {}, districtCount = 12) {
+    const value = assignments[String(id)];
+    return Number.isInteger(value) && value >= 0 && value < districtCount ? String(value) : 'unknown';
+}
+
+export function nearestMapRoute(points, start, found, limit = 12) {
+    const candidates = points.filter(point => !found.has(String(point[0])) && Number.isFinite(point[2]) && Number.isFinite(point[3]));
+    const unique = [...new Map(candidates.map(point => [String(point[0]), point])).values()];
+    const ordered = [];
+    let [x, y] = start;
+    while (unique.length && ordered.length < limit) {
+        let best = 0;
+        let distance = Infinity;
+        for (let i = 0; i < unique.length; i++) {
+            const point = unique[i];
+            const d = Math.hypot((point[2] - x) * 6144, (point[3] - y) * 4096);
+            if (d < distance) { best = i; distance = d; }
+        }
+        const [point] = unique.splice(best, 1);
+        ordered.push(point);
+        x = point[2]; y = point[3];
+    }
+    return ordered;
+}
