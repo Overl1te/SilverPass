@@ -283,8 +283,9 @@ test('district progress and farming route preserve the map controls and guide li
     await district.selectOption('0');
     await expect(page.locator('[data-map-district-progress]')).toHaveText(/Найдено 1 из \d+ меток квартала/);
     await page.reload();
-    await expect(district).toHaveValue('0');
+    await expect(districtPanel).toBeVisible();
     await districtPanel.locator('summary').click();
+    await expect(district).toHaveValue('0');
     await district.selectOption('all');
     await districtPanel.locator('summary').click();
     const routePanel = page.locator('[data-map-route-panel]');
