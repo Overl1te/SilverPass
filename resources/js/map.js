@@ -54,6 +54,7 @@ if (root && !root.dataset.initialized) {
         '5000025200301': 'progulka-sredi-oblakov-silver-palace-vse-sunduki',
         '5000025200401': 'luch-sveta-vo-tme-silver-palace-golovolomki',
         '5000025200501': 'ostorozhnyy-shag-silver-palace-vse-sunduki',
+        '5000025200601': 'ozhivshee-proshloe-silver-palace-statui-sunduki',
     };
     let selectedFloor = 0;
     let selectedSubfloor = 1;
@@ -280,7 +281,15 @@ if (root && !root.dataset.initialized) {
                 } else row.append(reward.name);
                 item.append(row);
             }
-            const guideSlug = guideByMarker[id] || (type === 29 ? 'vse-kody-ot-seyfov-v-silver-palace' : type === 15 ? 'groznye-protivniki-silver-palace-vse-12' : null);
+            const bossDetail = metadata.bossDetails?.[id];
+            const guideSlug = bossDetail?.guide || guideByMarker[id] || (type === 29 ? 'vse-kody-ot-seyfov-v-silver-palace' : type === 15 ? 'groznye-protivniki-silver-palace-vse-12' : null);
+            if (bossDetail && /^\/editor-media\/\d+$/.test(bossDetail.image)) {
+                const figure = document.createElement('figure'); figure.className = 'map-detail-photo';
+                const photo = document.createElement('img'); photo.src = bossDetail.image; photo.alt = bossDetail.alt || title || names[type]; photo.loading = 'lazy'; photo.decoding = 'async';
+                const caption = document.createElement('figcaption'); caption.textContent = bossDetail.imageKind === 'location' ? 'Ориентир в игре' : 'Внешний вид противника';
+                photo.addEventListener('error', () => figure.remove(), {once: true});
+                figure.append(photo, caption); item.append(figure);
+            }
             if (guideSlug) { const link = document.createElement('a'); link.className = 'map-detail-guide'; link.href = `/library/guide/${guideSlug}`; link.textContent = 'Открыть прохождение'; item.append(link); }
             if (selectedFloor === 1) { const note = document.createElement('small'); note.className = 'map-floor-note'; note.textContent = 'Этаж этой метки не указан'; item.append(note); }
             if (points.length === 1 && type !== 22) {

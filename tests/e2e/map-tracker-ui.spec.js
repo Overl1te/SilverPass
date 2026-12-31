@@ -296,14 +296,27 @@ test('district progress and farming route preserve the map controls and guide li
     await expect(page.locator('[data-map-detail]')).toBeVisible();
     await page.getByRole('button', {name: 'Очистить маршрут'}).click();
     await expect(page.locator('[data-map-route-list] li')).toHaveCount(0);
+    await page.route('**/editor-media/346', route => route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="gold"/></svg>'}));
     await page.goto('/map?marker=5000011240901');
     await expect(page.locator('[data-map-detail]')).toContainText('Вольфрамит');
     await expect(page.locator('[data-map-detail] .map-point-rewards')).toContainText(/Кристалл реактора ×30/);
-    await expect(page.locator('[data-map-crystal-progress]')).toContainText(/6\s?295/);
-    await expect(page.locator('[data-map-detail] a', {hasText: 'Открыть прохождение'})).toHaveAttribute('href', '/library/guide/groznye-protivniki-silver-palace-vse-12');
+    await expect(page.locator('[data-map-crystal-progress]')).toContainText(/6\s?315/);
+    await expect(page.locator('[data-map-detail] a', {hasText: 'Открыть прохождение'})).toHaveAttribute('href', '/library/guide/groznye-protivniki-silver-palace-vse-12#article-section-14');
+    await expect(page.locator('[data-map-detail] .map-detail-photo img')).toHaveAttribute('src', '/editor-media/346');
     const guide = page.locator('.map-guide-details');
     const search = page.getByRole('searchbox', {name: 'Поиск категорий'});
     await search.fill('кошмары');
     await search.fill('');
     await expect(guide).toBeVisible();
+});
+
+test('sixth nightmare opens on the correct underground level, with its own rewards and guide', async ({page}) => {
+    await page.setViewportSize({width:390,height:844});
+    await page.goto('/map?level=3&marker=5000025200601');
+    await dismissNotice(page);
+    const detail = page.locator('[data-map-detail]');
+    await expect(detail).toContainText('Ожившее прошлое');
+    await expect(detail.locator('.map-point-rewards')).toContainText('Кристалл реактора ×20');
+    await expect(detail.getByRole('link',{name:'Открыть прохождение'})).toHaveAttribute('href','/library/guide/ozhivshee-proshloe-silver-palace-statui-sunduki');
+    await expect(page.locator('[data-map-level-name]')).toContainText('Северная церковь');
 });
