@@ -202,6 +202,9 @@ function initializePage() {
     initializeGlobalSearch(signal);
     initializeGuidesFilter(signal);
     initializeChecklist(signal);
+    if (document.querySelector('[data-dossier]')) {
+        import('./dossier').then(({initializeDossier}) => { if (!signal.aborted) initializeDossier(signal); }).catch(() => { if (!signal.aborted) document.querySelector('[data-dossier-status]').textContent = 'Не удалось загрузить досье. Обновите страницу.'; });
+    }
     const enhanceArticleImages = initializeImageViewer(signal);
     const bannerCards = document.querySelectorAll('[data-banner-countdown]');
     if (bannerCards.length) {
