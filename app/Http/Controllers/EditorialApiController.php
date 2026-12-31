@@ -16,7 +16,7 @@ use Illuminate\Validation\Rule;
 
 class EditorialApiController extends Controller
 {
-    private const TYPES = ['guide', 'promo', 'character', 'motive', 'agnisia', 'insight', 'catalyst', 'gift', 'material', 'equipment', 'item', 'event', 'banner', 'mechanic'];
+    private const TYPES = ['guide', 'promo', 'character', 'motive', 'agnisia', 'insight', 'catalyst', 'gift', 'material', 'enemy', 'equipment', 'item', 'event', 'banner', 'mechanic'];
 
     private function permit(Request $request, string $scope): void
     {

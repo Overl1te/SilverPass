@@ -10,7 +10,7 @@ class LibraryController extends Controller
 {
     public function catalog(string $type): View
     {
-        $titles = ['motive' => 'Мотивы', 'agnisia' => 'Инсигнии', 'insight' => 'Озарения', 'catalyst' => 'Катализаторы', 'gift' => 'Подарки', 'material' => 'Материалы'];
+        $titles = ['motive' => 'Мотивы', 'agnisia' => 'Инсигнии', 'insight' => 'Озарения', 'catalyst' => 'Катализаторы', 'gift' => 'Подарки', 'material' => 'Материалы', 'enemy' => 'Враги и боссы'];
         abort_unless(isset($titles[$type]), 404);
 
         $entries = DB::table('content_entries')->join('content_translations', 'content_entries.id', '=', 'content_translations.content_entry_id')
@@ -20,8 +20,9 @@ class LibraryController extends Controller
 
         $giftMetadata = $type === 'gift' ? \Illuminate\Support\Facades\File::json(database_path('seeders/data/gift-metadata.json')) : [];
         $materialMetadata = $type === 'material' ? \Illuminate\Support\Facades\File::json(database_path('seeders/data/material-metadata.json')) : [];
+        $enemyMetadata = $type === 'enemy' ? \Illuminate\Support\Facades\File::json(database_path('seeders/data/enemy-metadata.json')) : [];
 
-        return view('catalog', ['entries' => $entries, 'type' => $type, 'title' => $titles[$type], 'giftMetadata' => $giftMetadata, 'materialMetadata' => $materialMetadata]);
+        return view('catalog', ['entries' => $entries, 'type' => $type, 'title' => $titles[$type], 'giftMetadata' => $giftMetadata, 'materialMetadata' => $materialMetadata, 'enemyMetadata' => $enemyMetadata]);
     }
 
     public function tierList(): View

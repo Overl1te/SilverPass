@@ -1,6 +1,6 @@
 @extends('layout')
-@section('title', match ($type) { 'gift' => 'Подарки Silver Palace — кому что дарить и где купить', 'material' => 'Материалы Silver Palace — где получить и кому нужны', default => $title.' — база данных Silver Palace' })
-@section('description', match ($type) { 'gift' => 'Список подарков Silver Palace: любимые предметы персонажей, бонусы доверия, цены и способы получения.', 'material' => 'Материалы повышения потенциала, методов, мотивов и уровня в Silver Palace: источники, редкость и количество для персонажей.', default => $title.' в базе данных Silver Palace на SilverPass.' })
+@section('title', match ($type) { 'gift' => 'Подарки Silver Palace — кому что дарить и где купить', 'material' => 'Материалы Silver Palace — где получить и кому нужны', 'enemy' => 'Враги и боссы Silver Palace — где найти, уровни и награды', default => $title.' — база данных Silver Palace' })
+@section('description', match ($type) { 'gift' => 'Список подарков Silver Palace: любимые предметы персонажей, бонусы доверия, цены и способы получения.', 'material' => 'Материалы повышения потенциала, методов, мотивов и уровня в Silver Palace: источники, редкость и количество для персонажей.', 'enemy' => 'База противников Silver Palace: боссы, городские враги, элементы, режимы, уровни и награды за бои.', default => $title.' в базе данных Silver Palace на SilverPass.' })
 @section('content')
 <div class="page-heading"><p class="section-label">База данных</p><h1>{{ $title }}</h1></div>
 @include('catalog-tabs')
@@ -50,14 +50,26 @@
     <p data-material-count role="status"></p>
 </div>
 @endif
+@if($type === 'enemy')
+<p>Найдите противника по имени, элементу или режиму боя. Элемент врага не обязательно означает сопротивление или слабость. Сюжетные боссы скрываются по умолчанию в интерактивном каталоге.</p>
+<div data-enemy-filters class="enemy-filters" hidden>
+    <div><label for="enemy-query">Поиск врагов</label><input id="enemy-query" type="search" placeholder="Имя противника"></div>
+    <div><label for="enemy-kind">Тип</label><select id="enemy-kind"><option value="">Все</option><option>Босс</option><option>Противник</option><option>Сюжетный босс</option></select></div>
+    <div><label for="enemy-element">Элемент</label><select id="enemy-element"><option value="">Любой</option>@foreach(['Альба','Гляцио','Гравитас','Игнис','Радиацио','Ферруго','Фульмен','Не указан'] as $element)<option>{{ $element }}</option>@endforeach</select></div>
+    <div><label for="enemy-mode">Режим</label><select id="enemy-mode"><option value="">Все режимы</option><option value="tough">Грозные противники</option><option value="streets">На улицах</option><option value="gauntlets">Испытания</option><option value="hotel">Отель «У Гильберта»</option><option value="ongoing">Долгосрочный проект</option><option value="brainstorm">Мозговой штурм</option></select></div>
+    <label class="enemy-spoilers"><input type="checkbox" data-enemy-spoilers> Показать сюжетных боссов</label>
+    <p data-enemy-count role="status"></p>
+</div>
+@endif
 @if($type === 'motive')
 <div class="collection-toolbar" data-collection-toolbar data-collection-type="motive"></div>
 @endif
-<div class="catalog-grid character-grid{{ $type === 'gift' ? ' gift-catalog' : ($type === 'material' ? ' material-catalog' : '') }}" @if($type === 'gift') data-gift-catalog @endif @if($type === 'material') data-material-catalog @endif>
+<div class="catalog-grid character-grid{{ $type === 'gift' ? ' gift-catalog' : ($type === 'material' ? ' material-catalog' : ($type === 'enemy' ? ' enemy-catalog' : '')) }}" @if($type === 'gift') data-gift-catalog @endif @if($type === 'material') data-material-catalog @endif @if($type === 'enemy') data-enemy-catalog @endif>
     @forelse($entries as $item)
         @php($gift = $type === 'gift' ? ($giftMetadata[$item->slug] ?? []) : [])
         @php($material = $type === 'material' ? ($materialMetadata[$item->slug] ?? []) : [])
-        <a class="character-card" @if($type === 'material') data-material-card data-material-characters="{{ implode(' ', $material['characters'] ?? []) }}" data-material-names="{{ implode(' ', $material['names'] ?? []) }}" data-material-group="{{ $material['group'] ?? '' }}" data-material-rarity="{{ $material['rarity'] ?? '' }}" data-material-universal="{{ in_array($material['id'] ?? '', ['1','11201001','11201002','11201003','11201004'], true) ? 'true' : 'false' }}" @endif @if($type === 'gift') data-gift-card data-gift-slugs="{{ implode(' ', $gift['slugs'] ?? []) }}" data-gift-rarity="{{ $gift['rarity'] ?? '' }}" data-gift-universal="{{ isset($gift['slugs']) && $gift['slugs'] === [] && ($gift['confirmed'] ?? false) ? 'true' : 'false' }}" @endif @if($type === 'motive') data-collection-item data-collection-type="motive" data-collection-slug="{{ $item->slug }}" data-collection-title="{{ $item->title }}" @endif href="{{ route('library.show', ['type' => $type, 'slug' => $item->slug]) }}">
+        @php($enemy = $type === 'enemy' ? ($enemyMetadata[$item->slug] ?? []) : [])
+        <a class="character-card" @if($type === 'enemy') data-enemy-card data-enemy-kind="{{ $enemy['kind'] ?? '' }}" data-enemy-element="{{ $enemy['element'] ?? '' }}" data-enemy-modes="{{ implode(' ', $enemy['modes'] ?? []) }}" data-enemy-story="{{ ($enemy['story'] ?? false) ? 'true' : 'false' }}" @endif @if($type === 'material') data-material-card data-material-characters="{{ implode(' ', $material['characters'] ?? []) }}" data-material-names="{{ implode(' ', $material['names'] ?? []) }}" data-material-group="{{ $material['group'] ?? '' }}" data-material-rarity="{{ $material['rarity'] ?? '' }}" data-material-universal="{{ in_array($material['id'] ?? '', ['1','11201001','11201002','11201003','11201004'], true) ? 'true' : 'false' }}" @endif @if($type === 'gift') data-gift-card data-gift-slugs="{{ implode(' ', $gift['slugs'] ?? []) }}" data-gift-rarity="{{ $gift['rarity'] ?? '' }}" data-gift-universal="{{ isset($gift['slugs']) && $gift['slugs'] === [] && ($gift['confirmed'] ?? false) ? 'true' : 'false' }}" @endif @if($type === 'motive') data-collection-item data-collection-type="motive" data-collection-slug="{{ $item->slug }}" data-collection-title="{{ $item->title }}" @endif href="{{ route('library.show', ['type' => $type, 'slug' => $item->slug]) }}">
             @if($item->cover_image)<span class="character-art"><img src="{{ $item->cover_image }}" alt="" loading="lazy"></span>@endif
             <span class="character-card-copy"><strong>{{ $item->title }}</strong>@if($item->summary)<span>{{ $item->summary }}</span>@endif</span>
         </a>
@@ -67,4 +79,5 @@
 </div>
 @if($type === 'gift')<p data-gift-empty hidden>Подходящих подарков не найдено. Измените фильтры.</p>@endif
 @if($type === 'material')<p data-material-empty hidden>Подходящих материалов не найдено. Измените фильтры.</p>@endif
+@if($type === 'enemy')<p data-enemy-empty hidden>Подходящих противников не найдено. Измените фильтры.</p>@endif
 @endsection

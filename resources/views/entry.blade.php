@@ -21,7 +21,7 @@
 <a class="back-link" href="{{ route('guides') }}">← Гайды</a>
 @elseif($entry->type === 'promo')
 <a class="back-link" href="{{ route('promocodes') }}">← Промокоды</a>
-@elseif(in_array($entry->type, ['motive', 'agnisia', 'insight', 'catalyst', 'gift', 'material'], true))
+@elseif(in_array($entry->type, ['motive', 'agnisia', 'insight', 'catalyst', 'gift', 'material', 'enemy'], true))
 @php($catalog = match ($entry->type) {
     'motive' => ['catalog.motives', 'Мотивы'],
     'agnisia' => ['catalog.agnisias', 'Инсигнии'],
@@ -29,6 +29,7 @@
     'catalyst' => ['catalog.catalysts', 'Катализаторы'],
     'gift' => ['catalog.gifts', 'Подарки'],
     'material' => ['catalog.materials', 'Материалы'],
+    'enemy' => ['catalog.enemies', 'Враги и боссы'],
 })
 <a class="back-link" href="{{ route($catalog[0]) }}">← {{ $catalog[1] }}</a>
 @else
@@ -78,6 +79,9 @@
 @if($entry->type === 'material' && $entry->cover_image)
 <img src="{{ $entry->cover_image }}" width="128" height="128" style="object-fit: contain; max-width: 100%;" alt="{{ $displayName }} — игровая иконка материала">
 @endif
+@if($entry->type === 'enemy' && $entry->cover_image)
+<img src="{{ $entry->cover_image }}" width="256" height="256" style="object-fit: contain; max-width: 100%;" alt="{{ $displayName }} — игровое изображение противника">
+@endif
 @if($entry->type === 'guide' && $entry->cover_image)
 <img class="guide-cover" src="{{ $entry->cover_image }}" alt="{{ $displayName }}">
 @endif
@@ -93,6 +97,12 @@
 @endif
 @if($entry->summary && ! $profile)<p class="entry-summary">{{ $entry->summary }}</p>@endif
 @if($entry->body)<div class="entry-body">@if($entryContents)<div class="entry-inline-toc">{!! $entryContents !!}</div>@endif{!! $entryHtml !!}</div>@endif
+@if(($materialEnemies ?? collect())->isNotEmpty())
+<nav class="related-links" aria-label="Враги для фарма материала">
+    <strong>Противники подходящего семейства</strong>
+    <ul>@foreach($materialEnemies as $enemy)<li><a href="{{ route('library.show', ['type' => 'enemy', 'slug' => $enemy->slug]) }}">{{ $enemy->title }}</a></li>@endforeach</ul>
+</nav>
+@endif
 @if(($mentionedMotives ?? collect())->isNotEmpty())
 <nav class="related-links" aria-label="Мотивы из материала">
     <strong>Мотивы из этого материала</strong>

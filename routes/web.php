@@ -26,7 +26,7 @@ Route::get('/sitemap.xml', function () {
     $baseUrl = rtrim(config('app.public_url'), '/');
     $staticRoutes = [
         'home', 'tracker.import', 'characters.index', 'tier-list', 'guides', 'promocodes',
-        'calculator', 'planner', 'map', 'timeline', 'banner-schedule', 'catalog.motives', 'catalog.agnisias', 'catalog.insights', 'catalog.catalysts', 'catalog.gifts', 'catalog.materials', 'achievements', 'quests',
+        'calculator', 'planner', 'map', 'timeline', 'banner-schedule', 'catalog.motives', 'catalog.agnisias', 'catalog.insights', 'catalog.catalysts', 'catalog.gifts', 'catalog.materials', 'catalog.enemies', 'achievements', 'quests',
     ];
     $urls = collect($staticRoutes)->mapWithKeys(fn (string $name): array => [$name => ['url' => $baseUrl.route($name, [], false), 'lastmod' => null]]);
     $urls->put('map', ['url' => $baseUrl.route('map', [], false), 'lastmod' => '2026-12-29']);
@@ -61,6 +61,7 @@ Route::get('/sitemap.xml', function () {
             'catalyst' => 'catalog.catalysts',
             'gift' => 'catalog.gifts',
             'material' => 'catalog.materials',
+            'enemy' => 'catalog.enemies',
             default => null,
         };
         if ($indexName !== null && $lastmod !== null && $lastmod > ($urls[$indexName]['lastmod'] ?? '')) {
@@ -105,6 +106,7 @@ Route::get('/database/insights', fn (LibraryController $library) => $library->ca
 Route::get('/database/catalysts', fn (LibraryController $library) => $library->catalog('catalyst'))->name('catalog.catalysts');
 Route::get('/database/gifts', fn (LibraryController $library) => $library->catalog('gift'))->name('catalog.gifts');
 Route::get('/database/materials', fn (LibraryController $library) => $library->catalog('material'))->name('catalog.materials');
+Route::get('/database/enemies', fn (LibraryController $library) => $library->catalog('enemy'))->name('catalog.enemies');
 
 Route::redirect('/tracker', '/')->name('tracker');
 
@@ -176,6 +178,7 @@ Route::get('/promocodes', function () {
 Route::get('/map', function () {
     return view('map', [
         'publishedCatalysts' => DB::table('content_entries')->where('type', 'catalyst')->where('status', 'published')->pluck('slug')->all(),
+        'publishedEnemies' => DB::table('content_entries')->where('type', 'enemy')->where('status', 'published')->pluck('slug')->all(),
         'relatedEntries' => RelatedContent::guides(['vse-kody-ot-seyfov-v-silver-palace', 'reputaciya-uroven-ugrozy-silver-palace', 'puls-goroda-silver-palace', 'ezhednevnye-zadaniya-zapas-sil-silver-palace']),
     ]);
 })->name('map');
@@ -214,8 +217,20 @@ Route::get('/library/{type}/{slug}', function (string $type, string $slug) {
     }
     $text = DB::table('translations')->where('locale', 'ru')->pluck('value', 'key');
 
+    $materialEnemies = collect();
+    if ($type === 'material') {
+        $slugs = collect(File::json(database_path('seeders/data/enemy-metadata.json')))
+            ->filter(fn ($row) => in_array($slug, $row['farm'] ?? [], true))->keys()->all();
+        $materialEnemies = DB::table('content_entries')
+            ->join('content_translations', 'content_entries.id', '=', 'content_translations.content_entry_id')
+            ->where('content_entries.type', 'enemy')->where('content_entries.status', 'published')
+            ->where('content_translations.locale', 'ru')->whereIn('content_entries.slug', $slugs)
+            ->orderBy('content_translations.title')->get(['content_entries.slug', 'content_translations.title']);
+    }
+
     return view('entry', [
         'entry' => $entry,
+        'materialEnemies' => $materialEnemies,
         'text' => $text,
         'characterStats' => $type === 'character' ? CharacterLevelStats::forCharacter($slug) : null,
         'relatedEntries' => match ($type) {
