@@ -8,6 +8,7 @@ import { initializePlanner } from './tracker-planner';
 import { initializeCollection } from './collection';
 import { initializeGlobalSearch } from './global-search';
 import { initializeGuidesFilter } from './guides-filter';
+import { initializeChecklist } from './checklist';
 import { initializeNavigation } from './navigation';
 import '../css/tracker-planner.css';
 import '../css/material-planner.css';
@@ -200,6 +201,7 @@ function initializePage() {
     initializeCollection(signal);
     initializeGlobalSearch(signal);
     initializeGuidesFilter(signal);
+    initializeChecklist(signal);
     const enhanceArticleImages = initializeImageViewer(signal);
     const bannerCards = document.querySelectorAll('[data-banner-countdown]');
     if (bannerCards.length) {

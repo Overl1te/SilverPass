@@ -1,5 +1,6 @@
 import {MAP_CHANGES_KEY, buildMapUrl, districtForMarker, nearestMapRoute, mergeFound, normalizeMapChanges, parseFound, parseMapParams, parseMapFilterPreferences, parseProgress, progressStats, serializeProgress} from './map-data.js';
 import '../css/map-enhancements.css';
+import {mapCrystalTotals} from './map-reward-data';
 
 export function initializeMap() {
 const root = document.querySelector('#interactive-map');
@@ -38,6 +39,8 @@ if (root && !root.dataset.initialized) {
     }
     stage.insertBefore(districtLayer, markers);
     let metadata = {districts: [], markerDistricts: {}, catalysts: {}};
+    let rewardData = null;
+    const rewardFormat = new Intl.NumberFormat('ru-RU');
     const publishedCatalysts = new Set(JSON.parse(root.dataset.catalysts || '[]'));
     const districtSelect = el('district');
     let district = 'all';
@@ -146,6 +149,11 @@ if (root && !root.dataset.initialized) {
         if (progress) progress.textContent = stats.total ? `Найдено ${stats.found} из ${stats.total} (${stats.percent}%)` : 'Прогресс пока недоступен';
         const bar = el('progress-bar');
         if (bar) bar.style.width = `${stats.percent}%`;
+        if (rewardData) {
+            const totals = mapCrystalTotals(rewardData, found, knownIds);
+            el('crystal-progress').hidden = false;
+            el('crystal-progress').textContent = `По сверенным меткам: ${rewardFormat.format(totals.remaining)} из ${rewardFormat.format(totals.total)} кристаллов ещё не отмечены`;
+        }
         updateDistrictProgress();
         updateRoute();
         return stats;
@@ -251,6 +259,19 @@ if (root && !root.dataset.initialized) {
             item.append(identity, toggle);
             const districtName = metadata.districts[Number(districtOf([id]))];
             if (districtName) { const place = document.createElement('small'); place.className = 'map-detail-travel'; place.textContent = districtName; item.append(place); }
+            const pointKind = rewardData?.kinds?.[rewardData?.markers?.[id]?.kind];
+            if (pointKind?.gives?.length) {
+                const box = document.createElement('div'); box.className = 'map-point-rewards';
+                const title = document.createElement('strong'); title.textContent = `Награда: ${pointKind.name}`; box.append(title);
+                const list = document.createElement('ul');
+                for (const [itemId, amount] of pointKind.gives) {
+                    if (String(itemId).startsWith('215010')) continue; // Catalyst shown separately with link.
+                    const name = rewardData.items[itemId];
+                    if (!name) continue;
+                    const li = document.createElement('li'); li.textContent = `${name} ×${rewardFormat.format(amount)}`; list.append(li);
+                }
+                box.append(list); item.append(box);
+            }
             const reward = metadata.catalysts[id];
             if (reward) {
                 const row = document.createElement('div'); row.className = 'map-detail-reward'; row.textContent = 'Награда за противника: ';
@@ -426,7 +447,9 @@ if (root && !root.dataset.initialized) {
     Promise.all([
         fetch(`${assets}/city.json`).then(response => { if (!response.ok) throw new Error(); return response.json(); }),
         fetch(`${assets}/details.json`).then(response => response.ok ? response.json() : null).catch(() => null),
-    ]).then(([json, details]) => {
+        fetch(`${assets}/rewards.json`).then(response => response.ok ? response.json() : null).catch(() => null),
+    ]).then(([json, details, rewards]) => {
+        rewardData = rewards;
         if (details && Array.isArray(details.districts) && details.markerDistricts && details.catalysts) {
             metadata = details;
             for (const [i, name] of metadata.districts.entries()) districtSelect.add(new Option(name, String(i)));

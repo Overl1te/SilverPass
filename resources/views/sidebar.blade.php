@@ -5,6 +5,7 @@
         ['tier-list', ['tier-list'], 'Тир-лист', 'M4 5h16M4 12h16M4 19h16M8 3v4m4 3v4m4 3v4'],
         ['calculator', ['calculator'], 'Калькулятор', 'M5 3h14v18H5zM8 8h8m-8 5h2m4 0h2m-8 4h2m4 0h2'],
         ['planner', ['planner'], 'Планировщик', 'M6 4h12v16H6zM9 9h6M9 13h6M9 17h4'],
+        ['achievements', ['achievements', 'quests'], 'Прогресс', 'M5 4h14v16H5zM8 8l2 2 3-3m-5 8 2 2 3-3m2-5h2m-2 7h2'],
         ['guides', ['guides'], 'Гайды', 'M4 5a3 3 0 0 1 3-3h13v17H7a3 3 0 0 0-3 3zM4 5v17m4-15h8m-8 4h8'],
         ['promocodes', ['promocodes'], 'Промокоды', 'M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM12 7v10'],
         ['map', ['map'], 'Интерактивная карта', 'M9 18l-6 3V6l6-3 6 3 6-3v15l-6 3-6-3zM9 3v15m6-12v15'],
