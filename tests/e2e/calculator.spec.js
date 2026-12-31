@@ -166,3 +166,36 @@ for (const width of [320, 390, 1440]) {
         expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport + 1);
     });
 }
+
+test('unclaimed reward estimates are opt-in, capped by marked progress and preserve the current balance', async ({page}) => {
+    await page.route('**/calculator/reward-data', route => route.fulfill({json: {
+        map:{markers:{a:{sourceId:'a',kind:'chest'},b:{sourceId:'b',kind:'chest'}},kinds:{chest:{gives:[['770002',160]]}}},
+        achievements:[{id:'one',crystals:10}], quests:[{id:'quest',crystals:50,unconfirmed:true}],
+        event:{id:'jaunts-first',crystals:120,startsAt:'2026-12-31T04:00:00+08:00',expiresAt:'2027-01-07T04:00:00+08:00'},
+    }}));
+    await page.addInitScript(() => { localStorage.setItem('silverpass-map-found','["a"]'); });
+    await page.goto('/calculator');
+    const form = page.locator('[data-planner-form]');
+    await expect(form.locator('[data-reward-limit="map"]')).toContainText('160');
+    await expect(form.locator('[data-reward-amount="quests"]')).toBeDisabled();
+    await expect(form.locator('.planner-gauge-total')).toHaveText('0');
+    await form.locator('input[name="crystals"]').fill('160');
+    await form.locator('[data-reward-amount="map"]').fill('160');
+    await expect(form.locator('.planner-gauge-total')).toHaveText('2');
+    await expect(form.locator('.planner-metric').nth(1)).toContainText('После сбора');
+    await expect(form.locator('.planner-forecast')).toContainText('не текущий баланс');
+    await expect(form.locator('input[name="crystals"]')).toHaveValue('160');
+    await form.locator('input[name="pulls"]').fill('2');
+    await expect(form.locator('[data-quick-output]')).toContainText('160');
+    await form.getByRole('button',{name:'Сохранить цель'}).click();
+    await page.reload();
+    await expect(form.locator('[data-reward-amount="map"]')).toHaveValue('160');
+    await expect(form.locator('input[name="crystals"]')).toHaveValue('160');
+    await expect(form.locator('.planner-gauge-total')).toHaveText('2');
+    await page.evaluate(() => {
+        localStorage.setItem('silverpass-map-found','["a","b"]');
+        window.dispatchEvent(new StorageEvent('storage',{key:'silverpass-map-found'}));
+    });
+    await expect(form.locator('[data-reward-amount="map"]')).toBeDisabled();
+    await expect(form.locator('.planner-gauge-total')).toHaveText('1');
+});

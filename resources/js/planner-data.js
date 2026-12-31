@@ -88,13 +88,14 @@ export function resolveTargetDate(schedule = [], banner, now = new Date()) {
     return periods.length ? periods[periods.length - 1].end : null;
 }
 
-export function planGoal({banner, progress = null, manualPity = null, crystals = 0, tickets = 0, costPerPull = 160, dailyIncome = 0, targetDate = null, now = new Date()}) {
+export function planGoal({banner, progress = null, manualPity = null, crystals = 0, tickets = 0, costPerPull = 160, dailyIncome = 0, oneTimeIncome = 0, targetDate = null, now = new Date()}) {
     const limit = plannerLimit(banner);
     if (limit === null) return null;
     const cost = Math.max(1, Math.floor(nonNegative(costPerPull, 160)));
     const ownedCrystals = Math.floor(nonNegative(crystals));
     const ownedTickets = Math.floor(nonNegative(tickets));
     const income = Math.floor(nonNegative(dailyIncome));
+    const plannedRewards = Math.floor(nonNegative(oneTimeIncome));
     let remainingMin;
     let remainingMax;
     let known = true;
@@ -147,12 +148,12 @@ export function planGoal({banner, progress = null, manualPity = null, crystals =
         const todayTime = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
         if (Number.isFinite(targetTime) && new Date(targetTime).toISOString().slice(0, 10) === targetDate) {
             daysLeft = Math.max(0, Math.round((targetTime - todayTime) / 86400000));
-            if (daysLeft > 0) dailyNeededMax = Math.ceil(shortfallMax / daysLeft);
-            feasible = daysLeft > 0 ? shortfallMax <= income * daysLeft : shortfallMax === 0;
+            if (daysLeft > 0) dailyNeededMax = Math.ceil(Math.max(0, shortfallMax - plannedRewards) / daysLeft);
+            feasible = daysLeft > 0 ? shortfallMax <= plannedRewards + income * daysLeft : shortfallMax <= plannedRewards;
         }
     }
 
-    const projectedCrystals = ownedCrystals + income * (daysLeft ?? 0);
+    const projectedCrystals = ownedCrystals + plannedRewards + income * (daysLeft ?? 0);
     const crystalPulls = Math.floor(ownedCrystals / cost);
     const projectedCrystalPulls = Math.floor(projectedCrystals / cost);
     const available = ownedTickets + crystalPulls;
@@ -162,7 +163,7 @@ export function planGoal({banner, progress = null, manualPity = null, crystals =
         limit,
         progressMin: limit - remainingMax,
         progressMax: limit - remainingMin,
-        ownedTickets, ownedCrystals, cost, crystalPulls, available, projectedCrystals, projectedCrystalPulls, projectedAvailable,
+        ownedTickets, ownedCrystals, plannedRewards, cost, crystalPulls, available, projectedCrystals, projectedCrystalPulls, projectedAvailable,
         crystalRemainder: ownedCrystals % cost,
         projectedRemainder: projectedCrystals % cost,
         projectedShortfallMin: Math.max(0, crystalsNeededMin - projectedCrystals),
