@@ -21,13 +21,14 @@
 <a class="back-link" href="{{ route('guides') }}">← Гайды</a>
 @elseif($entry->type === 'promo')
 <a class="back-link" href="{{ route('promocodes') }}">← Промокоды</a>
-@elseif(in_array($entry->type, ['motive', 'agnisia', 'insight', 'catalyst', 'gift'], true))
+@elseif(in_array($entry->type, ['motive', 'agnisia', 'insight', 'catalyst', 'gift', 'material'], true))
 @php($catalog = match ($entry->type) {
     'motive' => ['catalog.motives', 'Мотивы'],
     'agnisia' => ['catalog.agnisias', 'Инсигнии'],
     'insight' => ['catalog.insights', 'Озарения'],
     'catalyst' => ['catalog.catalysts', 'Катализаторы'],
     'gift' => ['catalog.gifts', 'Подарки'],
+    'material' => ['catalog.materials', 'Материалы'],
 })
 <a class="back-link" href="{{ route($catalog[0]) }}">← {{ $catalog[1] }}</a>
 @else
@@ -47,6 +48,9 @@
 @endif
 @if($entry->type === 'character' && $entry->slug !== 'detective')
 <p class="tool-links"><a href="{{ route('catalog.gifts', ['character' => $entry->slug]) }}">Любимые подарки персонажа</a></p>
+@endif
+@if($entry->type === 'character')
+<p class="tool-links"><a href="{{ route('catalog.materials', ['character' => $entry->slug]) }}">Материалы прокачки</a></p>
 @endif
 @if($characterStats && count($characterStats['rows']))
 <div id="character-stats-board" class="character-stats-board" data-stats='@json($characterStats)' data-character-name="{{ $displayName }}"></div>
@@ -70,6 +74,9 @@
 @endif
 @if($entry->type === 'gift' && $entry->cover_image)
 <img src="{{ $entry->cover_image }}" width="128" height="128" style="object-fit: contain; max-width: 100%;" alt="{{ $displayName }} — игровая иконка подарка">
+@endif
+@if($entry->type === 'material' && $entry->cover_image)
+<img src="{{ $entry->cover_image }}" width="128" height="128" style="object-fit: contain; max-width: 100%;" alt="{{ $displayName }} — игровая иконка материала">
 @endif
 @if($entry->type === 'guide' && $entry->cover_image)
 <img class="guide-cover" src="{{ $entry->cover_image }}" alt="{{ $displayName }}">

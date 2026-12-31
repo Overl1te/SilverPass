@@ -4,7 +4,8 @@
 @section('seo_title', 'Планировщик материалов Silver Palace — калькулятор прорывов и навыков')
 @section('seo_description', 'Планировщик прокачки персонажей Silver Palace: материалы повышения потенциала, навыков и методов, общие запасы и оставшиеся унции для каждого героя.')
 @section('tool')
-<div id="material-planner" class="material-planner-root">
+<p class="tool-links"><a href="{{ route('catalog.materials') }}">База материалов: где найти и кому нужны</a></p>
+<div id="material-planner" class="material-planner-root" data-published-materials="{{ json_encode($publishedMaterials ?? []) }}">
     <p class="tool-note">Загружаем планировщик…</p>
 </div>
 <noscript>

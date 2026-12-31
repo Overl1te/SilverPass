@@ -202,6 +202,9 @@ function initializePage() {
     initializeGlobalSearch(signal);
     initializeGuidesFilter(signal);
     initializeChecklist(signal);
+    if (document.querySelector('[data-material-catalog]')) {
+        import('./material-catalog').then(({initializeMaterialCatalog}) => { if (!signal.aborted) initializeMaterialCatalog(signal); }).catch(() => {});
+    }
     if (document.querySelector('[data-gift-catalog]')) {
         import('./gift-catalog').then(({initializeGiftCatalog}) => { if (!signal.aborted) initializeGiftCatalog(signal); }).catch(() => {});
     }
@@ -340,7 +343,7 @@ function initializePage() {
     const materialPlanner = document.getElementById('material-planner');
     if (materialPlanner) {
         import('./material-planner').then(({ default: MaterialPlanner }) => {
-            if (!signal.aborted) mount(materialPlanner, <MaterialPlanner />);
+            if (!signal.aborted) mount(materialPlanner, <MaterialPlanner publishedMaterials={JSON.parse(materialPlanner.dataset.publishedMaterials || '[]')} />);
         }).catch(() => {
             if (!signal.aborted) materialPlanner.textContent = 'Не удалось загрузить планировщик. Обновите страницу.';
         });
