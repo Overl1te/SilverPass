@@ -176,10 +176,11 @@ class RelatedContent
         }
 
         $groups = [
+            ['kamennyy-put-silver-palace-vse-sunduki', 'progulka-sredi-oblakov-silver-palace-vse-sunduki', 'luch-sveta-vo-tme-silver-palace-golovolomki', 'zhivotvoryashchie-iskry-silver-palace-vse-sunduki', 'ozhivshee-proshloe-silver-palace-statui-sunduki', 'ostorozhnyy-shag-silver-palace-vse-sunduki'],
             ['gayd-dlya-novichkov-silver-palace-pervye-dni', 'besplatnye-personazhi-silver-palace', 'prokachka-personazhey-silver-palace', 'ezhednevnye-zadaniya-zapas-sil-silver-palace', 'otkroveniya-garant-shansy-silver-palace'],
             ['boevaya-sistema-silver-palace-parirovanie-uklonenie-oglushenie', 'rezonans-stihii-silver-palace', 'snaryazhenie-silver-palace-motivy-insignii-ozareniya', 'prokachka-personazhey-silver-palace'],
             ['kraft-sozdanie-preobrazovanie-razbor-predmetov-silver-palace', 'prokachka-personazhey-silver-palace', 'ezhednevnye-zadaniya-zapas-sil-silver-palace', 'snaryazhenie-silver-palace-motivy-insignii-ozareniya'],
-            ['issledovanie-goroda-silver-palace-vse-kvartaly-sunduki-posylki', 'golovolomki-silver-palace-vse-vidy-i-resheniya', 'vse-kody-ot-seyfov-v-silver-palace', 'rassledovaniya-i-doska-ulik-silver-palace', 'reputaciya-uroven-ugrozy-silver-palace'],
+            ['issledovanie-goroda-silver-palace-vse-kvartaly-sunduki-posylki', 'golovolomki-silver-palace-vse-vidy-i-resheniya', 'vse-kody-ot-seyfov-v-silver-palace', 'rassledovaniya-i-doska-ulik-silver-palace', 'reputaciya-uroven-ugrozy-silver-palace', 'kamennyy-put-silver-palace-vse-sunduki'],
             ['pegasy-i-verhovaya-ezda-silver-palace', 'korolevskiy-turnir-po-konnomu-sportu-silver-palace', 'issledovanie-goroda-silver-palace-vse-kvartaly-sunduki-posylki', 'puls-goroda-silver-palace'],
             ['chastnaya-nedvizhimost-doma-mebel-dvoretskie-silver-palace', 'puls-goroda-silver-palace', 'kofeynya-silver-palace-recepty-i-nagrady', 'alyy-gambit-silver-palace', 'doverie-i-podarki-silver-palace'],
             ['kak-aktivirovat-promokody', 'nagrady-izvineniya-silver-palace', 'besplatnye-personazhi-silver-palace', 'otkroveniya-garant-shansy-silver-palace'],

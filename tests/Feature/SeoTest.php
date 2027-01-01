@@ -10,6 +10,32 @@ class SeoTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_www_public_pages_redirect_to_canonical_host_with_query_unchanged(): void
+    {
+        $this->get('https://www.silverpass.site/map?level=2&marker=207')
+            ->assertStatus(301)->assertRedirect('https://silverpass.site/map?level=2&marker=207');
+        $this->head('https://www.silverpass.site/sitemap.xml')
+            ->assertStatus(301)->assertRedirect('https://silverpass.site/sitemap.xml');
+        $this->get('https://www.silverpass.site/library/guide/example')
+            ->assertStatus(301)->assertRedirect('https://silverpass.site/library/guide/example');
+        $this->get('https://silverpass.site/map?level=2')->assertOk();
+    }
+
+    public function test_home_and_map_link_to_published_priority_guides_without_javascript(): void
+    {
+        foreach ([['kamennyy-put-silver-palace-vse-sunduki', 'published'], ['zolushka-bild-gayd', 'published'], ['alaya-roza-bild-gayd', 'draft']] as [$slug, $status]) {
+            $id = DB::table('content_entries')->insertGetId(['type' => 'guide', 'slug' => $slug, 'status' => $status]);
+            DB::table('content_translations')->insert(['content_entry_id' => $id, 'locale' => 'ru', 'title' => $slug]);
+        }
+        $this->get('/')->assertOk()
+            ->assertSee('href="'.route('library.show', ['type' => 'guide', 'slug' => 'zolushka-bild-gayd']).'"', false)
+            ->assertSee('href="'.route('library.show', ['type' => 'guide', 'slug' => 'kamennyy-put-silver-palace-vse-sunduki']).'"', false)
+            ->assertSee('href="'.route('catalog.materials').'"', false)
+            ->assertDontSee('alaya-roza-bild-gayd');
+        $this->get('/map')->assertOk()
+            ->assertSee('href="'.route('library.show', ['type' => 'guide', 'slug' => 'kamennyy-put-silver-palace-vse-sunduki']).'"', false);
+    }
+
     public function test_public_pages_render_valid_structured_data(): void
     {
         foreach (['/' => 'WebSite', '/database/characters' => 'CollectionPage', '/tier-list' => 'CollectionPage'] as $path => $type) {
@@ -154,7 +180,8 @@ class SeoTest extends TestCase
         $this->assertSame('2040-12-25T16:30:00+00:00', $urls['https://silverpass.site/library/guide/updated-guide']);
         $this->assertSame('2040-12-25T16:30:00+00:00', $urls['https://silverpass.site/guides']);
         $this->assertArrayNotHasKey('https://silverpass.site/library/guide/draft-later', $urls);
-        $this->assertSame('2026-12-29', $urls['https://silverpass.site/map']);
+        $this->assertSame('2027-01-01', $urls['https://silverpass.site/map']);
+        $this->assertSame('2027-01-01', $urls['https://silverpass.site/']);
 
         $response = $this->get('/library/guide/updated-guide')->assertOk()
             ->assertSee('property="og:type" content="article"', false)

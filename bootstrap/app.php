@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CanonicalPublicHost;
 use App\Http\Middleware\EnsureAdminAccessToken;
 use App\Http\Middleware\SecureAdminTransport;
 use App\Http\Middleware\SecureEditorSession;
@@ -17,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->web(prepend: [CanonicalPublicHost::class]);
         $middleware->prepend(SecureEditorSession::class);
         $middleware->prepend(SecureAdminTransport::class);
         $middleware->prependToPriorityList(AuthenticatesRequests::class, EnsureAdminAccessToken::class);
