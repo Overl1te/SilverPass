@@ -14,4 +14,5 @@
     <p class="tool-intro">SilverPass — трекер откровений Silver Palace. Импортируйте историю откровений и следите за статистикой. На сайте также доступны <a href="{{ route('characters.index') }}">персонажи</a>, <a href="{{ route('banner-schedule') }}">расписание баннеров</a>, <a href="{{ route('promocodes') }}">промокоды</a> и <a href="{{ route('map') }}">интерактивная карта Silver Palace</a>.</p>
 </header>
 <div id="tracker" data-text="{{ $text->toJson() }}" data-banner-schedule-url="{{ route('tracker.banner-schedule') }}" data-import-url="{{ route('tracker.import-page') }}" data-script-url="{{ route('tracker.import-script') }}" data-csrf="{{ csrf_token() }}"></div>
+@include('related-links', ['relatedEntries' => $relatedEntries, 'relatedTools' => ['guides' => 'Все гайды Silver Palace', 'catalog.motives' => 'Мотивы', 'catalog.agnisias' => 'Инсигнии', 'catalog.insights' => 'Озарения', 'catalog.catalysts' => 'Катализаторы', 'catalog.materials' => 'Материалы прокачки', 'catalog.enemies' => 'Враги и боссы', 'catalog.gifts' => 'Подарки персонажам', 'quests' => 'Задания']])
 @endsection

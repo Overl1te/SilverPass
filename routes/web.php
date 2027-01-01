@@ -29,7 +29,9 @@ Route::get('/sitemap.xml', function () {
         'calculator', 'planner', 'map', 'timeline', 'banner-schedule', 'catalog.motives', 'catalog.agnisias', 'catalog.insights', 'catalog.catalysts', 'catalog.gifts', 'catalog.materials', 'catalog.enemies', 'achievements', 'quests',
     ];
     $urls = collect($staticRoutes)->mapWithKeys(fn (string $name): array => [$name => ['url' => $baseUrl.route($name, [], false), 'lastmod' => null]]);
-    $urls->put('map', ['url' => $baseUrl.route('map', [], false), 'lastmod' => '2026-12-29']);
+    // These public pages changed with the new contextual navigation on 1 January.
+    $urls->put('home', ['url' => $baseUrl.route('home', [], false), 'lastmod' => '2027-01-01']);
+    $urls->put('map', ['url' => $baseUrl.route('map', [], false), 'lastmod' => '2027-01-01']);
     $entries = DB::table('content_entries')
         ->join('content_translations', 'content_entries.id', '=', 'content_translations.content_entry_id')
         ->where('content_entries.status', 'published')
@@ -75,6 +77,7 @@ Route::get('/sitemap.xml', function () {
 Route::get('/', function () {
     return view('tracker', [
         'text' => DB::table('translations')->where('locale', 'ru')->pluck('value', 'key'),
+        'relatedEntries' => RelatedContent::guides(['gayd-dlya-novichkov-silver-palace-pervye-dni', 'otkroveniya-garant-shansy-silver-palace', 'alaya-roza-bild-gayd', 'zolushka-bild-gayd', 'kamennyy-put-silver-palace-vse-sunduki']),
     ]);
 })->name('home');
 
@@ -193,7 +196,7 @@ Route::get('/map', function () {
     return view('map', [
         'publishedCatalysts' => DB::table('content_entries')->where('type', 'catalyst')->where('status', 'published')->pluck('slug')->all(),
         'publishedEnemies' => DB::table('content_entries')->where('type', 'enemy')->where('status', 'published')->pluck('slug')->all(),
-        'relatedEntries' => RelatedContent::guides(['vse-kody-ot-seyfov-v-silver-palace', 'reputaciya-uroven-ugrozy-silver-palace', 'puls-goroda-silver-palace', 'ezhednevnye-zadaniya-zapas-sil-silver-palace']),
+        'relatedEntries' => RelatedContent::guides(['vse-kody-ot-seyfov-v-silver-palace', 'issledovanie-goroda-silver-palace-vse-kvartaly-sunduki-posylki', 'golovolomki-silver-palace-vse-vidy-i-resheniya', 'kamennyy-put-silver-palace-vse-sunduki', 'progulka-sredi-oblakov-silver-palace-vse-sunduki', 'luch-sveta-vo-tme-silver-palace-golovolomki', 'zhivotvoryashchie-iskry-silver-palace-vse-sunduki', 'ozhivshee-proshloe-silver-palace-statui-sunduki', 'ostorozhnyy-shag-silver-palace-vse-sunduki', 'reputaciya-uroven-ugrozy-silver-palace', 'puls-goroda-silver-palace', 'ezhednevnye-zadaniya-zapas-sil-silver-palace']),
     ]);
 })->name('map');
 
