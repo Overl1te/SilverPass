@@ -10,15 +10,15 @@ class CanonicalPublicHost
 {
     public function handle(Request $request, Closure $next): Response
     {
-        // Canonicalize only public, read-only pages. Do not redirect authentication,
-        // API writes or account-specific requests between hosts.
+        // Redirect stateless guide/sitemap URLs only. Tools such as the tracker,
+        // map, planner and checklist hold origin-local user data; leave their
+        // www versions accessible (with the existing apex canonical) until a
+        // user-controlled migration is available.
         if (in_array($request->method(), ['GET', 'HEAD'], true)
             && $request->getHost() === 'www.silverpass.site'
             && rtrim(config('app.public_url'), '/') === 'https://silverpass.site'
-            && ($request->routeIs('home', 'tracker.import', 'characters.index', 'tier-list',
-                'guides', 'promocodes', 'calculator', 'planner', 'map', 'timeline',
-                'banner-schedule', 'catalog.*', 'achievements', 'quests', 'library.show', 'sitemap')
-                || $request->is('characters'))) {
+            && ($request->routeIs('guides', 'sitemap')
+                || ($request->routeIs('library.show') && $request->route('type') === 'guide'))) {
             return redirect()->away('https://silverpass.site'.$request->getRequestUri(), 301);
         }
 

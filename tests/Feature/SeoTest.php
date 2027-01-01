@@ -10,14 +10,18 @@ class SeoTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_www_public_pages_redirect_to_canonical_host_with_query_unchanged(): void
+    public function test_www_stateless_guides_redirect_but_origin_local_tools_remain_accessible(): void
     {
-        $this->get('https://www.silverpass.site/map?level=2&marker=207')
-            ->assertStatus(301)->assertRedirect('https://silverpass.site/map?level=2&marker=207');
+        $this->get('https://www.silverpass.site/library/guide/example?source=test')
+            ->assertStatus(301)->assertRedirect('https://silverpass.site/library/guide/example?source=test');
         $this->head('https://www.silverpass.site/sitemap.xml')
             ->assertStatus(301)->assertRedirect('https://silverpass.site/sitemap.xml');
-        $this->get('https://www.silverpass.site/library/guide/example')
-            ->assertStatus(301)->assertRedirect('https://silverpass.site/library/guide/example');
+        $this->get('https://www.silverpass.site/guides')
+            ->assertStatus(301)->assertRedirect('https://silverpass.site/guides');
+        foreach (['/', '/map?level=2&marker=207', '/planner', '/calculator', '/achievements', '/quests', '/dossier'] as $path) {
+            $this->get('https://www.silverpass.site'.$path)->assertOk()
+                ->assertSee('href="https://silverpass.site'.parse_url($path, PHP_URL_PATH).'"', false);
+        }
         $this->get('https://silverpass.site/map?level=2')->assertOk();
     }
 
