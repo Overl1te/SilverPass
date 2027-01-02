@@ -2857,7 +2857,8 @@
     "medal": "silver",
     "crystals": 10,
     "secret": false,
-    "unconfirmed": false
+    "unconfirmed": false,
+    "guide": "vodostochnoe-chudo-silver-palace-vse-kontsovki"
   },
   {
     "id": "10415",

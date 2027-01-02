@@ -176,6 +176,7 @@ class RelatedContent
         }
 
         $groups = [
+            ['rassledovaniya-i-doska-ulik-silver-palace', 'mezhdu-trapezami-silver-palace-vse-kontsovki', 'vdoh-vydoh-silver-palace-vse-kontsovki', 'iz-pod-livnya-silver-palace-prohozhdenie', 'stochnyy-prizrak-silver-palace-vse-uliki', 'vodostochnoe-chudo-silver-palace-vse-kontsovki'],
             ['kamennyy-put-silver-palace-vse-sunduki', 'progulka-sredi-oblakov-silver-palace-vse-sunduki', 'luch-sveta-vo-tme-silver-palace-golovolomki', 'zhivotvoryashchie-iskry-silver-palace-vse-sunduki', 'ozhivshee-proshloe-silver-palace-statui-sunduki', 'ostorozhnyy-shag-silver-palace-vse-sunduki'],
             ['gayd-dlya-novichkov-silver-palace-pervye-dni', 'besplatnye-personazhi-silver-palace', 'prokachka-personazhey-silver-palace', 'ezhednevnye-zadaniya-zapas-sil-silver-palace', 'otkroveniya-garant-shansy-silver-palace'],
             ['boevaya-sistema-silver-palace-parirovanie-uklonenie-oglushenie', 'rezonans-stihii-silver-palace', 'snaryazhenie-silver-palace-motivy-insignii-ozareniya', 'prokachka-personazhey-silver-palace'],
